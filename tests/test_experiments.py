@@ -784,6 +784,55 @@ def check_exp019_braess_random():
     assert abs(e19.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
 
 
+def check_exp020_information_cascade():
+    e20 = load("exp020_information_cascade")
+    llr_weak = math.log(0.6 / 0.4)
+    # Known answers, classic q=0.6: at neutral public belief the action
+    # reveals the signal; at lead 1 the tie rule still follows the signal;
+    # at lead 2 the agent herds regardless of signal (cascade).
+    p1, p0 = e20.action_probs(0.0, e20.CLASSIC)
+    assert abs(p1 - 0.6) < 1e-12 and abs(p0 - 0.4) < 1e-12
+    assert e20.is_informative(0.0, 0.6)
+    assert e20.is_informative(llr_weak, 0.6)
+    assert not e20.is_informative(2 * llr_weak, 0.6)
+    p1, p0 = e20.action_probs(2 * llr_weak, e20.CLASSIC)
+    assert abs(p1 - 1.0) < 1e-12 and abs(p0 - 1.0) < 1e-12
+    # Mixed types at a wrong-direction lead of 2 weak signals (log-odds
+    # 0.81 for action 1): weak agents herd, strong agents can still break
+    # it, and a breaking action 0 has likelihood ratio 0.01/0.09 = 1/9.
+    lead = 2 * llr_weak
+    assert not e20.is_informative(lead, 0.6)
+    assert e20.is_informative(lead, 0.9)
+    p1, p0 = e20.action_probs(lead, e20.MIXED)
+    assert abs((1 - p1) - 0.01) < 1e-12
+    assert abs((1 - p0) - 0.09) < 1e-12
+    # Independent exact DP for the classic cascade: lead D in {-2..2},
+    # absorbing at +-2, steps toward the truth with prob 0.6. Absorption
+    # at +2 by step 200 must match q^2/(q^2+(1-q)^2), and the expected
+    # absorption time 2/(q^2+(1-q)^2) (tail beyond 200 is negligible).
+    dist = {0: 1.0}
+    absorbed_correct = 0.0
+    expected_time = 0.0
+    for step in range(1, 201):
+        nxt = {}
+        for d, prob in dist.items():
+            for nd, tp in ((d + 1, 0.6), (d - 1, 0.4)):
+                if nd == 2:
+                    absorbed_correct += prob * tp
+                    expected_time += step * prob * tp
+                elif nd == -2:
+                    expected_time += step * prob * tp
+                else:
+                    nxt[nd] = nxt.get(nd, 0.0) + prob * tp
+        dist = nxt
+    assert abs(absorbed_correct - 0.36 / 0.52) < 1e-6
+    assert abs(expected_time - 2 / 0.52) < 1e-4
+    # Simulation cross-check against the exact values (fixed seed).
+    r = e20.run_condition(e20.CLASSIC, 4000, 7)
+    assert abs(r["final_correct"] - 0.36 / 0.52) < 0.04
+    assert abs(r["informative_mean"] - 2 / 0.52) < 0.35
+
+
 def main():
     check_ca()
     check_majority()
@@ -804,6 +853,7 @@ def main():
     check_exp017_voting_axes()
     check_exp018_disorder_axes()
     check_exp019_braess_random()
+    check_exp020_information_cascade()
     print("experiment invariant tests passed")
 
 
