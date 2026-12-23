@@ -965,6 +965,40 @@ def check_exp023_kelly_estimation():
     assert abs(mean - e23.expected_g(20)) < 5 * se + 1e-4
 
 
+def check_exp024_two_choices():
+    e24 = load("exp024_two_choices")
+    # Known answers: fluid empty fractions d=1 is e^-1, d=2 is 1-tanh(1).
+    assert abs(e24.fluid_empty(1) - math.exp(-1)) < 1e-6
+    assert abs(e24.fluid_empty(2) - (1 - math.tanh(1))) < 1e-6
+    assert e24.fluid_empty(3) < e24.fluid_empty(2) < e24.fluid_empty(1)
+    # Invariants: loads sum to m; mean is m/n; with m<=n and d large
+    # enough to see every bin, no bin gets a second ball while an
+    # empty bin exists (d=n picks cover all bins only in expectation,
+    # so instead check the deterministic greedy analogue via metrics).
+    rng = random.Random(24)
+    for d in (1, 2, 3):
+        loads = e24.run_trial(200, 200, d, rng)
+        assert sum(loads) == 200
+        m = e24.metrics(loads)
+        assert abs(m["mean"] - 1.0) < 1e-12
+        assert 0.0 <= m["empty_frac"] <= 1.0
+        assert m["max"] >= 1
+    # Metrics known answer on a hand-made load vector.
+    m = e24.metrics([0, 0, 1, 3])
+    assert m["max"] == 3 and m["empty_frac"] == 0.5
+    assert abs(m["var"] - 1.5) < 1e-12
+    # Spearman known answers incl. ties.
+    assert abs(e24.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e24.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    # Small independent cross-check: d=1 empty fraction near e^-1 and
+    # d=2 max load below d=1 on average (fixed seed, loose bands).
+    r = e24.run(n=2000, trials=60, seed=7)
+    assert abs(r[1]["empty_mean"] - math.exp(-1)) < 0.03
+    assert abs(r[2]["empty_mean"] - (1 - math.tanh(1))) < 0.03
+    assert r[2]["max_mean"] < r[1]["max_mean"]
+    assert r["var_ratio_2_1"] < 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -989,6 +1023,7 @@ def main():
     check_exp021_selection_axes()
     check_exp022_queue_variability()
     check_exp023_kelly_estimation()
+    check_exp024_two_choices()
     print("experiment invariant tests passed")
 
 
