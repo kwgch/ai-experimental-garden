@@ -22,6 +22,8 @@ class Experiment018Tests(unittest.TestCase):
         self.assertEqual(exp.heap_sort([0, 1, 2])[1], 3)
         self.assertEqual(exp.heap_sort([2, 1, 0])[1], 3)
         self.assertEqual(exp.heap_sort([0, 1])[1], 1)
+        self.assertEqual(exp.heap_sort(range(256))[1], 3452)
+        self.assertEqual(exp.heap_sort(range(255, -1, -1))[1], 3106)
 
     def test_disorder(self):
         self.assertEqual(exp.disorder([0, 1, 2, 3]), (0, 0, 0))
