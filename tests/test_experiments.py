@@ -921,6 +921,50 @@ def check_exp022_queue_variability():
     assert 0.0 <= r_md["p50"] <= r_md["p95"] <= r_md["p99"]
 
 
+def check_exp023_kelly_estimation():
+    e23 = load("exp023_kelly_estimation")
+    # Known answers: g(0)=0; g(0.4)=0.6*log(1.4)+0.4*log(0.6) is small
+    # and negative (the zero crossing is below 2f*=0.4, not at it);
+    # f*=0.2 beats its neighbours (Kelly optimum).
+    assert e23.g(0.0) == 0.0
+    assert abs(e23.g(0.4) - (0.6 * math.log(1.4) + 0.4 * math.log(0.6))) < 1e-12
+    assert -0.01 < e23.g(0.4) < 0.0
+    assert e23.g(0.2) > e23.g(0.1) > 0.0
+    assert e23.g(0.2) > e23.g(0.3) > 0.0
+    assert e23.g(0.5) < 0.0
+    # Binomial pmf is a distribution and matches math.comb on small n.
+    for n in (5, 20, 100):
+        assert abs(sum(e23.binom_pmf(k, n, 0.6)
+                       for k in range(n + 1)) - 1.0) < 1e-9
+    assert abs(e23.binom_pmf(3, 5, 0.6)
+               - math.comb(5, 3) * 0.6 ** 3 * 0.4 ** 2) < 1e-12
+    # Plug-in fraction: clipped at 0, exact at the oracle point.
+    assert e23.f_hat(8, 20) == 0.0
+    assert abs(e23.f_hat(12, 20) - 0.2) < 1e-12
+    # Independent brute-force E[g] for m=5 by enumerating all 32 pilot
+    # sequences with their probabilities.
+    brute = 0.0
+    for mask in range(32):
+        k = bin(mask).count("1")
+        brute += 0.6 ** k * 0.4 ** (5 - k) * e23.g(e23.f_hat(k, 5))
+    assert abs(brute - e23.expected_g(5)) < 1e-12
+    # More pilot data cannot hurt plug-in in expectation over this range,
+    # and shrinkage lambda=0 gives exactly 0.
+    assert e23.expected_g(500) > e23.expected_g(100) > e23.expected_g(20)
+    assert e23.expected_g(20, 0.0) == 0.0
+    lam, val = e23.optimal_lambda(20)
+    assert 0.0 < lam < 1.0 and val >= e23.expected_g(20)
+    # Wealth-below probability: f=0 never loses; at f=0.4 (g=0) it is
+    # near 1/2; a strongly negative-g fraction almost surely loses.
+    assert e23.prob_wealth_below(0.0) == 0.0
+    assert 0.4 < e23.prob_wealth_below(0.4) < 0.6
+    assert e23.prob_wealth_below(0.9) > 0.99
+    assert 0.0 <= e23.prob_final_below(20) <= 1.0
+    # Monte Carlo cross-check of the exact E[g] (fixed seed, loose band).
+    mean, se = e23.simulate_expected_g(20, bettors=40_000, seed=23)
+    assert abs(mean - e23.expected_g(20)) < 5 * se + 1e-4
+
+
 def main():
     check_ca()
     check_majority()
@@ -944,6 +988,7 @@ def main():
     check_exp020_information_cascade()
     check_exp021_selection_axes()
     check_exp022_queue_variability()
+    check_exp023_kelly_estimation()
     print("experiment invariant tests passed")
 
 
