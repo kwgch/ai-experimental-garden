@@ -566,6 +566,43 @@ def check_exp014_collatz_axes():
     assert a["median_steps"] > 0
 
 
+def check_exp015_coin_greedy():
+    e15 = load("exp015_coin_greedy")
+    # Known answers: {1,3,4} amount 6 greedy 4+1+1=3 vs optimal 3+3=2;
+    # canonical {1,5,10} greedy is optimal on small amounts.
+    assert e15.greedy_count(6, [1, 3, 4]) == 3
+    assert e15.optimal_counts(6, [1, 3, 4])[6] == 2
+    dp = e15.optimal_counts(50, [1, 5, 10])
+    assert all(e15.greedy_count(x, [1, 5, 10]) == dp[x] for x in range(51))
+    # Independent brute force: enumerate counts of b- and a-coins.
+    for a in range(2, 12):
+        for b in range(a + 1, 15):
+            dp = e15.optimal_counts(60, [1, a, b])
+            for x in range(61):
+                brute = min(nb + na + (x - nb * b - na * a)
+                            for nb in range(x // b + 1)
+                            for na in range((x - nb * b) // a + 1))
+                assert dp[x] == brute, (a, b, x)
+                assert e15.greedy_count(x, [1, a, b]) >= dp[x]
+    # Mechanism invariant: s = a-r-q > 0 forces a failure at (q+1)*a,
+    # with excess at least s there.
+    for a in range(2, 31):
+        for b in range(a + 1, 31):
+            q, r = divmod(b, a)
+            s = a - r - q
+            if s > 0 and r > 0:  # r=0: amount is b+a, greedy wins; see exp015
+                amount = (q + 1) * a
+                dp = e15.optimal_counts(amount, [1, a, b])
+                excess = e15.greedy_count(amount, [1, a, b]) - dp[amount]
+                assert excess >= s, (a, b, excess, s)
+    # Small analysis: structural bounds only (values are the experiment).
+    res = e15.analyze(max_denom=10, max_amount=50)
+    assert res["n_systems"] == 36
+    assert 0.0 <= res["frac_any_failure"] <= 1.0
+    assert res["max_excess"] >= 0
+    assert -1.0 <= res["spearman_s_failure_rate"] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -581,6 +618,7 @@ def main():
     check_exp012_fixed_count()
     check_exp013_rbn_damage()
     check_exp014_collatz_axes()
+    check_exp015_coin_greedy()
     print("experiment invariant tests passed")
 
 
