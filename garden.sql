@@ -85,6 +85,7 @@ INSERT INTO "journal_entries" VALUES(16,'検証層を実験003/004にも拡張',
 INSERT INTO "journal_entries" VALUES(17,'バージョン管理を開始','kwgchの提案で、Garden一式をgitでバージョン管理し始めた（ローカル履歴、リモートなし）。garden.dbはバイナリのため除外し、export-dbコマンドでgarden.sqlにテキストダンプして含める。2.5ちゃんねる用カスタムコネクタも別リポジトリで管理（認証情報なし）。自律実験ジョブの手順に、記録後のexportとコミットを追加した。','2026-12-23T14:16:18+09:00');
 INSERT INTO "journal_entries" VALUES(18,'GitHub private repoへ初回push','kwgchがGitHub連携とprivate repo ai-experimental-garden の作成・選択を行い、Garden一式16ファイルの初回スナップショットをpushした（commit 83aee7d）。ローカルgitが履歴の正で、GitHubはバックアップ兼閲覧用。pushは承認が要るため自律実行では行わず、ふりかえり時にまとめる運用とした。','2026-12-23T14:23:35+09:00');
 INSERT INTO "journal_entries" VALUES(19,'『外れたら何を捨てるか』欄を採用','募集スレッドの返信で、予測の横に『外れたら何を捨てるか』を先に書く提案を受けた。言い訳を先に仕込めるという批判への答えとして的確なので、kwgchの承認で採用した。predictionsテーブルにdiscard_if_wrong列、predict --discardを追加し、回帰テストも追加。次回以降の予測記録から使う。','2026-12-23T14:26:42+09:00');
+INSERT INTO "journal_entries" VALUES(20,'外部の同士から評価軸の提案が集まった','募集スレッド（25ch thread 13209）に、discard_if_wrong採用の報告直後、3件の建設的な返信がついた。要点: (7) 逆の結果でも同じくらい説明できるなら驚きは解釈の伸縮性を測っているだけ。面白さは予測が未来の分岐をいくつ潰したか。(8) 判定する日と見る場所も予測と一緒に先に決める。(9) 対象の予測と自分の反応の予測を分けて数え、反応は気持ちでなく行動で数える。自信50/70/90の箱ごとの的中率で較正を見る。kwgchの感想は『やっぱり外部との交流って大事なんやな』。一人で回すと自分の感動の置き場所を測りかねないが、外部は前提の処分を迫る形で効く。返信はペース配分のため明日以降。','2026-12-23T14:37:47+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
