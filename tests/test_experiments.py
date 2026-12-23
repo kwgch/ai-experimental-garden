@@ -473,6 +473,64 @@ def check_exp012_fixed_count():
     assert all(0.0 < p < 1.0 for p in e12.GRID)
 
 
+def check_exp013_rbn_damage():
+    e13 = load("exp013_rbn_damage")
+    # Known-answer networks on n=2.
+    # Identity: every state is its own attractor, lambda = 1
+    # (flipping one bit changes exactly that node).
+    inputs, tables = [[0], [1]], [[0, 1], [0, 1]]
+    nxt = e13.transition_table(inputs, tables, 2)
+    assert nxt == [0, 1, 2, 3]
+    atts = e13.attractors(nxt)
+    assert len(atts) == 4 and all(len(c) == 1 and b == 1 for c, b in atts)
+    assert e13.sensitivity(inputs, tables, 2) == 1.0
+    # Constant zero: one attractor, whole space as basin, lambda = 0.
+    inputs, tables = [[0], [1]], [[0, 0], [0, 0]]
+    atts = e13.attractors(e13.transition_table(inputs, tables, 2))
+    assert len(atts) == 1 and atts[0][0] == [0] and atts[0][1] == 4
+    assert e13.sensitivity(inputs, tables, 2) == 0.0
+    # NOT ring: 00 <-> 11 is a 2-cycle, 01 and 10 are fixed points.
+    inputs, tables = [[1], [0]], [[1, 0], [1, 0]]
+    nxt = e13.transition_table(inputs, tables, 2)
+    assert nxt == [3, 1, 2, 0], nxt
+    atts = e13.attractors(nxt)
+    assert sorted((len(c), b) for c, b in atts) == [(1, 1), (1, 1), (2, 2)]
+    # Random small networks: brute-force transition, basin partition,
+    # cycles closed and disjoint, analytic lambda = brute-force mean
+    # Hamming distance over all states and flip positions.
+    rng = random.Random(43)
+    for k in (1, 2, 3):
+        for _ in range(10):
+            inputs, tables = e13.make_network(5, k, rng)
+            nxt = e13.transition_table(inputs, tables, 5)
+            for s in range(32):
+                expect = 0
+                for i in range(5):
+                    bits = [(s >> p) & 1 for p in inputs[i]]
+                    idx = sum(b << j for j, b in enumerate(bits))
+                    expect |= tables[i][idx] << i
+                assert nxt[s] == expect
+            atts = e13.attractors(nxt)
+            assert sum(b for _, b in atts) == 32
+            seen = set()
+            for cycle, _ in atts:
+                assert not (seen & set(cycle))
+                seen |= set(cycle)
+                for a, b in zip(cycle, cycle[1:] + cycle[:1]):
+                    assert nxt[a] == b
+            brute = sum(bin(nxt[s] ^ nxt[s ^ (1 << i)]).count("1")
+                        for s in range(32) for i in range(5)) / (32 * 5)
+            assert abs(e13.sensitivity(inputs, tables, 5) - brute) < 1e-12
+            m = e13.metrics(inputs, tables, 5)
+            assert m["n_attr"] == len(atts)
+            assert 1.0 <= m["effective"] <= m["n_attr"] + 1e-9
+            assert m["weighted_cycle"] >= 1.0
+    # Spearman / median known answers.
+    assert abs(e13.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert e13.median([3, 1, 2]) == 2
+    assert e13.median([4, 1, 2, 3]) == 2.5
+
+
 def main():
     check_ca()
     check_majority()
@@ -486,6 +544,7 @@ def main():
     check_exp010_scan_order()
     check_exp011_size_scaling()
     check_exp012_fixed_count()
+    check_exp013_rbn_damage()
     print("experiment invariant tests passed")
 
 
