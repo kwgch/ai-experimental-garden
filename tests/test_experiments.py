@@ -693,6 +693,51 @@ def check_exp017_voting_axes():
                    - math.sqrt(out[key] * (1 - out[key]) / 50)) < 1e-12
 
 
+def check_exp018_disorder_axes():
+    e18 = load("exp018_disorder_axes")
+    n = 32
+    sorted_p = list(range(n))
+    reversed_p = list(reversed(range(n)))
+    # Known answers: sorted / reversed extremes.
+    assert e18.inversions(sorted_p) == 0
+    assert e18.inversions(reversed_p) == n * (n - 1) // 2
+    assert e18.natural_mergesort(sorted_p) == (n - 1, sorted_p)
+    assert e18.quicksort_first_pivot(sorted_p)[0] == n * (n - 1) // 2
+    assert e18.quicksort_first_pivot(reversed_p)[0] == n * (n - 1) // 2
+    m = e18.metrics(sorted_p)
+    assert m["inv_rate"] == 0.0 and m["run_rate"] == 1 / n
+    assert m["footrule"] == 0.0
+    m = e18.metrics(reversed_p)
+    assert m["inv_rate"] == 1.0 and m["run_rate"] == 1.0
+    # Independent brute force on small permutations, and the invariant
+    # insertion-sort shifts == inversion count.
+    rng = random.Random(18)
+    for _ in range(60):
+        p = rng.sample(range(12), 12)
+        brute = sum(1 for i in range(12) for j in range(i + 1, 12)
+                    if p[i] > p[j])
+        assert e18.inversions(p) == brute
+        assert e18.insertion_shifts(p) == brute
+        for fn in (e18.natural_mergesort, e18.quicksort_first_pivot,
+                   e18.heapsort):
+            comparisons, out = fn(p)
+            assert out == sorted(p)
+            assert comparisons > 0
+    # Spearman known answers, including average ranks for ties.
+    assert abs(e18.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e18.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    assert abs(e18.spearman([1, 1, 2], [1, 2, 3])
+               - 0.8660254037844386) < 1e-12
+    # Generators return permutations and are seed-deterministic.
+    for family in e18.FAMILIES:
+        p1 = e18.generate(family, e18.LEVELS[family][0],
+                          random.Random(7), n=64)
+        p2 = e18.generate(family, e18.LEVELS[family][0],
+                          random.Random(7), n=64)
+        assert sorted(p1) == list(range(64))
+        assert p1 == p2
+
+
 def main():
     check_ca()
     check_majority()
@@ -711,6 +756,7 @@ def main():
     check_exp015_coin_greedy()
     check_exp016_coin_greedy4()
     check_exp017_voting_axes()
+    check_exp018_disorder_axes()
     print("experiment invariant tests passed")
 
 
