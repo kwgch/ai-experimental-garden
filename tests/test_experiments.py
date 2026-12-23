@@ -346,6 +346,42 @@ def check_exp009_boolean_axes():
                - 1.5 / math.sqrt(3)) < 1e-12
 
 
+def check_exp010_scan_order():
+    e10 = load("exp010_scan_order")
+    e9 = load("exp009_boolean_axes")
+    ords = e10.orders()
+    # Every fixed order is a permutation of the 256 inputs.
+    for order in ords.values():
+        assert sorted(order) == list(range(256))
+    # Gray code: adjacent inputs differ in exactly one bit, so the
+    # parity sequence alternates every step.
+    gray = ords["gray"]
+    assert all(bin(a ^ b).count("1") == 1
+               for a, b in zip(gray, gray[1:]))
+    tables = e10.structured_tables()
+    parity_gray = [tables["parity"][x] for x in gray]
+    assert parity_gray == [i % 2 for i in range(256)]
+    # Bit reversal preserves popcount, so parity's sequence is
+    # identical to natural order (Thue-Morse), phrase count included.
+    parity_bitrev = [tables["parity"][x] for x in ords["bitrev"]]
+    assert parity_bitrev == tables["parity"]
+    assert e10.bit_reverse(e10.bit_reverse(0b10110001)) == 0b10110001
+    # Popcount order: weights are non-decreasing, parity has 9 runs
+    # (one per weight 0..8).
+    weights = [e10.popcount(x) for x in ords["popcount"]]
+    assert weights == sorted(weights)
+    parity_pop = [tables["parity"][x] for x in ords["popcount"]]
+    assert e10.runs(parity_pop) == 9
+    # LZ78 implementation agrees with exp009's on random sequences,
+    # and the oracle (output-sorted) sequence has at most 2 runs.
+    rng = random.Random(37)
+    for _ in range(20):
+        seq = [rng.randrange(2) for _ in range(64)]
+        assert e10.lz78_phrases(seq) == e9.lz78_phrases(seq)
+    for table in tables.values():
+        assert e10.runs(sorted(table)) <= 2
+
+
 def main():
     check_ca()
     check_majority()
@@ -356,6 +392,7 @@ def main():
     check_exp007_projection_sweep()
     check_exp008_initial_rate()
     check_exp009_boolean_axes()
+    check_exp010_scan_order()
     print("experiment invariant tests passed")
 
 
