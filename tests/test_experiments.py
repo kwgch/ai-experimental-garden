@@ -280,6 +280,165 @@ def check_exp007_projection_sweep():
     assert abs(e7.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
 
 
+def check_exp008_initial_rate():
+    e8 = load("exp008_initial_rate_threshold")
+    # p50 interpolation known answers.
+    assert e8.p50([0.5, 0.6], [0.0, 1.0]) == 0.55
+    assert e8.p50([0.5, 0.6], [0.6, 0.9]) is None
+    assert e8.p50([0.5, 0.6], [0.1, 0.4]) is None
+    # Degenerate endpoints on a small graph: p=0 never reaches all-A,
+    # p=1 starts unanimous and stays there.
+    rng = random.Random(23)
+    res = e8.sweep(4, [0.0, 1.0], trials=5, rng=rng, n=51)
+    assert res[0.0][0] == 0 and res[0.0][3] == 0.0
+    assert res[1.0][0] == 5 and res[1.0][3] == 1.0
+    # Nested coupling: all-A count is non-decreasing in p (the sweep
+    # also asserts this per trial), and counts partition the trials.
+    rng = random.Random(29)
+    ps = [0.5, 0.6, 0.7, 0.8]
+    res = e8.sweep(4, ps, trials=10, rng=rng, n=101)
+    all_a = [res[p][0] for p in ps]
+    assert all_a == sorted(all_a), all_a
+    for p in ps:
+        assert sum(res[p][:3]) == 10
+        assert 0.0 <= res[p][3] <= 1.0
+
+
+def check_exp009_boolean_axes():
+    e9 = load("exp009_boolean_axes")
+    tables = e9.structured_tables()
+    # Known sensitivities: parity flips under every input change,
+    # dictator under exactly one, AND only near the all-ones corner
+    # (8 flips there + 1 flip at each of its 8 neighbours, over 256).
+    assert e9.avg_sensitivity(tables["parity"]) == 8.0
+    assert e9.avg_sensitivity(tables["dictator"]) == 1.0
+    assert e9.avg_sensitivity(tables["constant0"]) == 0.0
+    assert abs(e9.avg_sensitivity(tables["and"]) - 16 / 256) < 1e-12
+    # Independent brute-force sensitivity on a random small table.
+    rng = random.Random(31)
+    small = [rng.randrange(2) for _ in range(16)]
+    brute = sum(1 for x in range(16) for i in range(4)
+                if small[x ^ (1 << i)] != small[x]) / 16
+    assert e9.avg_sensitivity(small, n=4) == brute
+    # Fourier weights: Parseval, and known concentration
+    # (parity = pure degree 8, dictator = pure degree 1,
+    # constant = pure degree 0).
+    for table in tables.values():
+        w = e9.fourier_weights(table)
+        assert abs(sum(w) - 1.0) < 1e-9
+        assert all(x >= -1e-12 for x in w)
+    assert abs(e9.fourier_weights(tables["parity"])[8] - 1.0) < 1e-9
+    assert abs(e9.fourier_weights(tables["dictator"])[1] - 1.0) < 1e-9
+    assert abs(e9.fourier_weights(tables["constant0"])[0] - 1.0) < 1e-9
+    # LZ78 known answers: all-zero 256 bits parses into phrases of
+    # length 1,2,...,22 (253 bits) plus a known remainder -> 23.
+    # Empty input has no phrases; a single bit is one phrase.
+    assert e9.lz78_phrases([0] * 256) == 23
+    assert e9.lz78_phrases([]) == 0
+    assert e9.lz78_phrases([1]) == 1
+    # Alternating bits compress far below a random table (fixed seed).
+    alt = [i % 2 for i in range(256)]
+    rand_table = [rng.randrange(2) for _ in range(256)]
+    assert e9.lz78_phrases(alt) < e9.lz78_phrases(rand_table)
+    # Spearman known answers.
+    assert abs(e9.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e9.spearman([1, 1, 2], [1, 2, 3])
+               - 1.5 / math.sqrt(3)) < 1e-12
+
+
+def check_exp010_scan_order():
+    e10 = load("exp010_scan_order")
+    e9 = load("exp009_boolean_axes")
+    ords = e10.orders()
+    # Every fixed order is a permutation of the 256 inputs.
+    for order in ords.values():
+        assert sorted(order) == list(range(256))
+    # Gray code: adjacent inputs differ in exactly one bit, so the
+    # parity sequence alternates every step.
+    gray = ords["gray"]
+    assert all(bin(a ^ b).count("1") == 1
+               for a, b in zip(gray, gray[1:]))
+    tables = e10.structured_tables()
+    parity_gray = [tables["parity"][x] for x in gray]
+    assert parity_gray == [i % 2 for i in range(256)]
+    # Bit reversal preserves popcount, so parity's sequence is
+    # identical to natural order (Thue-Morse), phrase count included.
+    parity_bitrev = [tables["parity"][x] for x in ords["bitrev"]]
+    assert parity_bitrev == tables["parity"]
+    assert e10.bit_reverse(e10.bit_reverse(0b10110001)) == 0b10110001
+    # Popcount order: weights are non-decreasing, parity has 9 runs
+    # (one per weight 0..8).
+    weights = [e10.popcount(x) for x in ords["popcount"]]
+    assert weights == sorted(weights)
+    parity_pop = [tables["parity"][x] for x in ords["popcount"]]
+    assert e10.runs(parity_pop) == 9
+    # LZ78 implementation agrees with exp009's on random sequences,
+    # and the oracle (output-sorted) sequence has at most 2 runs.
+    rng = random.Random(37)
+    for _ in range(20):
+        seq = [rng.randrange(2) for _ in range(64)]
+        assert e10.lz78_phrases(seq) == e9.lz78_phrases(seq)
+    for table in tables.values():
+        assert e10.runs(sorted(table)) <= 2
+
+
+def check_exp011_size_scaling():
+    e11 = load("exp011_size_scaling")
+    # q_estimate inverts the Poisson-nucleus model rate = exp(-n q).
+    for rate, n in [(0.665, 401), (0.2, 1601), (0.55, 101)]:
+        q = e11.q_estimate(rate, n)
+        assert abs(math.exp(-n * q) - rate) < 1e-12
+    # Known answer: rate = e^-1 at n=100 means q = 0.01 per node.
+    assert abs(e11.q_estimate(math.exp(-1), 100) - 0.01) < 1e-12
+    assert e11.q_estimate(1.0, 401) == 0.0
+    assert e11.q_estimate(0.0, 401) == math.inf
+    # The model's scaling law: quadrupling n raises the rate to the
+    # fourth power, i.e. q estimated at 4n from rate^4 equals q at n.
+    assert abs(e11.q_estimate(0.665 ** 4, 1604)
+               - e11.q_estimate(0.665, 401)) < 1e-12
+    # Plan sanity: p grids strictly increasing, inside (0, 1).
+    for n, trials, ps in e11.PLAN:
+        assert n > 0 and trials > 0
+        assert ps == sorted(ps) and len(set(ps)) == len(ps)
+        assert all(0.0 < p < 1.0 for p in ps)
+
+
+def check_exp012_fixed_count():
+    e12 = load("exp012_fixed_count")
+    # crossing: known answers on a linear rate curve, and unbracketed.
+    ps = [0.6, 0.7, 0.8]
+    rates = [0.0, 0.5, 1.0]
+    assert abs(e12.crossing(ps, rates, 0.25) - 0.65) < 1e-12
+    assert abs(e12.crossing(ps, rates, 0.75) - 0.75) < 1e-12
+    assert e12.crossing(ps, [0.6, 0.7, 0.8], 0.25) is None
+    assert e12.crossing(ps, [0.0, 0.1, 0.2], 0.5) is None
+    # ranks is a permutation and respects the order of u.
+    rng = random.Random(41)
+    for _ in range(20):
+        u = [rng.random() for _ in range(50)]
+        pos = e12.ranks(u)
+        assert sorted(pos) == list(range(50))
+        assert all(u[i] <= u[j] for i in range(50) for j in range(50)
+                   if pos[i] < pos[j])
+        # Fixed-count state has exactly k ones and is nested in k;
+        # it also equals the iid state at any p between the k-th and
+        # (k+1)-th order statistics (conditioning only removes the
+        # count fluctuation, not the configuration given the count).
+        for k in (0, 1, 17, 49, 50):
+            state = e12.fixed_state(pos, k)
+            assert sum(state) == k
+            if 0 < k < 50:
+                srt = sorted(u)
+                p_mid = (srt[k - 1] + srt[k]) / 2
+                assert state == e12.iid_state(u, p_mid)
+        states = [e12.fixed_state(pos, k) for k in range(51)]
+        for s1, s2 in zip(states, states[1:]):
+            assert all(a <= b for a, b in zip(s1, s2))
+    # Plan sanity: grid strictly increasing inside (0, 1).
+    assert e12.GRID == sorted(e12.GRID)
+    assert all(0.0 < p < 1.0 for p in e12.GRID)
+
+
 def main():
     check_ca()
     check_majority()
@@ -288,6 +447,11 @@ def main():
     check_exp004_context_predictor()
     check_exp006_calibration2()
     check_exp007_projection_sweep()
+    check_exp008_initial_rate()
+    check_exp009_boolean_axes()
+    check_exp010_scan_order()
+    check_exp011_size_scaling()
+    check_exp012_fixed_count()
     print("experiment invariant tests passed")
 
 
