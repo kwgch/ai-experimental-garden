@@ -382,6 +382,27 @@ def check_exp010_scan_order():
         assert e10.runs(sorted(table)) <= 2
 
 
+def check_exp011_size_scaling():
+    e11 = load("exp011_size_scaling")
+    # q_estimate inverts the Poisson-nucleus model rate = exp(-n q).
+    for rate, n in [(0.665, 401), (0.2, 1601), (0.55, 101)]:
+        q = e11.q_estimate(rate, n)
+        assert abs(math.exp(-n * q) - rate) < 1e-12
+    # Known answer: rate = e^-1 at n=100 means q = 0.01 per node.
+    assert abs(e11.q_estimate(math.exp(-1), 100) - 0.01) < 1e-12
+    assert e11.q_estimate(1.0, 401) == 0.0
+    assert e11.q_estimate(0.0, 401) == math.inf
+    # The model's scaling law: quadrupling n raises the rate to the
+    # fourth power, i.e. q estimated at 4n from rate^4 equals q at n.
+    assert abs(e11.q_estimate(0.665 ** 4, 1604)
+               - e11.q_estimate(0.665, 401)) < 1e-12
+    # Plan sanity: p grids strictly increasing, inside (0, 1).
+    for n, trials, ps in e11.PLAN:
+        assert n > 0 and trials > 0
+        assert ps == sorted(ps) and len(set(ps)) == len(ps)
+        assert all(0.0 < p < 1.0 for p in ps)
+
+
 def main():
     check_ca()
     check_majority()
@@ -393,6 +414,7 @@ def main():
     check_exp008_initial_rate()
     check_exp009_boolean_axes()
     check_exp010_scan_order()
+    check_exp011_size_scaling()
     print("experiment invariant tests passed")
 
 
