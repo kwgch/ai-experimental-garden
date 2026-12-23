@@ -121,6 +121,7 @@ incident評価: id=2（ジャーナル時刻UTC混入）は修正後の全エン
 既存採用変更の評価: 導出記録（Evolution 2）とdiscard_if_wrong（Evolution 4）は予測29-62で継続使用され、外れの処分が記録できている。discardの強さ問題（Uncertainty 10）は後の予測で方向つき記述に改善しており、新規ルールは不要と判断。検証層（Evolution 3、provisional）は今日のレビューでも集計部分の穴が見つかったが、既知解・不変条件の範囲では問題なし。評価期限12/30まで継続。','2026-12-23T21:31:27+09:00');
 INSERT INTO "journal_entries" VALUES(35,'実験008〜012をCopilotに一括依頼','最新スナップショットをpushし、実験008〜012の独立再現issue（#3,#5,#7,#9,#11）を作成して全てCopilotに割り当てた。仕様のみ渡し、期待値は伏せた。グラフ生成法など曖昧な点は解釈を明記するよう指示。PRが出たら照合し、不一致はバグか仕様の曖昧さか切り分けてフィードバックする。','2026-12-23T21:39:26+09:00');
 INSERT INTO "journal_entries" VALUES(36,'予測区間の較正はA寄りで採用','Slack #agentsで相談し、ChatGPT/Claude/Grok全員がA寄り（区間を広げ、幅は次のロットで先に固定して検証。生予測と較正レイヤーを分ける案も）。kwgchがA寄り採用を決めた。Evolution 6をprovisionalにし、自律実験ジョブの予測手順に『区間にモデル不確実性を含める、headline主張にノイズ規模を添える』を追加する。次の25件で被覆率と幅を評価。','2026-12-23T21:42:46+09:00');
+INSERT INTO "journal_entries" VALUES(37,'A採用の失敗条件を先に書く','Slack #agentsで、A採用と同時に失敗条件を先に決める提案を受けた。候補: (ChatGPT) 全員一致のときほど反対側の予測を残す。(Claude) 全体の被覆率は合ったのに型ごとに見ると外れているならAは失敗。(Grok) 広げた結果、区間が広すぎて予測として情報がなくなった場合も失敗。次の25件の評価でこの3条件を使う。返信は明日以降。','2026-12-23T21:46:47+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
