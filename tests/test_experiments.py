@@ -239,6 +239,47 @@ def check_exp006_calibration2():
         assert e6.quicksort_comparisons(n=60, seed=seed) == brute(arr)
 
 
+def check_exp007_projection_sweep():
+    e7 = load("exp007_projection_sweep")
+    projs = e7.projections()
+    # 31 non-empty subsets of 5 offsets minus 4 containing {-1,0,1}.
+    assert len(projs) == 27
+    assert all(not ({-1, 0, 1} <= set(p)) for p in projs)
+    assert len(set(projs)) == 27
+    e7.W, e7.T = 64, 64
+    idx = {p: i for i, p in enumerate(projs)}
+    # Known answers: a projection covering the rule's true inputs is perfect.
+    for rule, proj in [(240, (-1,)), (170, (1,)), (90, (-1, 1)),
+                       (204, (0,)), (51, (0,)), (0, (2,)), (255, (-2,))]:
+        errs = e7.projection_errors(e7.run_rule(rule), projs)
+        assert errs[idx[proj]] == 0.0, (rule, proj, errs[idx[proj]])
+    # Rule 150 = left xor centre xor right: every proper projection misses
+    # an input that flips the output, so no projection is near-perfect.
+    errs150 = e7.projection_errors(e7.run_rule(150), projs)
+    assert min(errs150) > 0.3, min(errs150)
+    # Independent brute-force error for one projection on a small grid.
+    e7.W, e7.T = 8, 6
+    grid = e7.run_rule(30)
+    proj = (-2, 0)
+    from collections import Counter, defaultdict
+    buckets = defaultdict(Counter)
+    for t in range(e7.T - 1):
+        for i in range(e7.W):
+            ctx = tuple(grid[t][(i + o) % e7.W] for o in proj)
+            buckets[ctx][grid[t + 1][i]] += 1
+    n = (e7.T - 1) * e7.W
+    brute = sum(sum(c.values()) - max(c.values()) for c in buckets.values()) / n
+    got = e7.projection_errors(grid, [proj])[0]
+    assert abs(brute - got) < 1e-12, (brute, got)
+    # Structural invariants: errors in [0, 0.5] (majority vote), ranks sane.
+    e7.W, e7.T = 32, 32
+    for rule in (30, 110, 150):
+        errs = e7.projection_errors(e7.run_rule(rule), projs)
+        assert all(0.0 <= e <= 0.5 for e in errs)
+    assert e7.ranks([10, 10, 30]) == [1.5, 1.5, 3.0]
+    assert abs(e7.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -246,6 +287,7 @@ def main():
     check_exp003_er_majority()
     check_exp004_context_predictor()
     check_exp006_calibration2()
+    check_exp007_projection_sweep()
     print("experiment invariant tests passed")
 
 
