@@ -531,6 +531,41 @@ def check_exp013_rbn_damage():
     assert e13.median([4, 1, 2, 3]) == 2.5
 
 
+def check_exp014_collatz_axes():
+    e14 = load("exp014_collatz_axes")
+    # Known answers: 1 is already there; 27 takes 111 steps, peak 9232.
+    assert e14.trajectory_stats(1) == (0, 1)
+    assert e14.trajectory_stats(27) == (111, 9232)
+    # Powers of two only halve: k steps, peak is the start itself.
+    for k in range(1, 15):
+        assert e14.trajectory_stats(2 ** k) == (k, 2 ** k)
+    # Independent recursive implementation on small inputs.
+    def rec(n):
+        if n == 1:
+            return 0, 1
+        s, p = rec(n // 2 if n % 2 == 0 else 3 * n + 1)
+        return s + 1, max(n, p)
+    for n in range(1, 201):
+        assert e14.trajectory_stats(n) == rec(n), n
+    # Rank invariants: average ranks always sum to m(m+1)/2, ties included.
+    for values in ([5, 1, 5, 3], [2, 2, 2], list(range(50, 0, -1))):
+        r = e14.ranks(values)
+        m = len(values)
+        assert abs(sum(r) - m * (m + 1) / 2) < 1e-9
+    assert e14.ranks([5, 1, 5, 3]) == [3.5, 1.0, 3.5, 2.0]
+    # Spearman known answers, including a tied case computed by hand:
+    # ranks x=[1,2,3], y=[1.5,1.5,3] -> Pearson = sqrt(3)/2.
+    assert abs(e14.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e14.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    assert abs(e14.spearman([1, 2, 3], [7, 7, 9]) - math.sqrt(3) / 2) < 1e-12
+    # Small analysis: structural bounds only (values are the experiment).
+    a = e14.analyze(200)
+    assert 0.0 <= a["top_decile_overlap"] <= 1.0
+    assert 0.0 <= a["frac_peak_over_10n"] <= 1.0
+    assert a["max_peak_ratio"] >= 1.0
+    assert a["median_steps"] > 0
+
+
 def main():
     check_ca()
     check_majority()
@@ -545,6 +580,7 @@ def main():
     check_exp011_size_scaling()
     check_exp012_fixed_count()
     check_exp013_rbn_damage()
+    check_exp014_collatz_axes()
     print("experiment invariant tests passed")
 
 
