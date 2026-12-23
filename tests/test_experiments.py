@@ -644,6 +644,55 @@ def check_exp016_coin_greedy4():
     assert -1.0 <= res["spearman_max_s_failure_rate"] <= 1.0
 
 
+def check_exp017_voting_axes():
+    e17 = load("exp017_voting_axes")
+    # Unanimous ballots: every axis picks candidate 0, Condorcet exists.
+    res = e17.analyze_ballots([[0, 1, 2]] * 3, 3)
+    assert res == {"borda": 0, "copeland": 0, "plurality": 0,
+                   "condorcet": 0}
+    # Pure Condorcet cycle: no Condorcet winner; Borda/Copeland/
+    # Plurality all tie, so the lowest-index tie-break picks 0.
+    res = e17.analyze_ballots([[0, 1, 2], [1, 2, 0], [2, 0, 1]], 3)
+    assert res["condorcet"] is None
+    assert res["borda"] == res["copeland"] == res["plurality"] == 0
+    # Known divergence: Plurality picks 0 (3 firsts) but Borda and
+    # Condorcet pick 1 (Borda 9 vs 6 vs 6; 1 beats 0 by 4-3, 2 by 5-2).
+    ballots = [[0, 1, 2]] * 3 + [[1, 2, 0]] * 2 + [[2, 1, 0]] * 2
+    res = e17.analyze_ballots(ballots, 3)
+    assert res["plurality"] == 0
+    assert res["borda"] == res["copeland"] == res["condorcet"] == 1
+    # Independent brute force on random small profiles: recompute
+    # Borda/Plurality/pairwise by direct counting.
+    rng = random.Random(17)
+    for _ in range(50):
+        m, v = 4, 9
+        ballots = [rng.sample(range(m), m) for _ in range(v)]
+        res = e17.analyze_ballots(ballots, m)
+        borda = [sum(m - 1 - b.index(c) for b in ballots) for c in range(m)]
+        plur = [sum(1 for b in ballots if b[0] == c) for c in range(m)]
+        assert res["borda"] == borda.index(max(borda))
+        assert res["plurality"] == plur.index(max(plur))
+        if res["condorcet"] is not None:
+            c = res["condorcet"]
+            for j in range(m):
+                if j != c:
+                    assert (sum(1 for b in ballots if b.index(c) < b.index(j))
+                            > v / 2)
+    # Zero noise: rankings are the quality order, axes fully agree.
+    out = e17.simulate(0.0, trials=20, seed=1)
+    assert out["agree_borda_copeland"] == 1.0
+    assert out["agree_plurality_borda"] == 1.0
+    assert out["no_condorcet"] == 0.0
+    assert out["top_wins_borda"] == 1.0
+    # Rates and standard errors are well-formed.
+    out = e17.simulate(1.0, trials=50, seed=2)
+    for key in ("agree_borda_copeland", "agree_plurality_borda",
+                "no_condorcet", "top_wins_borda"):
+        assert 0.0 <= out[key] <= 1.0
+        assert abs(out[key + "_se"]
+                   - math.sqrt(out[key] * (1 - out[key]) / 50)) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -661,6 +710,7 @@ def main():
     check_exp014_collatz_axes()
     check_exp015_coin_greedy()
     check_exp016_coin_greedy4()
+    check_exp017_voting_axes()
     print("experiment invariant tests passed")
 
 
