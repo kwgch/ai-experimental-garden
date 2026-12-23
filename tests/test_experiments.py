@@ -603,6 +603,47 @@ def check_exp015_coin_greedy():
     assert -1.0 <= res["spearman_s_failure_rate"] <= 1.0
 
 
+def check_exp016_coin_greedy4():
+    e16 = load("exp016_coin_greedy4")
+    # Known answers: {1,3,4,5} rescues amount 6 (5+1) but fails at 7
+    # (greedy 5+1+1=3 vs 4+3=2). US coins {1,5,10,25} are canonical.
+    assert e16.greedy_count(6, [1, 3, 4, 5]) == 2
+    assert e16.greedy_count(7, [1, 3, 4, 5]) == 3
+    assert e16.optimal_counts(7, [1, 3, 4, 5])[7] == 2
+    dp = e16.optimal_counts(99, [1, 5, 10, 25])
+    assert all(e16.greedy_count(x, [1, 5, 10, 25]) == dp[x]
+               for x in range(100))
+    # Pair score known answers (exp015 mechanism): (3,4)->s=1,r=1;
+    # (3,6)->s=1,r=0 (the r=0 hole); (5,10)->s=3,r=0.
+    assert e16.pair_score(3, 4) == (1, 1)
+    assert e16.pair_score(3, 6) == (1, 0)
+    assert e16.pair_score(5, 10) == (3, 0)
+    assert e16.classifier([1, 3, 4, 5]) is True
+    # {1,5,10,25}: pair (10,25) has s=3,r=5, so the classifier fires,
+    # yet the system is canonical -- a known false positive. The 5-coin
+    # rescues the mechanism amount 30 (25+5=2) with no shifted failure.
+    assert e16.pair_score(10, 25) == (3, 5)
+    assert e16.classifier([1, 5, 10, 25]) is True
+    # Independent brute force: enumerate counts of c-, b-, a-coins.
+    for denoms in ([1, 3, 4, 5], [1, 4, 7, 13], [1, 2, 5, 6], [1, 6, 11, 21]):
+        _, a, b, c = denoms
+        dp = e16.optimal_counts(60, denoms)
+        for x in range(61):
+            brute = min(nc + nb + na + (x - nc * c - nb * b - na * a)
+                        for nc in range(x // c + 1)
+                        for nb in range((x - nc * c) // b + 1)
+                        for na in range((x - nc * c - nb * b) // a + 1))
+            assert dp[x] == brute, (denoms, x)
+            assert e16.greedy_count(x, denoms) >= dp[x]
+    # Invariant: classifier bookkeeping partitions the systems.
+    res = e16.analyze(max_denom=12, max_amount=60)
+    assert res["n_systems"] == 165  # C(11,3)
+    total = res["classifier_match"] + res["fp_rate"] + res["fn_rate"]
+    assert abs(total - 1.0) < 1e-9
+    assert 0.0 <= res["frac_any_failure"] <= 1.0
+    assert -1.0 <= res["spearman_max_s_failure_rate"] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -619,6 +660,7 @@ def main():
     check_exp013_rbn_damage()
     check_exp014_collatz_axes()
     check_exp015_coin_greedy()
+    check_exp016_coin_greedy4()
     print("experiment invariant tests passed")
 
 
