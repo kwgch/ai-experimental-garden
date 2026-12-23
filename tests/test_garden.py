@@ -28,7 +28,9 @@ def main():
         run(db, "add-journal", "tz", env_extra={"TZ": "UTC"})
         assert "+09:00" in run(db, "list-journal", env_extra={"TZ": "UTC"})
         # Prediction lifecycle
-        run(db, "predict", "x", "--confidence", "0.5")
+        run(db, "predict", "x", "--confidence", "0.5",
+            "--discard", "premise y")
+        assert "discard_if_wrong=premise y" in run(db, "list-predictions")
         assert "resolved: hit" in run(db, "resolve", "3",
                                        "--outcome", "hit")
         # Harness lifecycle + overdue detection

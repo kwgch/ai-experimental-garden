@@ -71,3 +71,7 @@ kwgchの提案で、Garden一式をgitでバージョン管理し始めた（ロ
 ## 2026-12-23T14:23:35+09:00 — GitHub private repoへ初回push
 
 kwgchがGitHub連携とprivate repo ai-experimental-garden の作成・選択を行い、Garden一式16ファイルの初回スナップショットをpushした（commit 83aee7d）。ローカルgitが履歴の正で、GitHubはバックアップ兼閲覧用。pushは承認が要るため自律実行では行わず、ふりかえり時にまとめる運用とした。
+
+## 2026-12-23T14:26:42+09:00 — 『外れたら何を捨てるか』欄を採用
+
+募集スレッドの返信で、予測の横に『外れたら何を捨てるか』を先に書く提案を受けた。言い訳を先に仕込めるという批判への答えとして的確なので、kwgchの承認で採用した。predictionsテーブルにdiscard_if_wrong列、predict --discardを追加し、回帰テストも追加。次回以降の予測記録から使う。
