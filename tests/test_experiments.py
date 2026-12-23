@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Invariant / property checks for experiment code.
+
+These checks are written independently of the experiment scripts'
+interpretations: known-answer rules, brute-force cross-checks on small
+instances, and structural invariants. Run before trusting a result:
+    python3 tests/test_experiments.py
+"""
+import importlib.util
+import math
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXP = ROOT / "experiments"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, EXP / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_ca():
+    ca = load("exp002_evaluation_axes")
+    ca.W, ca.T = 16, 10
+    # Known-answer rules: 0 -> all zero, 255 -> all one,
+    # 204 -> identity (center), 51 -> negation of center.
+    g0 = ca.run_rule(0)
+    assert all(c == 0 for row in g0[1:] for c in row)
+    g255 = ca.run_rule(255)
+    assert all(c == 1 for row in g255[1:] for c in row)
+    g204 = ca.run_rule(204)
+    assert all(row == g204[0] for row in g204)
+    g51 = ca.run_rule(51)
+    for prev, nxt in zip(g51, g51[1:]):
+        assert nxt == [1 - c for c in prev]
+    # Independent brute-force cross-check on random rules.
+    rng = random.Random(7)
+    for _ in range(20):
+        rule = rng.randrange(256)
+        grid = ca.run_rule(rule)
+        assert len(grid) == ca.T and all(len(r) == ca.W for r in grid)
+        assert all(c in (0, 1) for row in grid for c in row)
+        for t in range(ca.T - 1):
+            for i in range(ca.W):
+                idx = (grid[t][i - 1] * 4 + grid[t][i] * 2
+                       + grid[t][(i + 1) % ca.W])
+                assert grid[t + 1][i] == (rule >> idx) % 2
+    # Metrics on known grids.
+    ca.W, ca.T = 8, 8
+    const = [[1] * 8 for _ in range(8)]
+    _, pred_err, entropy, p = ca.metrics(const)
+    assert pred_err == 0.0 and entropy == 0.0 and p == 1.0
+    checker = [[(i + t) % 2 for i in range(8)] for t in range(8)]
+    _, pred_err, entropy, p = ca.metrics(checker)
+    assert pred_err == 0.0 and abs(entropy - 1.0) < 1e-12 and p == 0.5
+    # Spearman known answers.
+    assert abs(ca.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(ca.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    assert abs(ca.spearman([1, 1, 2], [1, 2, 3])
+               - 1.5 / math.sqrt(3)) < 1e-12
+
+
+def brute_majority_step(adj, state):
+    out = []
+    for i, nbrs in enumerate(adj):
+        votes = state[i] + sum(state[j] for j in nbrs)
+        total = len(nbrs) + 1
+        out.append(1 if votes * 2 > total else
+                   0 if votes * 2 < total else state[i])
+    return out
+
+
+def check_majority():
+    m = load("exp005_regular_majority")
+    rng = random.Random(11)
+    # Structural invariants of generators.
+    for d in (4, 6):
+        adj = m.random_regular(51, d, rng)
+        assert all(len(a) == d for a in adj)
+        assert sum(len(a) for a in adj) == 51 * d
+        for i, nbrs in enumerate(adj):
+            assert i not in nbrs and len(set(nbrs)) == d
+            for j in nbrs:
+                assert i in adj[j]
+    adj = m.er_graph(40, 5, rng)
+    for i, nbrs in enumerate(adj):
+        assert i not in nbrs
+        for j in nbrs:
+            assert i in adj[j]
+    # Fixed points: unanimity never moves, on any graph.
+    for _ in range(10):
+        adj = m.er_graph(30, 4, rng)
+        assert m.run_majority(adj, [1] * 30)[0] == [1] * 30
+        assert m.run_majority(adj, [0] * 30)[0] == [0] * 30
+    # Complete graph: strict initial majority wins outright.
+    n = 21
+    complete = [[j for j in range(n) if j != i] for i in range(n)]
+    state = [1] * 11 + [0] * 10
+    assert m.run_majority(complete, state)[0] == [1] * n
+    # Cross-check final state against independent iteration, and verify
+    # the reported period really is a fixed point / cycle.
+    for _ in range(50):
+        adj = m.er_graph(25, rng.choice([3, 4, 6, 9]), rng)
+        state = [rng.randrange(2) for _ in range(25)]
+        final, step, period = m.run_majority(adj, list(state))
+        cur, seen = list(state), {}
+        for s in range(101):
+            key = bytes(cur)
+            if key in seen:
+                assert period == s - seen[key]
+                assert final == cur
+                break
+            seen[key] = s
+            nxt = brute_majority_step(adj, cur)
+            if nxt == cur:
+                assert period == 1 and final == cur
+                break
+            cur = nxt
+        if period == 1:
+            assert brute_majority_step(adj, final) == final
+        elif period >= 2:
+            cur = final
+            for _ in range(period):
+                cur = brute_majority_step(adj, cur)
+            assert cur == final
+
+
+def check_calibration_known_answers():
+    e1 = load("exp001_calibration")
+    # pi(x) here is the prime-counting function, not the constant.
+    assert e1.pi(100) == 25 and e1.pi(1000) == 168
+    assert e1.distinct_birthdays(people=1) == 1
+    assert 1 <= e1.coupon_collector(n=10) <= 1000
+    assert e1.wright_fisher_absorption(n=5) >= 1
+
+
+def check_exp003_er_majority():
+    m = load("exp003_majority_degree")
+    rng = random.Random(13)
+    m.N = 60
+    adj = m.er_graph(rng, 6)
+    assert len(adj) == 60
+    for i, nbrs in enumerate(adj):
+        assert i not in nbrs and len(set(nbrs)) == len(nbrs)
+        for j in nbrs:
+            assert i in adj[j]
+    # Mean degree near target (loose, fixed seed).
+    mean_deg = sum(len(a) for a in adj) / 60
+    assert 3.0 < mean_deg < 9.0
+    # Degree 0: no neighbours, self-vote only, state never moves.
+    outcome, frac, steps = m.run_trial(random.Random(1), 0)
+    assert outcome == "fixed" and steps == 1 and 0.0 <= frac <= 1.0
+    # Complete graph (mean_degree = N-1): strict majority wins outright,
+    # so the fixed state is unanimous within 2 steps.
+    for seed in range(10):
+        outcome, frac, steps = m.run_trial(random.Random(seed), m.N - 1)
+        assert outcome == "fixed" and frac in (0.0, 1.0) and steps <= 2
+    # Ordinary trials return a sane outcome/frac/steps triple.
+    for seed in range(10):
+        outcome, frac, steps = m.run_trial(random.Random(100 + seed), 6)
+        assert outcome in ("fixed", "two_cycle", "unresolved")
+        assert 0.0 <= frac <= 1.0 and 1 <= steps <= m.MAX_STEPS
+
+
+def check_exp004_context_predictor():
+    e4 = load("exp004_context_predictor")
+    e4.W, e4.T = 64, 64
+    # Brute-force transition cross-check.
+    rng = random.Random(17)
+    for _ in range(10):
+        rule = rng.randrange(256)
+        grid = e4.run_rule(rule)
+        for t in range(e4.T - 1):
+            for i in range(e4.W):
+                idx = (grid[t][i - 1] * 4 + grid[t][i] * 2
+                       + grid[t][(i + 1) % e4.W])
+                assert grid[t + 1][i] == (rule >> idx) % 2
+    # Known answers for the skip predictor (left+right, centre excluded):
+    # 240 = left, 170 = right, 90 = left xor right -> perfectly predictable.
+    for rule in (240, 170, 90):
+        _, _, err_skip = e4.metrics(e4.run_rule(rule))
+        assert err_skip == 0.0, (rule, err_skip)
+    # 150 = left xor centre xor right: centre is invisible to the skip
+    # predictor, so error stays near 1/2.
+    _, _, err_skip = e4.metrics(e4.run_rule(150))
+    assert err_skip > 0.4
+    # 204 = identity, 51 = negation: above-cell predictor is perfect.
+    for rule in (204, 51):
+        _, err_above, _ = e4.metrics(e4.run_rule(rule))
+        assert err_above == 0.0, (rule, err_above)
+    # Ranks with ties, and Spearman known answers.
+    assert e4.ranks([10, 10, 30]) == [1.5, 1.5, 3.0]
+    assert abs(e4.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e4.spearman([1, 1, 2], [1, 2, 3])
+               - 1.5 / math.sqrt(3)) < 1e-12
+
+
+def main():
+    check_ca()
+    check_majority()
+    check_calibration_known_answers()
+    check_exp003_er_majority()
+    check_exp004_context_predictor()
+    print("experiment invariant tests passed")
+
+
+if __name__ == "__main__":
+    main()
