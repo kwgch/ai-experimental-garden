@@ -200,12 +200,52 @@ def check_exp004_context_predictor():
                - 1.5 / math.sqrt(3)) < 1e-12
 
 
+def check_exp006_calibration2():
+    e6 = load("exp006_calibration2")
+    # Known answers on degenerate inputs.
+    assert e6.permutation_cycles(n=1) == 1
+    assert e6.empty_bins(balls=0, bins=7) == 7
+    assert e6.empty_bins(balls=5, bins=1) == 0
+    assert e6.positive_occupation(steps=1) in (0.0, 1.0)
+    assert e6.absorption_time(start=1, upper=2) == 1
+    assert e6.quicksort_comparisons(n=1) == 0
+    assert e6.quicksort_comparisons(n=2) == 1
+    assert e6.bst_height(n=1) == 1
+    assert e6.sir_final_fraction(n=100, initial_i=10, beta=0.0) == 0.1
+    assert e6.pattern_waiting() >= 3
+    # Structural bounds.
+    for seed in range(20):
+        assert 1 <= e6.permutation_cycles(n=50, seed=seed) <= 50
+        assert 0 <= e6.empty_bins(balls=50, bins=50, seed=seed) <= 50
+        assert 0.0 <= e6.positive_occupation(steps=100, seed=seed) <= 1.0
+        h = e6.bst_height(n=100, seed=seed)
+        assert 7 <= h <= 100  # ceil(log2(101)) = 7
+        f = e6.sir_final_fraction(n=200, initial_i=5, seed=seed)
+        assert 0.025 <= f <= 1.0
+    # Independent recursive quicksort comparison count on the same shuffle.
+    def brute(arr):
+        if len(arr) <= 1:
+            return 0
+        pivot = arr[0]
+        lt = [x for x in arr[1:] if x < pivot]
+        gt = [x for x in arr[1:] if x > pivot]
+        assert len(lt) + len(gt) == len(arr) - 1
+        return len(arr) - 1 + brute(lt) + brute(gt)
+
+    for seed in range(10):
+        rng = random.Random(seed)
+        arr = list(range(60))
+        rng.shuffle(arr)
+        assert e6.quicksort_comparisons(n=60, seed=seed) == brute(arr)
+
+
 def main():
     check_ca()
     check_majority()
     check_calibration_known_answers()
     check_exp003_er_majority()
     check_exp004_context_predictor()
+    check_exp006_calibration2()
     print("experiment invariant tests passed")
 
 
