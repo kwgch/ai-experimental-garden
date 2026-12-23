@@ -2,6 +2,7 @@
 """Focused tests for the independently specified experiment 016."""
 
 import importlib.util
+from itertools import combinations
 from pathlib import Path
 from math import isclose
 
@@ -21,6 +22,23 @@ def main():
     assert exp.ranks([4, 1, 1, 3]) == [4, 1.5, 1.5, 3]
     assert isclose(exp.spearman([1, 2, 2], [3, 1, 1]), -1.0)
     assert exp.spearman([1, 1], [1, 2]) is None
+    for a, b, c in combinations(range(2, 9), 3):
+        greedy, optimal = exp.coin_counts((1, a, b, c), 30)
+        for amount in range(1, 31):
+            possibilities = (
+                i + j + k + amount - i * a - j * b - k * c
+                for i in range(amount // a + 1)
+                for j in range((amount - i * a) // b + 1)
+                for k in range((amount - i * a - j * b) // c + 1)
+            )
+            assert optimal[amount] == min(possibilities)
+            remaining = amount
+            used = 0
+            for coin in (c, b, a, 1):
+                while remaining >= coin:
+                    remaining -= coin
+                    used += 1
+            assert greedy[amount] == used
     rows = exp.experiment()
     assert len(rows) == 3654
     assert all(0 <= count <= 200 and excess >= 0 for count, excess, *_ in rows)
