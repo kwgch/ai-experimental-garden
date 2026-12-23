@@ -131,6 +131,43 @@ def spearman(left, right):
     return covariance / math.sqrt(left_variance * right_variance)
 
 
+def rank_dispersion_within_rule(errors_by_rule):
+    """Std. dev. of each rule's projection ranks, ranked within that rule."""
+    dispersions = []
+    for errors in errors_by_rule:
+        error_ranks = ranks(errors)
+        average_rank = math.fsum(error_ranks) / len(error_ranks)
+        dispersions.append(
+            math.sqrt(
+                math.fsum((rank - average_rank) ** 2 for rank in error_ranks)
+                / len(error_ranks)
+            )
+        )
+    return dispersions
+
+
+def rank_dispersion_within_projection(errors_by_rule):
+    """Std. dev. of each rule's ranks, ranked across rules per projection."""
+    projection_count = len(errors_by_rule[0])
+    ranks_by_projection = [
+        ranks([errors[index] for errors in errors_by_rule])
+        for index in range(projection_count)
+    ]
+    dispersions = []
+    for rule_index in range(len(errors_by_rule)):
+        rule_ranks = [
+            projection_ranks[rule_index] for projection_ranks in ranks_by_projection
+        ]
+        average_rank = math.fsum(rule_ranks) / projection_count
+        dispersions.append(
+            math.sqrt(
+                math.fsum((rank - average_rank) ** 2 for rank in rule_ranks)
+                / projection_count
+            )
+        )
+    return dispersions
+
+
 def analyze():
     """Run all 256 rules and calculate the requested summary statistics."""
     projection_set = projections()
@@ -142,16 +179,8 @@ def analyze():
         errors_by_rule.append(projection_errors(grid, projection_set))
 
     mean_errors = [math.fsum(errors) / len(projection_set) for errors in errors_by_rule]
-    projection_rank_std = []
-    for errors in errors_by_rule:
-        error_ranks = ranks(errors)
-        average_rank = math.fsum(error_ranks) / len(error_ranks)
-        projection_rank_std.append(
-            math.sqrt(
-                math.fsum((rank - average_rank) ** 2 for rank in error_ranks)
-                / len(error_ranks)
-            )
-        )
+    within_rule_rank_std = rank_dispersion_within_rule(errors_by_rule)
+    within_projection_rank_std = rank_dispersion_within_projection(errors_by_rule)
 
     selected_indices = {
         projection: projection_set.index(projection)
@@ -186,7 +215,12 @@ def analyze():
             math.fsum(projection_pair_correlations)
             / len(projection_pair_correlations)
         ),
-        "rank_std_spearman": spearman(projection_rank_std, compression),
+        "within_rule_rank_std_spearman": spearman(
+            within_rule_rank_std, compression
+        ),
+        "within_projection_rank_std_spearman": spearman(
+            within_projection_rank_std, compression
+        ),
     }
 
 
@@ -212,8 +246,12 @@ def main():
         f"{results['mean_pairwise_projection_spearman']:.12f}"
     )
     print(
-        "Population std. dev. of per-rule projection ranks vs. compression "
-        f"ratio Spearman: {results['rank_std_spearman']:.12f}"
+        "Spearman of per-rule rank std. within each rule vs. compression "
+        f"ratio: {results['within_rule_rank_std_spearman']:.12f}"
+    )
+    print(
+        "Spearman of per-rule ranks within each projection std. vs. compression "
+        f"ratio: {results['within_projection_rank_std_spearman']:.12f}"
     )
 
 

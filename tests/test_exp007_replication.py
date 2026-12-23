@@ -79,6 +79,20 @@ class ReplicationTests(unittest.TestCase):
             1.5 / math.sqrt(3),
         )
 
+    def test_both_rank_dispersion_definitions(self):
+        errors_by_rule = [
+            [1, 4, 1],
+            [2, 3, 2],
+            [3, 2, 3],
+            [4, 1, 4],
+        ]
+        within_rule = replication.rank_dispersion_within_rule(errors_by_rule)
+        within_projection = replication.rank_dispersion_within_projection(
+            errors_by_rule
+        )
+        self.assertAlmostEqual(within_rule[0], math.sqrt(0.5))
+        self.assertAlmostEqual(within_projection[0], math.sqrt(2.0))
+
 
 if __name__ == "__main__":
     unittest.main()
