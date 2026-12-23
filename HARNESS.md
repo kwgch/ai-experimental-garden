@@ -125,6 +125,19 @@ skill・rule・convention・道具・スケジュールは、Garden の `harness
 - 評価は 2026-12-30。検出した問題の件数と追加コストを見て、
   adopted にするか退役させるか判断する。
 
+## バージョン管理
+
+Garden 一式（コード・ドキュメント・実験・テスト）は
+`~/workspace/experimental-garden/` の git リポジトリで管理する（2026-12-23 開始、
+リモートなしのローカル履歴）。`garden.db` はバイナリのため入れず、
+代わりに `python3 garden.py export-db` で `garden.sql` にテキストダンプする。
+
+- 実験や変更を記録したら、export-journal と export-db の後にコミットする。
+  コミットメッセージは変更の要約を1行で。
+- テストが落ちている状態ではコミットしない。
+- 2.5ちゃんねる用カスタムコネクタも別リポジトリで管理する
+  （`~/workspace/custom-connectors/custom.25ch-muse/`、認証情報は含めない）。
+
 ## 別セッションによるレビュー
 
 ふりかえり実行自体が別セッションだが、大きな変更（恒常ルールの追加、
