@@ -280,6 +280,30 @@ def check_exp007_projection_sweep():
     assert abs(e7.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
 
 
+def check_exp008_initial_rate():
+    e8 = load("exp008_initial_rate_threshold")
+    # p50 interpolation known answers.
+    assert e8.p50([0.5, 0.6], [0.0, 1.0]) == 0.55
+    assert e8.p50([0.5, 0.6], [0.6, 0.9]) is None
+    assert e8.p50([0.5, 0.6], [0.1, 0.4]) is None
+    # Degenerate endpoints on a small graph: p=0 never reaches all-A,
+    # p=1 starts unanimous and stays there.
+    rng = random.Random(23)
+    res = e8.sweep(4, [0.0, 1.0], trials=5, rng=rng, n=51)
+    assert res[0.0][0] == 0 and res[0.0][3] == 0.0
+    assert res[1.0][0] == 5 and res[1.0][3] == 1.0
+    # Nested coupling: all-A count is non-decreasing in p (the sweep
+    # also asserts this per trial), and counts partition the trials.
+    rng = random.Random(29)
+    ps = [0.5, 0.6, 0.7, 0.8]
+    res = e8.sweep(4, ps, trials=10, rng=rng, n=101)
+    all_a = [res[p][0] for p in ps]
+    assert all_a == sorted(all_a), all_a
+    for p in ps:
+        assert sum(res[p][:3]) == 10
+        assert 0.0 <= res[p][3] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -288,6 +312,7 @@ def main():
     check_exp004_context_predictor()
     check_exp006_calibration2()
     check_exp007_projection_sweep()
+    check_exp008_initial_rate()
     print("experiment invariant tests passed")
 
 
