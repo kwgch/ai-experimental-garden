@@ -738,6 +738,52 @@ def check_exp018_disorder_axes():
         assert p1 == p2
 
 
+def check_exp019_braess_random():
+    e19 = load("exp019_braess_random")
+    # Classic Braess known answer (demand 1): cost 1.5 before, 2.0 after.
+    a = [1.0, 0.0, 0.0, 1.0, 0.0]
+    b = [0.0, 1.0, 1.0, 0.0, 0.0]
+    _, cost_before, _ = e19.equilibrium(a, b, e19.PATHS_BEFORE)
+    flows, cost_after, _ = e19.equilibrium(a, b, e19.PATHS_AFTER)
+    assert abs(cost_before - 1.5) < 1e-9
+    assert abs(cost_after - 2.0) < 1e-9
+    assert abs(flows[2] - 1.0) < 1e-9
+    # Independent brute-force grid over the flow simplex: the solver's
+    # Beckmann potential must not exceed the grid minimum (up to grid error),
+    # and flows must satisfy conservation / non-negativity / KKT.
+    rng = random.Random(19)
+    for _ in range(40):
+        aa = [10 ** rng.uniform(-1, 1) for _ in range(5)]
+        bb = [10 ** rng.uniform(-1, 1) for _ in range(5)]
+        flows, lam, potential = e19.equilibrium(aa, bb, e19.PATHS_AFTER)
+        assert abs(sum(flows) - 1.0) < 1e-9
+        assert all(f >= -1e-9 for f in flows)
+        edge_flow = [0.0] * 5
+        for p, path in enumerate(e19.PATHS_AFTER):
+            for e in path:
+                edge_flow[e] += flows[p]
+        path_costs = [sum(aa[e] * edge_flow[e] + bb[e] for e in path)
+                      for path in e19.PATHS_AFTER]
+        for p in range(3):
+            assert path_costs[p] >= lam - 1e-7
+            if flows[p] > 1e-9:
+                assert abs(path_costs[p] - lam) < 1e-7
+        grid_best = min(
+            sum(aa[e] * xf[e] ** 2 / 2 + bb[e] * xf[e] for e in range(5))
+            for i in range(21) for j in range(21 - i)
+            for xf in [[i / 20 + (1 - i / 20 - j / 20),
+                        i / 20, j / 20,
+                        j / 20 + (1 - i / 20 - j / 20),
+                        1 - i / 20 - j / 20]])
+        assert potential <= grid_best + 1e-9
+        # Adding a route never raises the Beckmann potential.
+        _, _, pot_before = e19.equilibrium(aa, bb, e19.PATHS_BEFORE)
+        assert potential <= pot_before + 1e-9
+    # Spearman known answers.
+    assert abs(e19.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e19.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -757,6 +803,7 @@ def main():
     check_exp016_coin_greedy4()
     check_exp017_voting_axes()
     check_exp018_disorder_axes()
+    check_exp019_braess_random()
     print("experiment invariant tests passed")
 
 
