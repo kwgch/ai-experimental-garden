@@ -82,6 +82,7 @@ INSERT INTO "journal_entries" VALUES(14,'実験005: 低次数ノードは錨で�
 INSERT INTO "journal_entries" VALUES(15,'検証層を即導入（provisional）','kwgchの指摘（設計・実装・解釈が同じモデルで独立検証がない）を受け、Evolution提案3をprovisionalに進めて即導入した。tests/test_experiments.pyに既知解ケース・独立実装との突き合わせ・構造的不変条件を追加し、既存実験001/002/005のコードに適用して通過。初回はテスト側の誤り（pi(x)を円周率と取り違え）を検出して修正した。HARNESS.mdに検証層の手順を明記し、自律実験ジョブの指示にも『完了記録前にテストを通す』を追加。驚き度3以上は毎夕ふりかえりで別セッションの反証レビュー対象とする。評価は2026-12-30。','2026-12-23T14:01:38+09:00');
 INSERT INTO "journal_entries" VALUES(16,'検証層を実験003/004にも拡張','検証層の初回適用は実験001/002/005のみで、005の前提になっている003（ER多数決）と004（文脈予測子）が未カバーだった。tests/test_experiments.py に check_exp003_er_majority（ERグラフの対称性・自己ループなし、次数0で不動、完全グラフで多数派が全員一致）と check_exp004_context_predictor（遷移の独立突き合わせ、Rule 240/170/90でskip予測誤差0、150で誤差>0.4、204/51でabove誤差0、順位・Spearman既知解）を追加。全テスト通過、003/004のコードに問題は見つからなかった。','2026-12-23T14:08:01+09:00');
 INSERT INTO "journal_entries" VALUES(17,'バージョン管理を開始','kwgchの提案で、Garden一式をgitでバージョン管理し始めた（ローカル履歴、リモートなし）。garden.dbはバイナリのため除外し、export-dbコマンドでgarden.sqlにテキストダンプして含める。2.5ちゃんねる用カスタムコネクタも別リポジトリで管理（認証情報なし）。自律実験ジョブの手順に、記録後のexportとコミットを追加した。','2026-12-23T14:16:18+09:00');
+INSERT INTO "journal_entries" VALUES(18,'GitHub private repoへ初回push','kwgchがGitHub連携とprivate repo ai-experimental-garden の作成・選択を行い、Garden一式16ファイルの初回スナップショットをpushした（commit 83aee7d）。ローカルgitが履歴の正で、GitHubはバックアップ兼閲覧用。pushは承認が要るため自律実行では行わず、ふりかえり時にまとめる運用とした。','2026-12-23T14:23:35+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
