@@ -344,6 +344,22 @@ def check_exp009_boolean_axes():
     assert abs(e9.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
     assert abs(e9.spearman([1, 1, 2], [1, 2, 3])
                - 1.5 / math.sqrt(3)) < 1e-12
+    # metrics() aggregation known answers (2026-12-23 harness review:
+    # the w_le1 / noise_stab formulas themselves were untested).
+    # Dictator: pure degree 1 -> w_le1 = 1, noise stability = rho.
+    m = e9.metrics(tables["dictator"])
+    assert m["sens"] == 1.0 and m["bias"] == 0.5
+    assert abs(m["w_le1"] - 1.0) < 1e-12
+    assert abs(m["noise_stab"] - e9.RHO) < 1e-12
+    # Parity: pure degree 8 -> w_le1 = 0, noise stability = rho^8.
+    m = e9.metrics(tables["parity"])
+    assert m["sens"] == 8.0 and m["bias"] == 0.5
+    assert abs(m["w_le1"]) < 1e-12
+    assert abs(m["noise_stab"] - e9.RHO ** 8) < 1e-12
+    # Constant: pure degree 0 -> both weights are 1.
+    m = e9.metrics(tables["constant0"])
+    assert abs(m["w_le1"] - 1.0) < 1e-12
+    assert abs(m["noise_stab"] - 1.0) < 1e-12
 
 
 def check_exp010_scan_order():
@@ -401,6 +417,24 @@ def check_exp011_size_scaling():
         assert n > 0 and trials > 0
         assert ps == sorted(ps) and len(set(ps)) == len(ps)
         assert all(0.0 < p < 1.0 for p in ps)
+    # Golden mini-sweep (2026-12-23 harness review: no headline-value
+    # regression existed, so a silent change in seed consumption or
+    # aggregation would go undetected). Exercises the same path main()
+    # uses: SWAP_ATTEMPTS scaled per n, then exp008's sweep. Exact
+    # counts pin generator + dynamics + aggregation together; if this
+    # fails, a result-producing behaviour changed and journal numbers
+    # from exp011-style runs need re-checking, not just a test update.
+    old_swaps = e11.exp005.SWAP_ATTEMPTS
+    try:
+        e11.exp005.SWAP_ATTEMPTS = 50 * 51
+        res = e11.sweep(4, [0.55, 0.75], trials=10,
+                        rng=random.Random(20261229), n=51)
+    finally:
+        e11.exp005.SWAP_ATTEMPTS = old_swaps
+    assert res[0.55][:3] == (2, 7, 1), res[0.55]
+    assert abs(res[0.55][3] - 0.7333333333333333) < 1e-12
+    assert res[0.75][:3] == (10, 0, 0), res[0.75]
+    assert res[0.75][3] == 1.0
 
 
 def check_exp012_fixed_count():
