@@ -304,6 +304,48 @@ def check_exp008_initial_rate():
         assert 0.0 <= res[p][3] <= 1.0
 
 
+def check_exp009_boolean_axes():
+    e9 = load("exp009_boolean_axes")
+    tables = e9.structured_tables()
+    # Known sensitivities: parity flips under every input change,
+    # dictator under exactly one, AND only near the all-ones corner
+    # (8 flips there + 1 flip at each of its 8 neighbours, over 256).
+    assert e9.avg_sensitivity(tables["parity"]) == 8.0
+    assert e9.avg_sensitivity(tables["dictator"]) == 1.0
+    assert e9.avg_sensitivity(tables["constant0"]) == 0.0
+    assert abs(e9.avg_sensitivity(tables["and"]) - 16 / 256) < 1e-12
+    # Independent brute-force sensitivity on a random small table.
+    rng = random.Random(31)
+    small = [rng.randrange(2) for _ in range(16)]
+    brute = sum(1 for x in range(16) for i in range(4)
+                if small[x ^ (1 << i)] != small[x]) / 16
+    assert e9.avg_sensitivity(small, n=4) == brute
+    # Fourier weights: Parseval, and known concentration
+    # (parity = pure degree 8, dictator = pure degree 1,
+    # constant = pure degree 0).
+    for table in tables.values():
+        w = e9.fourier_weights(table)
+        assert abs(sum(w) - 1.0) < 1e-9
+        assert all(x >= -1e-12 for x in w)
+    assert abs(e9.fourier_weights(tables["parity"])[8] - 1.0) < 1e-9
+    assert abs(e9.fourier_weights(tables["dictator"])[1] - 1.0) < 1e-9
+    assert abs(e9.fourier_weights(tables["constant0"])[0] - 1.0) < 1e-9
+    # LZ78 known answers: all-zero 256 bits parses into phrases of
+    # length 1,2,...,22 (253 bits) plus a known remainder -> 23.
+    # Empty input has no phrases; a single bit is one phrase.
+    assert e9.lz78_phrases([0] * 256) == 23
+    assert e9.lz78_phrases([]) == 0
+    assert e9.lz78_phrases([1]) == 1
+    # Alternating bits compress far below a random table (fixed seed).
+    alt = [i % 2 for i in range(256)]
+    rand_table = [rng.randrange(2) for _ in range(256)]
+    assert e9.lz78_phrases(alt) < e9.lz78_phrases(rand_table)
+    # Spearman known answers.
+    assert abs(e9.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e9.spearman([1, 1, 2], [1, 2, 3])
+               - 1.5 / math.sqrt(3)) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -313,6 +355,7 @@ def main():
     check_exp006_calibration2()
     check_exp007_projection_sweep()
     check_exp008_initial_rate()
+    check_exp009_boolean_axes()
     print("experiment invariant tests passed")
 
 
