@@ -833,6 +833,64 @@ def check_exp020_information_cascade():
     assert abs(r["informative_mean"] - 2 / 0.52) < 0.35
 
 
+def check_exp021_selection_axes():
+    e21 = load("exp021_selection_axes")
+    # Known answers: perfect monotone / anti-monotone association.
+    xs = [1.0, 2.0, 3.0, 4.0]
+    assert abs(e21.spearman(xs, [10.0, 20.0, 30.0, 40.0]) - 1.0) < 1e-12
+    assert abs(e21.spearman(xs, [40.0, 30.0, 20.0, 10.0]) + 1.0) < 1e-12
+    assert abs(e21.pearson(xs, [2.0, 4.0, 6.0, 8.0]) - 1.0) < 1e-12
+    # Ranks with ties get the average rank.
+    assert e21.ranks([5.0, 1.0, 5.0, 3.0]) == [3.5, 1.0, 3.5, 2.0]
+    # Selection on a crafted set: top half by sum picks exactly the
+    # pairs with the largest sums, and a constant-sum subset has
+    # correlation exactly -1 (pure trade-off).
+    pairs = [(float(i), float(10 - i)) for i in range(11)]
+    sx, sy = e21.select_top(pairs, lambda p: p[0] + p[1], 1.0)
+    assert abs(e21.pearson(sx, sy) + 1.0) < 1e-12
+    pairs2 = [(0.0, 0.0), (5.0, 1.0), (1.0, 1.0), (3.0, 3.0)]
+    sx, sy = e21.select_top(pairs2, lambda p: p[0] + p[1], 0.5)
+    assert sorted(zip(sx, sy)) == [(3.0, 3.0), (5.0, 1.0)]
+    # Analytic normal anchor: top 50% gives Var(S|sel)=2(1-2/pi),
+    # hence Pearson = (2(1-2/pi)-2)/(2(1-2/pi)+2); stricter selection
+    # is more negative, and no selection (q->1) tends to 0.
+    var_s = 2.0 * (1.0 - 2.0 / math.pi)
+    assert abs(e21.analytic_normal_pearson(0.5)
+               - (var_s - 2.0) / (var_s + 2.0)) < 1e-9
+    assert e21.analytic_normal_pearson(0.01) < e21.analytic_normal_pearson(0.1)
+    assert e21.analytic_normal_pearson(0.1) < e21.analytic_normal_pearson(0.5) < 0
+    assert abs(e21.analytic_normal_pearson(0.999)) < 0.01
+    # Independent brute-force cross-check of the analytic value by
+    # numerical integration over S (trapezoid on a fine grid):
+    # E[S], E[S^2] under S~N(0,2) truncated to the top 10%.
+    nd_a = 1.2815515655446004  # Phi^{-1}(0.9)
+    thr = math.sqrt(2.0) * nd_a
+    lo, hi, steps = thr, thr + 12.0, 200000
+    h = (hi - lo) / steps
+    m1 = m2 = mass = 0.0
+    for i in range(steps + 1):
+        s = lo + i * h
+        w = math.exp(-s * s / 4.0) / math.sqrt(4.0 * math.pi)
+        if i in (0, steps):
+            w *= 0.5
+        mass += w
+        m1 += w * s
+        m2 += w * s * s
+    mass *= h
+    m1 *= h / mass
+    m2 *= h / mass
+    var_num = m2 - m1 * m1
+    pearson_num = (var_num - 2.0) / (var_num + 2.0)
+    assert abs(mass - 0.1) < 1e-6
+    assert abs(pearson_num - e21.analytic_normal_pearson(0.1)) < 1e-6
+    # Generator sanity: Pareto draws are >= 1, lognormal/exponential > 0,
+    # uniform in [0,1).
+    rng = random.Random(21)
+    assert all(e21.draw("pareto1.5", rng) >= 1.0 for _ in range(1000))
+    assert all(e21.draw("lognormal", rng) > 0 for _ in range(1000))
+    assert all(0.0 <= e21.draw("uniform", rng) < 1.0 for _ in range(1000))
+
+
 def main():
     check_ca()
     check_majority()
@@ -854,6 +912,7 @@ def main():
     check_exp018_disorder_axes()
     check_exp019_braess_random()
     check_exp020_information_cascade()
+    check_exp021_selection_axes()
     print("experiment invariant tests passed")
 
 
