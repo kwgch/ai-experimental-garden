@@ -403,6 +403,42 @@ def check_exp011_size_scaling():
         assert all(0.0 < p < 1.0 for p in ps)
 
 
+def check_exp012_fixed_count():
+    e12 = load("exp012_fixed_count")
+    # crossing: known answers on a linear rate curve, and unbracketed.
+    ps = [0.6, 0.7, 0.8]
+    rates = [0.0, 0.5, 1.0]
+    assert abs(e12.crossing(ps, rates, 0.25) - 0.65) < 1e-12
+    assert abs(e12.crossing(ps, rates, 0.75) - 0.75) < 1e-12
+    assert e12.crossing(ps, [0.6, 0.7, 0.8], 0.25) is None
+    assert e12.crossing(ps, [0.0, 0.1, 0.2], 0.5) is None
+    # ranks is a permutation and respects the order of u.
+    rng = random.Random(41)
+    for _ in range(20):
+        u = [rng.random() for _ in range(50)]
+        pos = e12.ranks(u)
+        assert sorted(pos) == list(range(50))
+        assert all(u[i] <= u[j] for i in range(50) for j in range(50)
+                   if pos[i] < pos[j])
+        # Fixed-count state has exactly k ones and is nested in k;
+        # it also equals the iid state at any p between the k-th and
+        # (k+1)-th order statistics (conditioning only removes the
+        # count fluctuation, not the configuration given the count).
+        for k in (0, 1, 17, 49, 50):
+            state = e12.fixed_state(pos, k)
+            assert sum(state) == k
+            if 0 < k < 50:
+                srt = sorted(u)
+                p_mid = (srt[k - 1] + srt[k]) / 2
+                assert state == e12.iid_state(u, p_mid)
+        states = [e12.fixed_state(pos, k) for k in range(51)]
+        for s1, s2 in zip(states, states[1:]):
+            assert all(a <= b for a, b in zip(s1, s2))
+    # Plan sanity: grid strictly increasing inside (0, 1).
+    assert e12.GRID == sorted(e12.GRID)
+    assert all(0.0 < p < 1.0 for p in e12.GRID)
+
+
 def main():
     check_ca()
     check_majority()
@@ -415,6 +451,7 @@ def main():
     check_exp009_boolean_axes()
     check_exp010_scan_order()
     check_exp011_size_scaling()
+    check_exp012_fixed_count()
     print("experiment invariant tests passed")
 
 
