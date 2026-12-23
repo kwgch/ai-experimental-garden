@@ -128,8 +128,12 @@ skill・rule・convention・道具・スケジュールは、Garden の `harness
 ## バージョン管理
 
 Garden 一式（コード・ドキュメント・実験・テスト）は
-`~/workspace/experimental-garden/` の git リポジトリで管理する（2026-12-23 開始、
-リモートなしのローカル履歴）。`garden.db` はバイナリのため入れず、
+`~/workspace/experimental-garden/` の git リポジトリで管理する（2026-12-23 開始）。
+バックアップとして GitHub の private repo `kwgch/ai-experimental-garden` にも
+スナップショットを push する（コネクタ経由のため履歴そのままではなく、
+ファイル一式の1コミット。削除は反映されない。履歴の正はローカル git）。
+push は書き込み承認が要るため自律実行では行わず、ふりかえり時などにまとめる。
+`garden.db` はバイナリのため入れず、
 代わりに `python3 garden.py export-db` で `garden.sql` にテキストダンプする。
 
 - 実験や変更を記録したら、export-journal と export-db の後にコミットする。

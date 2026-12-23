@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
     confidence REAL,
+    discard_if_wrong TEXT DEFAULT '',  -- premise to abandon if this misses
     theme_id INTEGER REFERENCES themes(id),
     outcome TEXT,  -- NULL until resolved: hit / miss / partial
     resolution_note TEXT DEFAULT '',
@@ -133,6 +134,10 @@ def init_db(conn: sqlite3.Connection) -> None:
     for col in ("review_due", "criterion", "last_used_at"):
         if col not in cols:
             conn.execute(f"ALTER TABLE harness_items ADD COLUMN {col} TEXT")
+    pcols = {r[1] for r in conn.execute("PRAGMA table_info(predictions)")}
+    if "discard_if_wrong" not in pcols:
+        conn.execute(
+            "ALTER TABLE predictions ADD COLUMN discard_if_wrong TEXT")
     conn.commit()
 
 
@@ -222,6 +227,8 @@ def main(argv=None) -> int:
 
     sp = sub.add_parser("predict"); sp.add_argument("statement")
     sp.add_argument("--confidence", type=float); sp.add_argument("--theme-id", type=int)
+    sp.add_argument("--discard", default="",
+                    help="premise to abandon if this prediction misses")
     sp = sub.add_parser("resolve"); sp.add_argument("id", type=int)
     sp.add_argument("--outcome", choices=["hit", "miss", "partial"], required=True)
     sp.add_argument("--note", default="")
@@ -321,9 +328,10 @@ def main(argv=None) -> int:
              ["id", "kind", "confidence", "claim"])
     elif args.cmd == "predict":
         cur = conn.execute(
-            "INSERT INTO predictions(statement, confidence, theme_id, created_at)"
-            " VALUES (?,?,?,?)",
-            (args.statement, args.confidence, args.theme_id, t)); conn.commit()
+            "INSERT INTO predictions(statement, confidence, discard_if_wrong,"
+            " theme_id, created_at) VALUES (?,?,?,?,?)",
+            (args.statement, args.confidence, args.discard,
+             args.theme_id, t)); conn.commit()
         print(f"prediction {cur.lastrowid} recorded (unresolved)")
     elif args.cmd == "resolve":
         cur = conn.execute(
@@ -334,7 +342,7 @@ def main(argv=None) -> int:
               else f"prediction {args.id} not found or already resolved")
     elif args.cmd == "list-predictions":
         show(conn.execute("SELECT * FROM predictions ORDER BY id").fetchall(),
-             ["id", "confidence", "outcome", "statement"])
+             ["id", "confidence", "outcome", "statement", "discard_if_wrong"])
     elif args.cmd == "add-experiment":
         cur = conn.execute(
             "INSERT INTO experiments(title, hypothesis, method, created_at)"
