@@ -4,6 +4,7 @@
 from fractions import Fraction
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "copilot_replication"))
 from exp020_replication import CLASSIC, MIXED, decisions, public_update, simulate
@@ -34,6 +35,17 @@ def main():
     rules, after = public_update(1 / odds, MIXED)
     assert rules == ((0, 0), (0, 1))
     assert after == (Fraction(1, 1) / odds * Fraction(91, 99), 9 / odds)
+
+    with patch("exp020_replication.random.Random") as random_class:
+        random_class.return_value.random.side_effect = [
+            0.1,  # State 1.
+            0.1, 0.99,  # Weak, incorrect signal.
+            0.1, 0.99,  # Weak, incorrect signal.
+            0.95, 0.1,  # Strong, correct signal.
+            0.1, 0.1,  # Weak, correct signal.
+        ]
+        assert simulate(MIXED, 42, trials=1, agents=4) == (1, 2, 1, 1)
+        assert random_class.return_value.random.call_count == 9
 
     for types in (CLASSIC, MIXED):
         result = simulate(types, 42, trials=30, agents=20)
