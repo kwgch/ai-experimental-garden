@@ -891,6 +891,36 @@ def check_exp021_selection_axes():
     assert all(0.0 <= e21.draw("uniform", rng) < 1.0 for _ in range(1000))
 
 
+def check_exp022_queue_variability():
+    e22 = load("exp022_queue_variability")
+    # Known-answer Lindley sequence: services 2,2,2 with gaps 1,1,10
+    # give waits 0,1,2; a long gap empties the queue.
+    assert e22.waits_from_sequences([1.0, 1.0, 10.0, 1.0],
+                                    [2.0, 2.0, 2.0, 2.0]) == [0.0, 1.0, 2.0, 0.0]
+    # D/D/1 with rho<1 never waits.
+    r = e22.simulate("det", "det", n=5000, warmup=100, seed=1)
+    assert r["mean"] == 0.0 and r["p95"] == 0.0 and r["frac_zero"] == 1.0
+    # Lognormal parameters reproduce the requested mean and CV exactly.
+    for mean, cv in [(1.0, 2.0), (1.25, 2.0), (3.0, 0.5)]:
+        mu, sigma = e22.lognorm_params(mean, cv)
+        assert abs(math.exp(mu + sigma * sigma / 2.0) - mean) < 1e-12
+        assert abs(math.sqrt(math.exp(sigma * sigma) - 1.0) - cv) < 1e-12
+    # Kingman values and M/M/1 analytic anchors.
+    assert abs(e22.kingman(1.0, 0.0) - 2.0) < 1e-12
+    assert abs(e22.kingman(0.0, 4.0) - 8.0) < 1e-12
+    assert abs(e22.mm1_mean_wait() - 4.0) < 1e-12
+    assert abs(e22.mm1_p95_wait() - (-math.log(0.05 / 0.8) / 0.2)) < 1e-12
+    # Independent simulation cross-checks against exact M/G/1 means
+    # (fixed seed, loose bands): M/M/1 mean 4, M/D/1 mean 2.
+    r_mm = e22.simulate("exp", "exp", n=120000, warmup=10000, seed=22)
+    assert 3.2 < r_mm["mean"] < 4.9
+    assert 10.0 < r_mm["p95"] < 18.0
+    r_md = e22.simulate("exp", "det", n=120000, warmup=10000, seed=23)
+    assert 1.6 < r_md["mean"] < 2.5
+    # Waits are nonnegative and quantiles are ordered.
+    assert 0.0 <= r_md["p50"] <= r_md["p95"] <= r_md["p99"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -913,6 +943,7 @@ def main():
     check_exp019_braess_random()
     check_exp020_information_cascade()
     check_exp021_selection_axes()
+    check_exp022_queue_variability()
     print("experiment invariant tests passed")
 
 
