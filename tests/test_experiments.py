@@ -1395,6 +1395,29 @@ def check_exp048_polya_intervention():
     assert e.diff_forced(10) > e.diff_forced(50) > e.diff_forced(90) > 0
     assert abs(e.diff_forced(50, c=5) - (301/352 - 0.5)) < 1e-12
 
+def check_exp049_growing_tree():
+    e = load("exp049_growing_tree_max_degree")
+    import random
+    # invariants: RRT children sum to n-1 so max>=1 and root children<=n-1;
+    # PA max degree at least ceil(2(n-1)/n)=2, at most n-1 (star bound)
+    for fn in (e.rrt, lambda n,r: e.pa(n,r,0), lambda n,r: e.pa(n,r,1)):
+        mx, oldest, rootv = fn(200, random.Random(3))
+        assert 1 <= mx <= 199 and rootv <= mx
+    # known scale: RRT root mean children = H_{n-1} approx; PA max >> RRT max
+    rng = random.Random(4)
+    roots = [e.rrt(2000, rng)[2] for _ in range(200)]
+    h = sum(1/i for i in range(1,2000))
+    assert abs(sum(roots)/len(roots) - h) < 1.0
+    pa_max = [e.pa(2000, rng, 0)[0] for _ in range(50)]
+    rrt_max = [e.rrt(2000, rng)[0] for _ in range(50)]
+    assert sum(pa_max)/len(pa_max) > 3 * (sum(rrt_max)/len(rrt_max))
+
+def check_exp050_records_second():
+    e = load("exp050_records_second_gap")
+    assert e.record_positions([3,1,4,4,5,2]) == [1,3,5]
+    assert e.record_positions([5,4,3]) == [1]
+    assert e.record_positions([1,2,3]) == [1,2,3]
+
 
 def main():
     check_ca()
@@ -1445,6 +1468,8 @@ def main():
     check_exp046_records()
     check_exp047_greedy()
     check_exp048_polya_intervention()
+    check_exp049_growing_tree()
+    check_exp050_records_second()
     print("experiment invariant tests passed")
 
 
