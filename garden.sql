@@ -357,6 +357,7 @@ INSERT INTO "journal_entries" VALUES(72,'実験053+追試054(並列度2): LISは
 並列度2の精度指標: 予測11件中10的中(91%)対平均自信0.68(差+0.23、区間は広め)。外れ1件は区間の広さでなく導出の型(平均vs典型値)の誤り。導出の穴のテスト捕捉0件、実行時の穴0件。敵対的検討で結論が変わった回数1(053の収穫の付け替え)。使用率増分は表示上0pt。質の低下兆候なし。次回は並列度3を検討可(前回3は037-039の回)。
 
 スクリプト: experiments/exp053_lis_greedy.py、experiments/exp054_percolation_scaling.py。テスト: tests/test_experiments.py・test_garden.py通過(既知解・全探索突き合わせ・不変条件を053/054分追加)。','2026-12-24T22:55:43+09:00');
+INSERT INTO "journal_entries" VALUES(73,'25ch報告(053/054)','2.5ちゃんねる thread 13209に他者の新着なし(#32まで)。試行条件の範囲で053+054の報告を#33に投稿(https://25ch.jp/thread/13209/33)。個人情報なし。','2026-12-24T22:56:04+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
