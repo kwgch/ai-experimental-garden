@@ -1138,6 +1138,50 @@ def check_exp030_mapping_component():
     assert r["ratio_mean"] > 3.0
 
 
+def check_exp031_linear_probing():
+    e31 = load("exp031_linear_probing")
+    # Known answers: Knuth formulas at a=0.5 / 0.9.
+    assert abs(e31.knuth_unsuccessful(0.5) - 2.5) < 1e-12
+    assert abs(e31.knuth_unsuccessful(0.9) - 50.5) < 1e-9
+    assert abs(e31.knuth_successful(0.9) - 5.5) < 1e-12
+    # Max cluster: wrap-around run, empty, full.
+    assert e31.max_cluster([True, True, False, True]) == 3
+    assert e31.max_cluster([False] * 5) == 0
+    assert e31.max_cluster([True] * 5) == 5
+    # Invariants: occupancy count, probe counts >= 1, and a key
+    # inserted into an empty table takes exactly 1 probe.
+    rng = random.Random(31)
+    table, probes = e31.build(101, 90, rng, "linear")
+    assert sum(table) == 90 and min(probes) >= 1
+    table, probes = e31.build(101, 1, rng, "double")
+    assert probes == [1]
+    u = e31.unsuccessful_samples(table, rng, 50, "linear")
+    assert min(u) >= 1
+    # Loose anchor: clustering makes linear unsuccessful probes at
+    # a=0.9 much larger than double hashing on a small table.
+    r = e31.run(n=1009, tables=12, seed=7, unsucc_samples=500)
+    assert r["a0.9_linear_unsucc"] > 2.0 * r["a0.9_double_unsucc"]
+
+
+def check_exp032_parking_width():
+    e32 = load("exp032_parking_width")
+    e28 = load("exp028_renyi_parking")
+    # w=0.5 rate must reproduce exp028's U[0.5,1.5] rate exactly.
+    for g in (0.4, 0.5, 0.8, 1.2, 1.5, 3.0):
+        assert abs(e32.gap_rate(g, 0.5, 1.5) - e28.gap_rate(g)) < 1e-12
+    # Rate continuity at g=hi and zero at/below lo.
+    assert e32.gap_rate(0.25, 0.25, 1.75) == 0.0
+    assert abs(e32.gap_rate(1.75, 0.25, 1.75)
+               - (1.75 - 0.25) ** 2 / 2) < 1e-12
+    # Jamming invariant: max gap < lo, coverage in (0,1).
+    rng = random.Random(32)
+    for w in (0.25, 0.75, 0.9):
+        r = e32.simulate(100, w, rng)
+        assert r["max_gap"] < 1.0 - w + 1e-9
+        assert 0.5 < r["coverage"] < 1.0
+        assert 1.0 - w <= r["mean_length"] <= 1.0 + w
+
+
 def main():
     check_ca()
     check_majority()
@@ -1169,6 +1213,8 @@ def main():
     check_exp028_renyi_parking()
     check_exp029_trim_mae_n()
     check_exp030_mapping_component()
+    check_exp031_linear_probing()
+    check_exp032_parking_width()
     print("experiment invariant tests passed")
 
 
