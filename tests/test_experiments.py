@@ -999,6 +999,28 @@ def check_exp024_two_choices():
     assert r["var_ratio_2_1"] < 1.0
 
 
+def check_exp025_estimator_contamination():
+    e25 = load("exp025_estimator_contamination")
+    # Known-answer estimators on constructed samples.
+    est = e25.estimators(list(range(51)))
+    assert est["mean"] == 25.0 and est["median"] == 25
+    assert est["trim"] == 25.0
+    est = e25.estimators([0.0] * 50 + [1000.0])
+    assert abs(est["mean"] - 1000.0 / 51) < 1e-12
+    assert est["median"] == 0.0 and est["trim"] == 0.0
+    # Crossover interpolation on a synthetic ratio curve.
+    c = e25.crossover([0.001, 0.01, 0.1], [2.0, 0.5, 0.25])
+    assert 0.001 < c < 0.01
+    assert e25.crossover([0.001, 0.01], [2.0, 3.0]) is None
+    # Independent anchor: clean mean MSE = 1/n, median MSE > mean MSE;
+    # heavy contamination reverses the median/mean ordering.
+    r = e25.run(eps_grid=[0.0, 0.3], reps=4000, seed=7)
+    assert abs(r[0.0]["mean"]["mse"] - 1.0 / 51) < 0.004
+    assert r[0.0]["median"]["mse"] > r[0.0]["mean"]["mse"]
+    assert r[0.3]["median"]["mse"] < 0.3 * r[0.3]["mean"]["mse"]
+    assert abs(r[0.3]["mean"]["mse"] - (1 + 99 * 0.3) / 51) < 0.08
+
+
 def main():
     check_ca()
     check_majority()
@@ -1024,6 +1046,7 @@ def main():
     check_exp022_queue_variability()
     check_exp023_kelly_estimation()
     check_exp024_two_choices()
+    check_exp025_estimator_contamination()
     print("experiment invariant tests passed")
 
 
