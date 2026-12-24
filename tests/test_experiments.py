@@ -1456,6 +1456,33 @@ def check_exp052_pa_m():
     c4 = e.run(4000, 4, trials=60, seed=4)["mean_coeff"]
     assert c4 > c1
 
+def check_exp053_lis():
+    e = load("exp053_lis_greedy")
+    # known answers incl. strictness with ties; brute-force cross-check small
+    assert e.lis_len([3, 1, 2, 5, 4]) == 3
+    assert e.lis_len([5, 4, 3, 2, 1]) == 1
+    assert e.lis_len([1, 2, 2, 3]) == 3
+    assert e.greedy_len([3, 1, 2, 5, 4]) == 2
+    import itertools, random
+    rng = random.Random(53)
+    for _ in range(50):
+        seq = list(range(8)); rng.shuffle(seq)
+        brute = max(len(c) for r in range(9) for c in itertools.combinations(seq, r)
+                    if all(c[i] < c[i+1] for i in range(len(c)-1)))
+        assert e.lis_len(seq) == brute
+        assert e.greedy_len(seq) <= brute
+
+def check_exp054_percolation_scaling():
+    e = load("exp054_percolation_scaling")
+    import random
+    # known answers: p=1 full grid largest=1 and spans; p=0 empty
+    assert e.site_trial(6, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(6, 0.0, random.Random(1)) == (0.0, False)
+    assert e.bond_trial(6, 1.0, random.Random(1)) == 1.0
+    assert e.bond_trial(6, 0.0, random.Random(1)) == 1/36
+    f, s = e.site_trial(32, 0.592746, random.Random(2))
+    assert 0 < f <= 1
+
 def main():
     check_ca()
     check_majority()
@@ -1509,6 +1536,8 @@ def main():
     check_exp050_records_second()
     check_exp051_percolation()
     check_exp052_pa_m()
+    check_exp053_lis()
+    check_exp054_percolation_scaling()
     print("experiment invariant tests passed")
 
 
