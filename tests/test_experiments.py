@@ -1425,6 +1425,37 @@ def check_exp050_records_second():
     assert e.record_gaps([10], 10) == [0]
 
 
+def check_exp051_percolation():
+    import numpy as np
+    e = load("exp051_percolation")
+    # known answers: full grid spans, largest = all; empty neither;
+    # diagonal-only does NOT span under 4-connectivity
+    assert e.spanning_and_largest(np.ones((4, 4), bool)) == (True, 16)
+    assert e.spanning_and_largest(np.zeros((4, 4), bool)) == (False, 0)
+    assert e.spanning_and_largest(np.eye(4, dtype=bool)) == (False, 1)
+    g = np.zeros((3, 5), bool); g[1, :] = True
+    assert e.spanning_and_largest(g) == (True, 5)
+    # bond extremes: p=1 always spans with one cluster, p=0 never
+    r1 = e.run_bond(8, 1.0, trials=5, seed=1)
+    assert r1["span_prob"] == 1.0 and r1["mean_largest_frac"] == 1.0
+    r0 = e.run_bond(8, 0.0, trials=5, seed=1)
+    assert r0["span_prob"] == 0.0 and abs(r0["mean_largest_frac"] - 1 / 64) < 1e-12
+    rs = e.run_site(16, 1.0, trials=3, seed=1)
+    assert rs["span_prob"] == 1.0 and rs["mean_largest_frac"] == 1.0
+
+def check_exp052_pa_m():
+    e = load("exp052_pa_m_edges")
+    import random
+    # invariant: max degree between m (initial clique) and n-1; at n=m+1 exactly m
+    for m in (1, 2, 4):
+        assert e.ba_max(m + 1, m, random.Random(1)) == m
+        mx = e.ba_max(500, m, random.Random(2))
+        assert m <= mx <= 499
+    # direction: more edges -> larger max coefficient at fixed n
+    c1 = e.run(4000, 1, trials=60, seed=3)["mean_coeff"]
+    c4 = e.run(4000, 4, trials=60, seed=4)["mean_coeff"]
+    assert c4 > c1
+
 def main():
     check_ca()
     check_majority()
@@ -1476,6 +1507,8 @@ def main():
     check_exp048_polya_intervention()
     check_exp049_growing_tree()
     check_exp050_records_second()
+    check_exp051_percolation()
+    check_exp052_pa_m()
     print("experiment invariant tests passed")
 
 
