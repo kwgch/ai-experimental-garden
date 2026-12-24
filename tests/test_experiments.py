@@ -1621,6 +1621,36 @@ def check_exp065_coupon_rare():
     assert 515 < mean_max < 555
 
 
+def check_exp066_secretary():
+    e = load("exp066_secretary_flat")
+    # Known answers: r=0 picks first (P=1/n); n=3,r=1 exact P= (1/3)(1+1/2)=0.5.
+    assert abs(e.exact_p(100, 0) - 0.01) < 1e-12
+    assert abs(e.exact_p(3, 1) - 0.5) < 1e-12
+    # MC cross-check against exact formula and E[value] ordering.
+    res = e.simulate(100, [0.05, 0.368], 20000, seed=7)
+    assert abs(res[0.368][0] - e.exact_p(100, 36)) < 0.02
+    assert res[0.05][1] > res[0.368][1]  # expected value prefers small x
+
+
+def check_exp067_ehrenfest_profile():
+    e = load("exp067_ehrenfest_profile")
+    # Binomial approx is NOT exact (balls not independent): DP differs at c=-1.
+    assert e.dp_tv(100, 130) > e.tv_at(100, 130) + 0.005
+    # Normal profile known values.
+    assert abs(e.normal_profile(0) - 0.3829) < 0.001
+    assert abs(e.dp_tv(400, 1198) - 0.3825) < 0.002
+
+
+def check_exp068_coupon_median():
+    e = load("exp068_coupon_median")
+    # CDF at its own median is 0.5; equal-case median known ~497.5 (n=100).
+    assert abs(e.cdf(e.cdf_median(100, 0.1), 100, 0.1) - 0.5) < 1e-6
+    assert abs(e.cdf_median(100, 1.0) - 497.5) < 1.0
+    med, mean = e.simulate(100, 0.1, 40000, seed=7)
+    assert abs(med - e.cdf_median(100, 0.1)) < 30
+    assert med < mean  # right-skewed completion time
+
+
 def main():
     check_ca()
     check_majority()
@@ -1687,6 +1717,9 @@ def main():
     check_exp063_cf_operator()
     check_exp064_ehrenfest()
     check_exp065_coupon_rare()
+    check_exp066_secretary()
+    check_exp067_ehrenfest_profile()
+    check_exp068_coupon_median()
     print("experiment invariant tests passed")
 
 
