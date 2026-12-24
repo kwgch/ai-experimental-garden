@@ -1483,6 +1483,40 @@ def check_exp054_percolation_scaling():
     f, s = e.site_trial(32, 0.592746, random.Random(2))
     assert 0 < f <= 1
 
+def check_exp055_bst():
+    e = load("exp055_random_bst_height")
+    import random
+    # known answers: n=1 height 0 depth 0; n=2 height 1 avg depth 0.5
+    assert e.tree_stats(1, random.Random(1))[:2] == (0, 0.0)
+    h, ad, imb = e.tree_stats(2, random.Random(1))
+    assert h == 1 and ad == 0.5 and imb == 0.5
+    # invariant: height >= avg depth, height <= n-1; mean depth small-n
+    # exact value E[avg depth] = 2(1+1/n)H_n - 4 + ... checked loosely
+    rng = random.Random(55)
+    ads = [e.tree_stats(200, rng)[1] for _ in range(300)]
+    assert 7.0 < sum(ads)/len(ads) < 9.5  # ~2 ln200-2 = 8.6
+
+def check_exp056_greedy():
+    e = load("exp056_greedy_correction")
+    import random
+    assert e.greedy_len_direct([3, 1, 2, 5, 4]) == 2
+    assert e.greedy_len_direct([5, 4, 3]) == 1
+    # equivalent process vs direct scan: means agree within noise
+    rng = random.Random(56)
+    direct = [e.greedy_len_direct([rng.random() for _ in range(200)])
+              for _ in range(4000)]
+    equiv = [e.greedy_len_equiv(200, rng) for _ in range(4000)]
+    assert abs(sum(direct)/len(direct) - sum(equiv)/len(equiv)) < 0.25
+    assert all(1 <= k <= 200 for k in equiv)
+
+def check_exp057_percolation_l256():
+    e = load("exp057_percolation_l256")
+    import random
+    assert e.site_trial(8, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(8, 0.0, random.Random(1)) == (0.0, False)
+    f, s = e.site_trial(64, 0.592746, random.Random(3))
+    assert 0 < f <= 1
+
 def main():
     check_ca()
     check_majority()
@@ -1538,6 +1572,9 @@ def main():
     check_exp052_pa_m()
     check_exp053_lis()
     check_exp054_percolation_scaling()
+    check_exp055_bst()
+    check_exp056_greedy()
+    check_exp057_percolation_l256()
     print("experiment invariant tests passed")
 
 
