@@ -344,6 +344,22 @@ def check_exp009_boolean_axes():
     assert abs(e9.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
     assert abs(e9.spearman([1, 1, 2], [1, 2, 3])
                - 1.5 / math.sqrt(3)) < 1e-12
+    # metrics() aggregation known answers (2026-12-23 harness review:
+    # the w_le1 / noise_stab formulas themselves were untested).
+    # Dictator: pure degree 1 -> w_le1 = 1, noise stability = rho.
+    m = e9.metrics(tables["dictator"])
+    assert m["sens"] == 1.0 and m["bias"] == 0.5
+    assert abs(m["w_le1"] - 1.0) < 1e-12
+    assert abs(m["noise_stab"] - e9.RHO) < 1e-12
+    # Parity: pure degree 8 -> w_le1 = 0, noise stability = rho^8.
+    m = e9.metrics(tables["parity"])
+    assert m["sens"] == 8.0 and m["bias"] == 0.5
+    assert abs(m["w_le1"]) < 1e-12
+    assert abs(m["noise_stab"] - e9.RHO ** 8) < 1e-12
+    # Constant: pure degree 0 -> both weights are 1.
+    m = e9.metrics(tables["constant0"])
+    assert abs(m["w_le1"] - 1.0) < 1e-12
+    assert abs(m["noise_stab"] - 1.0) < 1e-12
 
 
 def check_exp010_scan_order():
@@ -401,6 +417,24 @@ def check_exp011_size_scaling():
         assert n > 0 and trials > 0
         assert ps == sorted(ps) and len(set(ps)) == len(ps)
         assert all(0.0 < p < 1.0 for p in ps)
+    # Golden mini-sweep (2026-12-23 harness review: no headline-value
+    # regression existed, so a silent change in seed consumption or
+    # aggregation would go undetected). Exercises the same path main()
+    # uses: SWAP_ATTEMPTS scaled per n, then exp008's sweep. Exact
+    # counts pin generator + dynamics + aggregation together; if this
+    # fails, a result-producing behaviour changed and journal numbers
+    # from exp011-style runs need re-checking, not just a test update.
+    old_swaps = e11.exp005.SWAP_ATTEMPTS
+    try:
+        e11.exp005.SWAP_ATTEMPTS = 50 * 51
+        res = e11.sweep(4, [0.55, 0.75], trials=10,
+                        rng=random.Random(20261229), n=51)
+    finally:
+        e11.exp005.SWAP_ATTEMPTS = old_swaps
+    assert res[0.55][:3] == (2, 7, 1), res[0.55]
+    assert abs(res[0.55][3] - 0.7333333333333333) < 1e-12
+    assert res[0.75][:3] == (10, 0, 0), res[0.75]
+    assert res[0.75][3] == 1.0
 
 
 def check_exp012_fixed_count():
@@ -439,6 +473,1256 @@ def check_exp012_fixed_count():
     assert all(0.0 < p < 1.0 for p in e12.GRID)
 
 
+def check_exp013_rbn_damage():
+    e13 = load("exp013_rbn_damage")
+    # Known-answer networks on n=2.
+    # Identity: every state is its own attractor, lambda = 1
+    # (flipping one bit changes exactly that node).
+    inputs, tables = [[0], [1]], [[0, 1], [0, 1]]
+    nxt = e13.transition_table(inputs, tables, 2)
+    assert nxt == [0, 1, 2, 3]
+    atts = e13.attractors(nxt)
+    assert len(atts) == 4 and all(len(c) == 1 and b == 1 for c, b in atts)
+    assert e13.sensitivity(inputs, tables, 2) == 1.0
+    # Constant zero: one attractor, whole space as basin, lambda = 0.
+    inputs, tables = [[0], [1]], [[0, 0], [0, 0]]
+    atts = e13.attractors(e13.transition_table(inputs, tables, 2))
+    assert len(atts) == 1 and atts[0][0] == [0] and atts[0][1] == 4
+    assert e13.sensitivity(inputs, tables, 2) == 0.0
+    # NOT ring: 00 <-> 11 is a 2-cycle, 01 and 10 are fixed points.
+    inputs, tables = [[1], [0]], [[1, 0], [1, 0]]
+    nxt = e13.transition_table(inputs, tables, 2)
+    assert nxt == [3, 1, 2, 0], nxt
+    atts = e13.attractors(nxt)
+    assert sorted((len(c), b) for c, b in atts) == [(1, 1), (1, 1), (2, 2)]
+    # Random small networks: brute-force transition, basin partition,
+    # cycles closed and disjoint, analytic lambda = brute-force mean
+    # Hamming distance over all states and flip positions.
+    rng = random.Random(43)
+    for k in (1, 2, 3):
+        for _ in range(10):
+            inputs, tables = e13.make_network(5, k, rng)
+            nxt = e13.transition_table(inputs, tables, 5)
+            for s in range(32):
+                expect = 0
+                for i in range(5):
+                    bits = [(s >> p) & 1 for p in inputs[i]]
+                    idx = sum(b << j for j, b in enumerate(bits))
+                    expect |= tables[i][idx] << i
+                assert nxt[s] == expect
+            atts = e13.attractors(nxt)
+            assert sum(b for _, b in atts) == 32
+            seen = set()
+            for cycle, _ in atts:
+                assert not (seen & set(cycle))
+                seen |= set(cycle)
+                for a, b in zip(cycle, cycle[1:] + cycle[:1]):
+                    assert nxt[a] == b
+            brute = sum(bin(nxt[s] ^ nxt[s ^ (1 << i)]).count("1")
+                        for s in range(32) for i in range(5)) / (32 * 5)
+            assert abs(e13.sensitivity(inputs, tables, 5) - brute) < 1e-12
+            m = e13.metrics(inputs, tables, 5)
+            assert m["n_attr"] == len(atts)
+            assert 1.0 <= m["effective"] <= m["n_attr"] + 1e-9
+            assert m["weighted_cycle"] >= 1.0
+    # Spearman / median known answers.
+    assert abs(e13.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert e13.median([3, 1, 2]) == 2
+    assert e13.median([4, 1, 2, 3]) == 2.5
+
+
+def check_exp014_collatz_axes():
+    e14 = load("exp014_collatz_axes")
+    # Known answers: 1 is already there; 27 takes 111 steps, peak 9232.
+    assert e14.trajectory_stats(1) == (0, 1)
+    assert e14.trajectory_stats(27) == (111, 9232)
+    # Powers of two only halve: k steps, peak is the start itself.
+    for k in range(1, 15):
+        assert e14.trajectory_stats(2 ** k) == (k, 2 ** k)
+    # Independent recursive implementation on small inputs.
+    def rec(n):
+        if n == 1:
+            return 0, 1
+        s, p = rec(n // 2 if n % 2 == 0 else 3 * n + 1)
+        return s + 1, max(n, p)
+    for n in range(1, 201):
+        assert e14.trajectory_stats(n) == rec(n), n
+    # Rank invariants: average ranks always sum to m(m+1)/2, ties included.
+    for values in ([5, 1, 5, 3], [2, 2, 2], list(range(50, 0, -1))):
+        r = e14.ranks(values)
+        m = len(values)
+        assert abs(sum(r) - m * (m + 1) / 2) < 1e-9
+    assert e14.ranks([5, 1, 5, 3]) == [3.5, 1.0, 3.5, 2.0]
+    # Spearman known answers, including a tied case computed by hand:
+    # ranks x=[1,2,3], y=[1.5,1.5,3] -> Pearson = sqrt(3)/2.
+    assert abs(e14.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e14.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    assert abs(e14.spearman([1, 2, 3], [7, 7, 9]) - math.sqrt(3) / 2) < 1e-12
+    # Small analysis: structural bounds only (values are the experiment).
+    a = e14.analyze(200)
+    assert 0.0 <= a["top_decile_overlap"] <= 1.0
+    assert 0.0 <= a["frac_peak_over_10n"] <= 1.0
+    assert a["max_peak_ratio"] >= 1.0
+    assert a["median_steps"] > 0
+
+
+def check_exp015_coin_greedy():
+    e15 = load("exp015_coin_greedy")
+    # Known answers: {1,3,4} amount 6 greedy 4+1+1=3 vs optimal 3+3=2;
+    # canonical {1,5,10} greedy is optimal on small amounts.
+    assert e15.greedy_count(6, [1, 3, 4]) == 3
+    assert e15.optimal_counts(6, [1, 3, 4])[6] == 2
+    dp = e15.optimal_counts(50, [1, 5, 10])
+    assert all(e15.greedy_count(x, [1, 5, 10]) == dp[x] for x in range(51))
+    # Independent brute force: enumerate counts of b- and a-coins.
+    for a in range(2, 12):
+        for b in range(a + 1, 15):
+            dp = e15.optimal_counts(60, [1, a, b])
+            for x in range(61):
+                brute = min(nb + na + (x - nb * b - na * a)
+                            for nb in range(x // b + 1)
+                            for na in range((x - nb * b) // a + 1))
+                assert dp[x] == brute, (a, b, x)
+                assert e15.greedy_count(x, [1, a, b]) >= dp[x]
+    # Mechanism invariant: s = a-r-q > 0 forces a failure at (q+1)*a,
+    # with excess at least s there.
+    for a in range(2, 31):
+        for b in range(a + 1, 31):
+            q, r = divmod(b, a)
+            s = a - r - q
+            if s > 0 and r > 0:  # r=0: amount is b+a, greedy wins; see exp015
+                amount = (q + 1) * a
+                dp = e15.optimal_counts(amount, [1, a, b])
+                excess = e15.greedy_count(amount, [1, a, b]) - dp[amount]
+                assert excess >= s, (a, b, excess, s)
+    # Small analysis: structural bounds only (values are the experiment).
+    res = e15.analyze(max_denom=10, max_amount=50)
+    assert res["n_systems"] == 36
+    assert 0.0 <= res["frac_any_failure"] <= 1.0
+    assert res["max_excess"] >= 0
+    assert -1.0 <= res["spearman_s_failure_rate"] <= 1.0
+
+
+def check_exp016_coin_greedy4():
+    e16 = load("exp016_coin_greedy4")
+    # Known answers: {1,3,4,5} rescues amount 6 (5+1) but fails at 7
+    # (greedy 5+1+1=3 vs 4+3=2). US coins {1,5,10,25} are canonical.
+    assert e16.greedy_count(6, [1, 3, 4, 5]) == 2
+    assert e16.greedy_count(7, [1, 3, 4, 5]) == 3
+    assert e16.optimal_counts(7, [1, 3, 4, 5])[7] == 2
+    dp = e16.optimal_counts(99, [1, 5, 10, 25])
+    assert all(e16.greedy_count(x, [1, 5, 10, 25]) == dp[x]
+               for x in range(100))
+    # Pair score known answers (exp015 mechanism): (3,4)->s=1,r=1;
+    # (3,6)->s=1,r=0 (the r=0 hole); (5,10)->s=3,r=0.
+    assert e16.pair_score(3, 4) == (1, 1)
+    assert e16.pair_score(3, 6) == (1, 0)
+    assert e16.pair_score(5, 10) == (3, 0)
+    assert e16.classifier([1, 3, 4, 5]) is True
+    # {1,5,10,25}: pair (10,25) has s=3,r=5, so the classifier fires,
+    # yet the system is canonical -- a known false positive. The 5-coin
+    # rescues the mechanism amount 30 (25+5=2) with no shifted failure.
+    assert e16.pair_score(10, 25) == (3, 5)
+    assert e16.classifier([1, 5, 10, 25]) is True
+    # Independent brute force: enumerate counts of c-, b-, a-coins.
+    for denoms in ([1, 3, 4, 5], [1, 4, 7, 13], [1, 2, 5, 6], [1, 6, 11, 21]):
+        _, a, b, c = denoms
+        dp = e16.optimal_counts(60, denoms)
+        for x in range(61):
+            brute = min(nc + nb + na + (x - nc * c - nb * b - na * a)
+                        for nc in range(x // c + 1)
+                        for nb in range((x - nc * c) // b + 1)
+                        for na in range((x - nc * c - nb * b) // a + 1))
+            assert dp[x] == brute, (denoms, x)
+            assert e16.greedy_count(x, denoms) >= dp[x]
+    # Invariant: classifier bookkeeping partitions the systems.
+    res = e16.analyze(max_denom=12, max_amount=60)
+    assert res["n_systems"] == 165  # C(11,3)
+    total = res["classifier_match"] + res["fp_rate"] + res["fn_rate"]
+    assert abs(total - 1.0) < 1e-9
+    assert 0.0 <= res["frac_any_failure"] <= 1.0
+    assert -1.0 <= res["spearman_max_s_failure_rate"] <= 1.0
+
+
+def check_exp017_voting_axes():
+    e17 = load("exp017_voting_axes")
+    # Unanimous ballots: every axis picks candidate 0, Condorcet exists.
+    res = e17.analyze_ballots([[0, 1, 2]] * 3, 3)
+    assert res == {"borda": 0, "copeland": 0, "plurality": 0,
+                   "condorcet": 0}
+    # Pure Condorcet cycle: no Condorcet winner; Borda/Copeland/
+    # Plurality all tie, so the lowest-index tie-break picks 0.
+    res = e17.analyze_ballots([[0, 1, 2], [1, 2, 0], [2, 0, 1]], 3)
+    assert res["condorcet"] is None
+    assert res["borda"] == res["copeland"] == res["plurality"] == 0
+    # Known divergence: Plurality picks 0 (3 firsts) but Borda and
+    # Condorcet pick 1 (Borda 9 vs 6 vs 6; 1 beats 0 by 4-3, 2 by 5-2).
+    ballots = [[0, 1, 2]] * 3 + [[1, 2, 0]] * 2 + [[2, 1, 0]] * 2
+    res = e17.analyze_ballots(ballots, 3)
+    assert res["plurality"] == 0
+    assert res["borda"] == res["copeland"] == res["condorcet"] == 1
+    # Independent brute force on random small profiles: recompute
+    # Borda/Plurality/pairwise by direct counting.
+    rng = random.Random(17)
+    for _ in range(50):
+        m, v = 4, 9
+        ballots = [rng.sample(range(m), m) for _ in range(v)]
+        res = e17.analyze_ballots(ballots, m)
+        borda = [sum(m - 1 - b.index(c) for b in ballots) for c in range(m)]
+        plur = [sum(1 for b in ballots if b[0] == c) for c in range(m)]
+        assert res["borda"] == borda.index(max(borda))
+        assert res["plurality"] == plur.index(max(plur))
+        if res["condorcet"] is not None:
+            c = res["condorcet"]
+            for j in range(m):
+                if j != c:
+                    assert (sum(1 for b in ballots if b.index(c) < b.index(j))
+                            > v / 2)
+    # Zero noise: rankings are the quality order, axes fully agree.
+    out = e17.simulate(0.0, trials=20, seed=1)
+    assert out["agree_borda_copeland"] == 1.0
+    assert out["agree_plurality_borda"] == 1.0
+    assert out["no_condorcet"] == 0.0
+    assert out["top_wins_borda"] == 1.0
+    # Rates and standard errors are well-formed.
+    out = e17.simulate(1.0, trials=50, seed=2)
+    for key in ("agree_borda_copeland", "agree_plurality_borda",
+                "no_condorcet", "top_wins_borda"):
+        assert 0.0 <= out[key] <= 1.0
+        assert abs(out[key + "_se"]
+                   - math.sqrt(out[key] * (1 - out[key]) / 50)) < 1e-12
+
+
+def check_exp018_disorder_axes():
+    e18 = load("exp018_disorder_axes")
+    n = 32
+    sorted_p = list(range(n))
+    reversed_p = list(reversed(range(n)))
+    # Known answers: sorted / reversed extremes.
+    assert e18.inversions(sorted_p) == 0
+    assert e18.inversions(reversed_p) == n * (n - 1) // 2
+    assert e18.natural_mergesort(sorted_p) == (n - 1, sorted_p)
+    assert e18.quicksort_first_pivot(sorted_p)[0] == n * (n - 1) // 2
+    assert e18.quicksort_first_pivot(reversed_p)[0] == n * (n - 1) // 2
+    m = e18.metrics(sorted_p)
+    assert m["inv_rate"] == 0.0 and m["run_rate"] == 1 / n
+    assert m["footrule"] == 0.0
+    m = e18.metrics(reversed_p)
+    assert m["inv_rate"] == 1.0 and m["run_rate"] == 1.0
+    # Independent brute force on small permutations, and the invariant
+    # insertion-sort shifts == inversion count.
+    rng = random.Random(18)
+    for _ in range(60):
+        p = rng.sample(range(12), 12)
+        brute = sum(1 for i in range(12) for j in range(i + 1, 12)
+                    if p[i] > p[j])
+        assert e18.inversions(p) == brute
+        assert e18.insertion_shifts(p) == brute
+        for fn in (e18.natural_mergesort, e18.quicksort_first_pivot,
+                   e18.heapsort):
+            comparisons, out = fn(p)
+            assert out == sorted(p)
+            assert comparisons > 0
+    # Spearman known answers, including average ranks for ties.
+    assert abs(e18.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e18.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    assert abs(e18.spearman([1, 1, 2], [1, 2, 3])
+               - 0.8660254037844386) < 1e-12
+    # Generators return permutations and are seed-deterministic.
+    for family in e18.FAMILIES:
+        p1 = e18.generate(family, e18.LEVELS[family][0],
+                          random.Random(7), n=64)
+        p2 = e18.generate(family, e18.LEVELS[family][0],
+                          random.Random(7), n=64)
+        assert sorted(p1) == list(range(64))
+        assert p1 == p2
+
+
+def check_exp019_braess_random():
+    e19 = load("exp019_braess_random")
+    # Classic Braess known answer (demand 1): cost 1.5 before, 2.0 after.
+    a = [1.0, 0.0, 0.0, 1.0, 0.0]
+    b = [0.0, 1.0, 1.0, 0.0, 0.0]
+    _, cost_before, _ = e19.equilibrium(a, b, e19.PATHS_BEFORE)
+    flows, cost_after, _ = e19.equilibrium(a, b, e19.PATHS_AFTER)
+    assert abs(cost_before - 1.5) < 1e-9
+    assert abs(cost_after - 2.0) < 1e-9
+    assert abs(flows[2] - 1.0) < 1e-9
+    # Independent brute-force grid over the flow simplex: the solver's
+    # Beckmann potential must not exceed the grid minimum (up to grid error),
+    # and flows must satisfy conservation / non-negativity / KKT.
+    rng = random.Random(19)
+    for _ in range(40):
+        aa = [10 ** rng.uniform(-1, 1) for _ in range(5)]
+        bb = [10 ** rng.uniform(-1, 1) for _ in range(5)]
+        flows, lam, potential = e19.equilibrium(aa, bb, e19.PATHS_AFTER)
+        assert abs(sum(flows) - 1.0) < 1e-9
+        assert all(f >= -1e-9 for f in flows)
+        edge_flow = [0.0] * 5
+        for p, path in enumerate(e19.PATHS_AFTER):
+            for e in path:
+                edge_flow[e] += flows[p]
+        path_costs = [sum(aa[e] * edge_flow[e] + bb[e] for e in path)
+                      for path in e19.PATHS_AFTER]
+        for p in range(3):
+            assert path_costs[p] >= lam - 1e-7
+            if flows[p] > 1e-9:
+                assert abs(path_costs[p] - lam) < 1e-7
+        grid_best = min(
+            sum(aa[e] * xf[e] ** 2 / 2 + bb[e] * xf[e] for e in range(5))
+            for i in range(21) for j in range(21 - i)
+            for xf in [[i / 20 + (1 - i / 20 - j / 20),
+                        i / 20, j / 20,
+                        j / 20 + (1 - i / 20 - j / 20),
+                        1 - i / 20 - j / 20]])
+        assert potential <= grid_best + 1e-9
+        # Adding a route never raises the Beckmann potential.
+        _, _, pot_before = e19.equilibrium(aa, bb, e19.PATHS_BEFORE)
+        assert potential <= pot_before + 1e-9
+    # Spearman known answers.
+    assert abs(e19.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e19.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+
+
+def check_exp020_information_cascade():
+    e20 = load("exp020_information_cascade")
+    llr_weak = math.log(0.6 / 0.4)
+    # Known answers, classic q=0.6: at neutral public belief the action
+    # reveals the signal; at lead 1 the tie rule still follows the signal;
+    # at lead 2 the agent herds regardless of signal (cascade).
+    p1, p0 = e20.action_probs(0.0, e20.CLASSIC)
+    assert abs(p1 - 0.6) < 1e-12 and abs(p0 - 0.4) < 1e-12
+    assert e20.is_informative(0.0, 0.6)
+    assert e20.is_informative(llr_weak, 0.6)
+    assert not e20.is_informative(2 * llr_weak, 0.6)
+    p1, p0 = e20.action_probs(2 * llr_weak, e20.CLASSIC)
+    assert abs(p1 - 1.0) < 1e-12 and abs(p0 - 1.0) < 1e-12
+    # Mixed types at a wrong-direction lead of 2 weak signals (log-odds
+    # 0.81 for action 1): weak agents herd, strong agents can still break
+    # it, and a breaking action 0 has likelihood ratio 0.01/0.09 = 1/9.
+    lead = 2 * llr_weak
+    assert not e20.is_informative(lead, 0.6)
+    assert e20.is_informative(lead, 0.9)
+    p1, p0 = e20.action_probs(lead, e20.MIXED)
+    assert abs((1 - p1) - 0.01) < 1e-12
+    assert abs((1 - p0) - 0.09) < 1e-12
+    # Independent exact DP for the classic cascade: lead D in {-2..2},
+    # absorbing at +-2, steps toward the truth with prob 0.6. Absorption
+    # at +2 by step 200 must match q^2/(q^2+(1-q)^2), and the expected
+    # absorption time 2/(q^2+(1-q)^2) (tail beyond 200 is negligible).
+    dist = {0: 1.0}
+    absorbed_correct = 0.0
+    expected_time = 0.0
+    for step in range(1, 201):
+        nxt = {}
+        for d, prob in dist.items():
+            for nd, tp in ((d + 1, 0.6), (d - 1, 0.4)):
+                if nd == 2:
+                    absorbed_correct += prob * tp
+                    expected_time += step * prob * tp
+                elif nd == -2:
+                    expected_time += step * prob * tp
+                else:
+                    nxt[nd] = nxt.get(nd, 0.0) + prob * tp
+        dist = nxt
+    assert abs(absorbed_correct - 0.36 / 0.52) < 1e-6
+    assert abs(expected_time - 2 / 0.52) < 1e-4
+    # Simulation cross-check against the exact values (fixed seed).
+    r = e20.run_condition(e20.CLASSIC, 4000, 7)
+    assert abs(r["final_correct"] - 0.36 / 0.52) < 0.04
+    assert abs(r["informative_mean"] - 2 / 0.52) < 0.35
+
+
+def check_exp021_selection_axes():
+    e21 = load("exp021_selection_axes")
+    # Known answers: perfect monotone / anti-monotone association.
+    xs = [1.0, 2.0, 3.0, 4.0]
+    assert abs(e21.spearman(xs, [10.0, 20.0, 30.0, 40.0]) - 1.0) < 1e-12
+    assert abs(e21.spearman(xs, [40.0, 30.0, 20.0, 10.0]) + 1.0) < 1e-12
+    assert abs(e21.pearson(xs, [2.0, 4.0, 6.0, 8.0]) - 1.0) < 1e-12
+    # Ranks with ties get the average rank.
+    assert e21.ranks([5.0, 1.0, 5.0, 3.0]) == [3.5, 1.0, 3.5, 2.0]
+    # Selection on a crafted set: top half by sum picks exactly the
+    # pairs with the largest sums, and a constant-sum subset has
+    # correlation exactly -1 (pure trade-off).
+    pairs = [(float(i), float(10 - i)) for i in range(11)]
+    sx, sy = e21.select_top(pairs, lambda p: p[0] + p[1], 1.0)
+    assert abs(e21.pearson(sx, sy) + 1.0) < 1e-12
+    pairs2 = [(0.0, 0.0), (5.0, 1.0), (1.0, 1.0), (3.0, 3.0)]
+    sx, sy = e21.select_top(pairs2, lambda p: p[0] + p[1], 0.5)
+    assert sorted(zip(sx, sy)) == [(3.0, 3.0), (5.0, 1.0)]
+    # Analytic normal anchor: top 50% gives Var(S|sel)=2(1-2/pi),
+    # hence Pearson = (2(1-2/pi)-2)/(2(1-2/pi)+2); stricter selection
+    # is more negative, and no selection (q->1) tends to 0.
+    var_s = 2.0 * (1.0 - 2.0 / math.pi)
+    assert abs(e21.analytic_normal_pearson(0.5)
+               - (var_s - 2.0) / (var_s + 2.0)) < 1e-9
+    assert e21.analytic_normal_pearson(0.01) < e21.analytic_normal_pearson(0.1)
+    assert e21.analytic_normal_pearson(0.1) < e21.analytic_normal_pearson(0.5) < 0
+    assert abs(e21.analytic_normal_pearson(0.999)) < 0.01
+    # Independent brute-force cross-check of the analytic value by
+    # numerical integration over S (trapezoid on a fine grid):
+    # E[S], E[S^2] under S~N(0,2) truncated to the top 10%.
+    nd_a = 1.2815515655446004  # Phi^{-1}(0.9)
+    thr = math.sqrt(2.0) * nd_a
+    lo, hi, steps = thr, thr + 12.0, 200000
+    h = (hi - lo) / steps
+    m1 = m2 = mass = 0.0
+    for i in range(steps + 1):
+        s = lo + i * h
+        w = math.exp(-s * s / 4.0) / math.sqrt(4.0 * math.pi)
+        if i in (0, steps):
+            w *= 0.5
+        mass += w
+        m1 += w * s
+        m2 += w * s * s
+    mass *= h
+    m1 *= h / mass
+    m2 *= h / mass
+    var_num = m2 - m1 * m1
+    pearson_num = (var_num - 2.0) / (var_num + 2.0)
+    assert abs(mass - 0.1) < 1e-6
+    assert abs(pearson_num - e21.analytic_normal_pearson(0.1)) < 1e-6
+    # Generator sanity: Pareto draws are >= 1, lognormal/exponential > 0,
+    # uniform in [0,1).
+    rng = random.Random(21)
+    assert all(e21.draw("pareto1.5", rng) >= 1.0 for _ in range(1000))
+    assert all(e21.draw("lognormal", rng) > 0 for _ in range(1000))
+    assert all(0.0 <= e21.draw("uniform", rng) < 1.0 for _ in range(1000))
+
+
+def check_exp022_queue_variability():
+    e22 = load("exp022_queue_variability")
+    # Known-answer Lindley sequence: services 2,2,2 with gaps 1,1,10
+    # give waits 0,1,2; a long gap empties the queue.
+    assert e22.waits_from_sequences([1.0, 1.0, 10.0, 1.0],
+                                    [2.0, 2.0, 2.0, 2.0]) == [0.0, 1.0, 2.0, 0.0]
+    # D/D/1 with rho<1 never waits.
+    r = e22.simulate("det", "det", n=5000, warmup=100, seed=1)
+    assert r["mean"] == 0.0 and r["p95"] == 0.0 and r["frac_zero"] == 1.0
+    # Lognormal parameters reproduce the requested mean and CV exactly.
+    for mean, cv in [(1.0, 2.0), (1.25, 2.0), (3.0, 0.5)]:
+        mu, sigma = e22.lognorm_params(mean, cv)
+        assert abs(math.exp(mu + sigma * sigma / 2.0) - mean) < 1e-12
+        assert abs(math.sqrt(math.exp(sigma * sigma) - 1.0) - cv) < 1e-12
+    # Kingman values and M/M/1 analytic anchors.
+    assert abs(e22.kingman(1.0, 0.0) - 2.0) < 1e-12
+    assert abs(e22.kingman(0.0, 4.0) - 8.0) < 1e-12
+    assert abs(e22.mm1_mean_wait() - 4.0) < 1e-12
+    assert abs(e22.mm1_p95_wait() - (-math.log(0.05 / 0.8) / 0.2)) < 1e-12
+    # Independent simulation cross-checks against exact M/G/1 means
+    # (fixed seed, loose bands): M/M/1 mean 4, M/D/1 mean 2.
+    r_mm = e22.simulate("exp", "exp", n=120000, warmup=10000, seed=22)
+    assert 3.2 < r_mm["mean"] < 4.9
+    assert 10.0 < r_mm["p95"] < 18.0
+    r_md = e22.simulate("exp", "det", n=120000, warmup=10000, seed=23)
+    assert 1.6 < r_md["mean"] < 2.5
+    # Waits are nonnegative and quantiles are ordered.
+    assert 0.0 <= r_md["p50"] <= r_md["p95"] <= r_md["p99"]
+
+
+def check_exp023_kelly_estimation():
+    e23 = load("exp023_kelly_estimation")
+    # Known answers: g(0)=0; g(0.4)=0.6*log(1.4)+0.4*log(0.6) is small
+    # and negative (the zero crossing is below 2f*=0.4, not at it);
+    # f*=0.2 beats its neighbours (Kelly optimum).
+    assert e23.g(0.0) == 0.0
+    assert abs(e23.g(0.4) - (0.6 * math.log(1.4) + 0.4 * math.log(0.6))) < 1e-12
+    assert -0.01 < e23.g(0.4) < 0.0
+    assert e23.g(0.2) > e23.g(0.1) > 0.0
+    assert e23.g(0.2) > e23.g(0.3) > 0.0
+    assert e23.g(0.5) < 0.0
+    # Binomial pmf is a distribution and matches math.comb on small n.
+    for n in (5, 20, 100):
+        assert abs(sum(e23.binom_pmf(k, n, 0.6)
+                       for k in range(n + 1)) - 1.0) < 1e-9
+    assert abs(e23.binom_pmf(3, 5, 0.6)
+               - math.comb(5, 3) * 0.6 ** 3 * 0.4 ** 2) < 1e-12
+    # Plug-in fraction: clipped at 0, exact at the oracle point.
+    assert e23.f_hat(8, 20) == 0.0
+    assert abs(e23.f_hat(12, 20) - 0.2) < 1e-12
+    # Independent brute-force E[g] for m=5 by enumerating all 32 pilot
+    # sequences with their probabilities.
+    brute = 0.0
+    for mask in range(32):
+        k = bin(mask).count("1")
+        brute += 0.6 ** k * 0.4 ** (5 - k) * e23.g(e23.f_hat(k, 5))
+    assert abs(brute - e23.expected_g(5)) < 1e-12
+    # More pilot data cannot hurt plug-in in expectation over this range,
+    # and shrinkage lambda=0 gives exactly 0.
+    assert e23.expected_g(500) > e23.expected_g(100) > e23.expected_g(20)
+    assert e23.expected_g(20, 0.0) == 0.0
+    lam, val = e23.optimal_lambda(20)
+    assert 0.0 < lam < 1.0 and val >= e23.expected_g(20)
+    # Wealth-below probability: f=0 never loses; at f=0.4 (g=0) it is
+    # near 1/2; a strongly negative-g fraction almost surely loses.
+    assert e23.prob_wealth_below(0.0) == 0.0
+    assert 0.4 < e23.prob_wealth_below(0.4) < 0.6
+    assert e23.prob_wealth_below(0.9) > 0.99
+    assert 0.0 <= e23.prob_final_below(20) <= 1.0
+    # Monte Carlo cross-check of the exact E[g] (fixed seed, loose band).
+    mean, se = e23.simulate_expected_g(20, bettors=40_000, seed=23)
+    assert abs(mean - e23.expected_g(20)) < 5 * se + 1e-4
+
+
+def check_exp024_two_choices():
+    e24 = load("exp024_two_choices")
+    # Known answers: fluid empty fractions d=1 is e^-1, d=2 is 1-tanh(1).
+    assert abs(e24.fluid_empty(1) - math.exp(-1)) < 1e-6
+    assert abs(e24.fluid_empty(2) - (1 - math.tanh(1))) < 1e-6
+    assert e24.fluid_empty(3) < e24.fluid_empty(2) < e24.fluid_empty(1)
+    # Invariants: loads sum to m; mean is m/n; with m<=n and d large
+    # enough to see every bin, no bin gets a second ball while an
+    # empty bin exists (d=n picks cover all bins only in expectation,
+    # so instead check the deterministic greedy analogue via metrics).
+    rng = random.Random(24)
+    for d in (1, 2, 3):
+        loads = e24.run_trial(200, 200, d, rng)
+        assert sum(loads) == 200
+        m = e24.metrics(loads)
+        assert abs(m["mean"] - 1.0) < 1e-12
+        assert 0.0 <= m["empty_frac"] <= 1.0
+        assert m["max"] >= 1
+    # Metrics known answer on a hand-made load vector.
+    m = e24.metrics([0, 0, 1, 3])
+    assert m["max"] == 3 and m["empty_frac"] == 0.5
+    assert abs(m["var"] - 1.5) < 1e-12
+    # Spearman known answers incl. ties.
+    assert abs(e24.spearman([1, 2, 3], [10, 20, 30]) - 1.0) < 1e-12
+    assert abs(e24.spearman([1, 2, 3], [30, 20, 10]) + 1.0) < 1e-12
+    # Small independent cross-check: d=1 empty fraction near e^-1 and
+    # d=2 max load below d=1 on average (fixed seed, loose bands).
+    r = e24.run(n=2000, trials=60, seed=7)
+    assert abs(r[1]["empty_mean"] - math.exp(-1)) < 0.03
+    assert abs(r[2]["empty_mean"] - (1 - math.tanh(1))) < 0.03
+    assert r[2]["max_mean"] < r[1]["max_mean"]
+    assert r["var_ratio_2_1"] < 1.0
+
+
+def check_exp025_estimator_contamination():
+    e25 = load("exp025_estimator_contamination")
+    # Known-answer estimators on constructed samples.
+    est = e25.estimators(list(range(51)))
+    assert est["mean"] == 25.0 and est["median"] == 25
+    assert est["trim"] == 25.0
+    est = e25.estimators([0.0] * 50 + [1000.0])
+    assert abs(est["mean"] - 1000.0 / 51) < 1e-12
+    assert est["median"] == 0.0 and est["trim"] == 0.0
+    # Crossover interpolation on a synthetic ratio curve.
+    c = e25.crossover([0.001, 0.01, 0.1], [2.0, 0.5, 0.25])
+    assert 0.001 < c < 0.01
+    assert e25.crossover([0.001, 0.01], [2.0, 3.0]) is None
+    # Independent anchor: clean mean MSE = 1/n, median MSE > mean MSE;
+    # heavy contamination reverses the median/mean ordering.
+    r = e25.run(eps_grid=[0.0, 0.3], reps=4000, seed=7)
+    assert abs(r[0.0]["mean"]["mse"] - 1.0 / 51) < 0.004
+    assert r[0.0]["median"]["mse"] > r[0.0]["mean"]["mse"]
+    assert r[0.3]["median"]["mse"] < 0.3 * r[0.3]["mean"]["mse"]
+    assert abs(r[0.3]["mean"]["mse"] - (1 + 99 * 0.3) / 51) < 0.08
+
+
+def check_exp026_perm_mapping_cycles():
+    e26 = load("exp026_permutation_mapping_cycles")
+    # Known answers: identity permutation, single cycle, two cycles.
+    assert e26.perm_cycle_stats(list(range(10))) == (10, 1)
+    assert e26.perm_cycle_stats([(i + 1) % 10 for i in range(10)]) == (1, 10)
+    assert e26.perm_cycle_stats([1, 0, 3, 4, 2]) == (2, 3)
+    # Known answers: identity mapping, all-to-one, one 2-cycle with a tail.
+    assert e26.mapping_cycle_stats(list(range(10))) == (10, 1, 10)
+    assert e26.mapping_cycle_stats([0] * 10) == (1, 1, 1)
+    assert e26.mapping_cycle_stats([1, 0, 1, 2]) == (1, 2, 2)
+    # Structural invariants on random small instances: mapping cyclic
+    # points bound the largest cycle; permutation largest <= n.
+    rng = random.Random(26)
+    for _ in range(200):
+        f = [rng.randrange(50) for _ in range(50)]
+        cycles, largest, cyclic = e26.mapping_cycle_stats(f)
+        assert 1 <= cycles <= cyclic <= 50
+        assert 1 <= largest <= cyclic
+    # Independent anchor: mean perm cycles near H_100, mapping fewer.
+    r = e26.run(n=100, trials=800, seed=7)
+    h100 = sum(1.0 / k for k in range(1, 101))
+    assert abs(r["perm"]["cycles"]["mean"] - h100) < 0.35
+    assert r["mapping"]["cycles"]["mean"] < r["perm"]["cycles"]["mean"]
+    assert r["mapping"]["largest_frac"]["mean"] < 0.35
+
+
+def check_exp027_trim_collapse_alpha():
+    e27 = load("exp027_trim_collapse_alpha")
+    # Known-answer estimators on constructed samples.
+    est = e27.estimators(list(range(101)))
+    assert est["median"] == 50
+    assert est["trim5"] == est["trim10"] == est["trim20"] == 50.0
+    est = e27.estimators([0.0] * 100 + [1000.0])
+    assert est["median"] == 0.0 and est["trim5"] == 0.0
+    # Independent anchor: clean median MSE near pi/(2n); heavy
+    # contamination makes the 5% trim far worse than the median.
+    r = e27.run(eps_grid=[0.0, 0.3], reps=4000, seed=7)
+    assert abs(r[0.0]["mse"]["median"] - math.pi / (2 * 101)) < 0.004
+    assert r[0.3]["ratio"]["trim5"] > 1.5
+    assert r[0.3]["ratio"]["trim20"] < r[0.3]["ratio"]["trim5"]
+
+
+def check_exp028_renyi_parking():
+    e28 = load("exp028_renyi_parking")
+    rng = random.Random(28)
+    # Known answers: segment <1 holds no car; segment in [1,2) holds
+    # exactly one car a.s.; gaps plus cars reconstruct L.
+    r = e28.simulate_fixed(0.9, rng)
+    assert r["cars"] == 0
+    for _ in range(200):
+        r = e28.simulate_fixed(1.5, rng)
+        assert r["cars"] == 1
+        total = r["cars"] + sum(r["interior_gaps"]) + sum(r["edge_gaps"])
+        assert abs(total - 1.5) < 1e-9
+    for _ in range(50):
+        r = e28.simulate_fixed(50, rng)
+        total = r["cars"] + sum(r["interior_gaps"]) + sum(r["edge_gaps"])
+        assert abs(total - 50) < 1e-6
+        assert all(g < 1.0 for g in r["interior_gaps"] + r["edge_gaps"])
+        assert 0.55 < r["coverage"] < 0.95
+    # Gap-rate known answers for variable lengths.
+    assert e28.gap_rate(0.5) == 0.0
+    assert abs(e28.gap_rate(1.0) - 0.125) < 1e-12
+    assert abs(e28.gap_rate(2.5) - 1.5) < 1e-12
+    # Conditional length stays in [0.5, min(1.5, g)] and BIT choice
+    # respects weights on a hand-made case.
+    for _ in range(500):
+        length = e28.draw_length(0.8, rng)
+        assert 0.5 <= length <= 0.8
+    bit = e28.BIT(16)
+    bit.add(0, 1.0)
+    bit.add(1, 3.0)
+    assert bit.find(0.5) == 0 and bit.find(1.5) == 1
+    assert abs(bit.total() - 4.0) < 1e-12
+    # Variable-length jamming invariant: coverage in (0,1), max gap <0.5.
+    r = e28.simulate_variable(50, rng)
+    assert 0.5 < r["coverage"] < 1.0 and r["max_gap"] < 0.5
+    assert 0.5 <= r["mean_length"] <= 1.5
+    # Regression: BIT choice must not walk past the last gap at
+    # larger L (float rounding of target vs total, exp028 first run).
+    for _ in range(30):
+        r = e28.simulate_variable(200, rng)
+        assert r["max_gap"] < 0.5 and 0.5 < r["coverage"] < 1.0
+
+
+def check_exp029_trim_mae_n():
+    e29 = load("exp029_trim_mae_n")
+    # Crossover interpolation known answers.
+    assert abs(e29.crossover([0.1, 0.2], [0.5, 1.5]) - 0.15) < 1e-12
+    assert e29.crossover([0.1, 0.2], [0.5, 0.9]) is None
+    # Independent anchor: at eps=0.26, n=101, trim is far worse than
+    # median in MSE; at eps=0.08 it is still better in MAE.
+    r = e29.run(n=101, eps_grid=[0.08, 0.26], reps=4000, seed=7)
+    assert r[0.26]["mse_ratio"] > 1.5
+    assert r[0.08]["mae_ratio"] < 1.0
+    assert r[0.26]["mae_ratio"] > r[0.08]["mae_ratio"]
+
+
+def check_exp030_mapping_component():
+    e30 = load("exp030_mapping_component")
+    # Known answers: identity (all singletons), all-to-one, 2-cycle+tail.
+    assert e30.component_and_cycle(list(range(10))) == (1, 1)
+    assert e30.component_and_cycle([0] * 10) == (10, 1)
+    assert e30.component_and_cycle([1, 0, 1, 2]) == (4, 2)
+    assert e30.component_and_cycle([1, 2, 0, 4, 3]) == (3, 3)
+    # Invariants on random small instances.
+    rng = random.Random(30)
+    for _ in range(200):
+        f = [rng.randrange(50) for _ in range(50)]
+        comp, cycle = e30.component_and_cycle(f)
+        assert cycle <= comp <= 50
+    # Loose anchor: largest component is a large fraction at n=200.
+    r = e30.run(n=200, trials=400, seed=7)
+    assert 0.45 < r["comp_frac_mean"] < 0.95
+    assert r["ratio_mean"] > 3.0
+
+
+def check_exp031_linear_probing():
+    e31 = load("exp031_linear_probing")
+    # Known answers: Knuth formulas at a=0.5 / 0.9.
+    assert abs(e31.knuth_unsuccessful(0.5) - 2.5) < 1e-12
+    assert abs(e31.knuth_unsuccessful(0.9) - 50.5) < 1e-9
+    assert abs(e31.knuth_successful(0.9) - 5.5) < 1e-12
+    # Max cluster: wrap-around run, empty, full.
+    assert e31.max_cluster([True, True, False, True]) == 3
+    assert e31.max_cluster([False] * 5) == 0
+    assert e31.max_cluster([True] * 5) == 5
+    # Invariants: occupancy count, probe counts >= 1, and a key
+    # inserted into an empty table takes exactly 1 probe.
+    rng = random.Random(31)
+    table, probes = e31.build(101, 90, rng, "linear")
+    assert sum(table) == 90 and min(probes) >= 1
+    table, probes = e31.build(101, 1, rng, "double")
+    assert probes == [1]
+    u = e31.unsuccessful_samples(table, rng, 50, "linear")
+    assert min(u) >= 1
+    # Loose anchor: clustering makes linear unsuccessful probes at
+    # a=0.9 much larger than double hashing on a small table.
+    r = e31.run(n=1009, tables=12, seed=7, unsucc_samples=500)
+    assert r["a0.9_linear_unsucc"] > 2.0 * r["a0.9_double_unsucc"]
+
+
+def check_exp032_parking_width():
+    e32 = load("exp032_parking_width")
+    e28 = load("exp028_renyi_parking")
+    # w=0.5 rate must reproduce exp028's U[0.5,1.5] rate exactly.
+    for g in (0.4, 0.5, 0.8, 1.2, 1.5, 3.0):
+        assert abs(e32.gap_rate(g, 0.5, 1.5) - e28.gap_rate(g)) < 1e-12
+    # Rate continuity at g=hi and zero at/below lo.
+    assert e32.gap_rate(0.25, 0.25, 1.75) == 0.0
+    assert abs(e32.gap_rate(1.75, 0.25, 1.75)
+               - (1.75 - 0.25) ** 2 / 2) < 1e-12
+    # Jamming invariant: max gap < lo, coverage in (0,1).
+    rng = random.Random(32)
+    for w in (0.25, 0.75, 0.9):
+        r = e32.simulate(100, w, rng)
+        assert r["max_gap"] < 1.0 - w + 1e-9
+        assert 0.5 < r["coverage"] < 1.0
+        assert 1.0 - w <= r["mean_length"] <= 1.0 + w
+
+
+def check_exp033_branching():
+    e33 = load("exp033_branching_extinction")
+    # Known answers: subcritical/critical extinction is 1; binary
+    # {0,2} q=(1-p2)/p2; geometric q=1/m for m>1.
+    assert abs(e33.extinction(e33.pgf_poisson, 0.8) - 1.0) < 1e-9
+    assert abs(e33.extinction(e33.pgf_binary, 1.2) - 0.4 / 0.6) < 1e-12
+    assert abs(e33.extinction(e33.pgf_geometric, 1.2) - 1 / 1.2) < 1e-12
+    # Borel pmf is a distribution for m<1 and its mean is 1/(1-m).
+    total = sum(e33.borel_pmf(0.8, k) for k in range(1, 2000))
+    mean = sum(k * e33.borel_pmf(0.8, k) for k in range(1, 2000))
+    assert abs(total - 1.0) < 1e-9
+    assert abs(mean - 5.0) < 1e-6
+    # P(T=1)=exp(-m); critical median from P(T=1)+P(T=2)>0.5.
+    assert abs(e33.borel_pmf(1.0, 1) - math.exp(-1)) < 1e-15
+    assert e33.borel_median(1.0) == 2
+
+
+def check_exp034_parking_limit():
+    e34 = load("exp034_parking_limit")
+    rng = random.Random(34)
+    # Jamming invariant near w=1 on a small lot.
+    for w in (0.95, 0.99):
+        r = e34.simulate(50, w, rng)
+        assert r["max_gap"] < 1.0 - w + 1e-9
+        assert 0.8 < r["coverage"] < 1.0
+        assert r["cars"] > 50  # tiny cars pack many more than length-1
+
+
+def check_exp035_arcsine():
+    e35 = load("exp035_arcsine_occupation")
+    # Known answers: arcsine CDF at 0, 1/2, 1; symmetry F(x)+F(1-x)=1.
+    assert e35.arcsine_cdf(0.0) == 0.0
+    assert abs(e35.arcsine_cdf(0.5) - 0.5) < 1e-15
+    assert abs(e35.arcsine_cdf(1.0) - 1.0) < 1e-15
+    for x in (0.1, 0.3, 0.9):
+        assert abs(e35.arcsine_cdf(x) + e35.arcsine_cdf(1 - x) - 1) < 1e-12
+    # Invariants on a tiny walk: occupation and last-zero in [0,1];
+    # deterministic drift p=1 stays positive, occupation 1.
+    rng = random.Random(35)
+    o, z = e35.walk_stats(100, rng)
+    assert 0.0 <= o <= 1.0 and 0.0 <= z <= 1.0
+    o, z = e35.walk_stats(50, random.Random(1), p=1.0)
+    assert o == 1.0 and z == 0.0
+
+
+def check_exp036_branching_matched():
+    e36 = load("exp036_branching_matched_variance")
+    # Matched moments are exact by construction; A is the known q=2/3.
+    for probs in e36.DISTS_12.values():
+        m, var = e36.moments(probs)
+        assert abs(m - 1.2) < 1e-12 and abs(var - 0.96) < 1e-12
+        assert abs(sum(probs) - 1.0) < 1e-12
+    for probs in e36.DISTS_105.values():
+        m, var = e36.moments(probs)
+        assert abs(m - 1.05) < 1e-12 and abs(var - 0.9975) < 1e-12
+    assert abs(e36.extinction(e36.DISTS_12["A{0,2}"]) - 2 / 3) < 1e-12
+    # Fixed-point residual for every distribution.
+    for dists in (e36.DISTS_12, e36.DISTS_105):
+        for probs in dists.values():
+            q = e36.extinction(probs)
+            assert abs(e36.pgf(probs, q) - q) < 1e-12
+            assert 0.0 < q < 1.0
+
+
+def check_exp037_er_giant():
+    e37 = load("exp037_er_giant")
+    # Hand graph: components {0,1,2}, {3,4}, {5}; sizes sum to n.
+    sizes = e37.component_sizes(6, [(0, 1), (1, 2), (3, 4), (0, 0)])
+    assert sizes == [3, 2, 1]
+    assert sum(e37.component_sizes(50, [(i, i + 1) for i in range(49)])) == 50
+    # Theory: no giant at/below c=1; fixed-point residual above.
+    assert e37.giant_fraction_theory(0.8) == 0.0
+    assert e37.giant_fraction_theory(1.0) == 0.0
+    for c in (1.2, 1.5, 2.0):
+        s = e37.giant_fraction_theory(c)
+        assert abs(s - (1 - math.exp(-c * s))) < 1e-12
+        assert 0.0 < s < 1.0
+    # Small trial invariants.
+    f, second = e37.trial(200, 1.5, random.Random(37))
+    assert 0.0 < f <= 1.0 and 1 <= second <= 200
+
+
+def check_exp038_branching_scaling():
+    e38 = load("exp038_branching_scaling")
+    # Family matches mean m and variance 2m-m^2 for every m; sums to 1.
+    for m in (1.05, 1.1, 1.2, 1.3):
+        for probs in e38.family(m).values():
+            mean, var = e38.moments(probs)
+            assert abs(mean - m) < 1e-12
+            assert abs(var - (2 * m - m * m)) < 1e-12
+            assert abs(sum(probs) - 1.0) < 1e-12
+            q = e38.extinction(probs)
+            assert abs(e38.pgf(probs, q) - q) < 1e-12
+    # Known answer: A{0,2} q = (1-m/2)/(m/2); m=1.2 reproduces exp036.
+    assert abs(e38.extinction(e38.family(1.1)["A{0,2}"]) - 0.45 / 0.55) < 1e-12
+    e36 = load("exp036_branching_matched_variance")
+    for name, probs in e36.DISTS_12.items():
+        assert abs(e38.extinction(e38.family(1.2)[name])
+                   - e36.extinction(probs)) < 1e-12
+
+
+def check_exp039_arcsine_functionals():
+    e39 = load("exp039_arcsine_functionals")
+    assert abs(e39.arcsine_cdf(0.5) - 0.5) < 1e-15
+    # Small run: all reported rates are probabilities, mean in (0,1].
+    r = e39.run(200, 200, 39)
+    for st in r.values():
+        assert 0.0 <= st["mid"] <= 1.0
+        assert 0.0 <= st["hi"] <= 1.0 and 0.0 <= st["lo"] <= 1.0
+        assert 0.0 < st["mean"] <= 1.0
+
+
+def check_exp040_broken_stick():
+    e40 = load("exp040_broken_stick")
+    # Every generator returns m pieces summing to 1, all in [0,1].
+    for gen in e40.GENERATORS.values():
+        ps = gen(10, random.Random(40))
+        assert len(ps) == 10 and abs(sum(ps) - 1.0) < 1e-12
+        assert all(0.0 <= v <= 1.0 for v in ps)
+    # Inclusion-exclusion CDF: endpoints and monotonicity; m=2 max>=0.5
+    # always, P(max<=0.75)=0.5 exactly (cut in [0.25,0.75]).
+    assert abs(e40.max_cdf_cuts(10, 1.0) - 1.0) < 1e-12
+    assert abs(e40.max_cdf_cuts(10, 0.09)) < 1e-9  # exact 0; float cancellation
+    assert abs(e40.max_cdf_cuts(2, 0.75) - 0.5) < 1e-12
+    vals = [e40.max_cdf_cuts(10, x) for x in (0.15, 0.2, 0.28, 0.5)]
+    assert vals == sorted(vals)
+    # P(max>0.5) from CDF matches m/2^(m-1).
+    assert abs((1 - e40.max_cdf_cuts(10, 0.5)) - 10 / 512) < 1e-9
+
+
+def check_exp041_er_second_peak():
+    e41 = load("exp041_er_second_peak")
+    # Small run invariants: second <= largest, both within [0,n], c>0.
+    r = e41.run(200, 0, 5, 41)
+    assert 0 < r["mean_second"] <= r["mean_largest"] <= 200
+    assert abs(r["c"] - 1.0) < 1e-12
+    r2 = e41.run(1000, 3, 3, 42)
+    assert abs(r2["c"] - (1 + 3 / 10)) < 1e-9
+
+
+def check_exp042_polya_urn():
+    e42 = load("exp042_polya_urn")
+    # Known answer: P(first 5 red | a=b=c=1) = 1/6 exactly.
+    assert abs(e42.exact_first_k_all_red(1, 1, 1, 5) - 1 / 6) < 1e-12
+    # No reinforcement (c=0): fraction concentrates, sd ~ 0.5/sqrt(n).
+    r = e42.run(1, 1, 0, n=400, trials=4000, seed=42)
+    assert abs(r["mean"] - 0.5) < 0.02 and r["sd"] < 0.04 and r["mid"] > 0.99
+    # Reinforcement: spread stays wide even at n=400 (sd near 0.289).
+    r = e42.run(1, 1, 1, n=400, trials=4000, seed=43)
+    assert 0.24 < r["sd"] < 0.34 and 0.12 < r["mid"] < 0.30
+
+
+def check_exp043_stick_selection_alpha():
+    e43 = load("exp043_stick_selection_alpha")
+    # Invariant: max fragment in [1/m, 1]; alpha=1 mean near H_10/10=0.2929
+    # (loose band, small trials); alpha=0 mean clearly above alpha=1.
+    r1 = e43.run(10, 1.0, trials=4000, seed=43)
+    assert 0.1 <= r1["mean_max"] <= 1.0
+    assert abs(r1["mean_max"] - 0.2929) < 0.03
+    r0 = e43.run(10, 0.0, trials=4000, seed=44)
+    assert r0["mean_max"] > r1["mean_max"] + 0.1
+
+def check_exp044_eigen_spacing():
+    e44 = load("exp044_eigen_spacing_ratio")
+    import numpy as np
+    # Known answer: eigs 0,1,3,6 -> spacings 1,2,3 -> r = 1/2, 2/3
+    r = e44.spacing_ratios(np.array([6.0, 0.0, 3.0, 1.0]))
+    assert len(r) == 2 and abs(r[0] - 0.5) < 1e-12 and abs(r[1] - 2/3) < 1e-12
+    # Independent levels: mean r near 2ln2-1=0.386 (loose, small sample)
+    rp = e44.ratios_for("poisson", trials=300, n=40, seed=1)
+    assert abs(rp.mean() - 0.3863) < 0.03
+    rg = e44.ratios_for("goe", trials=300, n=40, seed=2)
+    assert rg.mean() > rp.mean() + 0.08  # repulsion direction
+
+
+def check_exp045_stick_alpha_large():
+    e45 = load("exp045_stick_alpha_large")
+    # Known answer: greedy m=2 splits 1 uniformly, E[max]=0.75
+    r = e45.run(2, None, trials=8000, seed=5)
+    assert abs(r["mean_max"] - 0.75) < 0.02
+    # Invariant + monotonicity direction at m=10
+    r4 = e45.run(10, 4.0, trials=4000, seed=6)
+    rg = e45.run(10, None, trials=4000, seed=7)
+    assert 0.1 <= rg["mean_max"] < r4["mean_max"] <= 1.0
+
+
+def check_exp046_records():
+    import numpy as np
+    e = load("exp046_records_last")
+    # Known answer: strictly increasing -> all records, last=n; decreasing -> 1 record, last=1
+    c, last = e.record_stats(np.array([[1.,2,3,4],[4.,3,2,1],[2.,1,3,3]]))
+    assert list(c) == [4,1,2] and list(last) == [4,1,3]
+    r = e.run("uniform", n=200, trials=4000, seed=1)
+    import math
+    h = sum(1/i for i in range(1,201))
+    assert abs(r["mean_count"] - h) < 0.25
+    assert abs(r["p_no_record_second_half"] - 0.5) < 0.04
+
+def check_exp047_greedy():
+    e = load("exp047_greedy_max_large_m")
+    r = e.run(2, trials=8000, seed=5)  # E[max]=0.75 -> max*m mean 1.5
+    assert abs(r["mean_max_m"] - 1.5) < 0.04
+    r10 = e.run(10, trials=4000, seed=6)
+    assert 1.6 < r10["mean_max_m"] < 2.3  # near exp045's 1.92
+
+def check_exp048_polya_intervention():
+    e = load("exp048_polya_intervention")
+    # Known answers from the closed forms
+    assert abs(e.diff_forced(50) - (101/152 - 51/102)) < 1e-12
+    assert abs(e.diff_forced(10) - (61/152 - 11/102)) < 1e-12
+    assert e.diff_forced(10) > e.diff_forced(50) > e.diff_forced(90) > 0
+    assert abs(e.diff_forced(50, c=5) - (301/352 - 0.5)) < 1e-12
+
+def check_exp049_growing_tree():
+    e = load("exp049_growing_tree_max_degree")
+    import random
+    # invariants: RRT children sum to n-1 so max>=1 and root children<=n-1;
+    # PA max degree at least ceil(2(n-1)/n)=2, at most n-1 (star bound)
+    for fn in (e.rrt, lambda n,r: e.pa(n,r,0), lambda n,r: e.pa(n,r,1)):
+        mx, oldest, rootv = fn(200, random.Random(3))
+        assert 1 <= mx <= 199 and rootv <= mx
+    # known scale: RRT root mean children = H_{n-1} approx; PA max >> RRT max
+    rng = random.Random(4)
+    roots = [e.rrt(2000, rng)[2] for _ in range(200)]
+    h = sum(1/i for i in range(1,2000))
+    assert abs(sum(roots)/len(roots) - h) < 1.0
+    pa_max = [e.pa(2000, rng, 0)[0] for _ in range(50)]
+    rrt_max = [e.rrt(2000, rng)[0] for _ in range(50)]
+    assert sum(pa_max)/len(pa_max) > 3 * (sum(rrt_max)/len(rrt_max))
+
+def check_exp050_records_second():
+    e = load("exp050_records_second_gap")
+    assert e.record_positions([3,1,4,4,5,2]) == [1,3,5]
+    assert e.record_positions([5,4,3]) == [1]
+    assert e.record_positions([1,2,3]) == [1,2,3]
+    # aggregation known answers (2026-12-24 refutation review: the old
+    # P(max_gap_is_tail) line printed mean_last, an unrelated statistic)
+    assert e.record_gaps([1,3,5], 10) == [2,2,5]
+    assert e.max_gap_is_tail([1,3,5], 10) is True
+    assert e.max_gap_is_tail([1,9,10], 10) is False
+    assert e.record_gaps([10], 10) == [0]
+
+
+def check_exp051_percolation():
+    import numpy as np
+    e = load("exp051_percolation")
+    # known answers: full grid spans, largest = all; empty neither;
+    # diagonal-only does NOT span under 4-connectivity
+    assert e.spanning_and_largest(np.ones((4, 4), bool)) == (True, 16)
+    assert e.spanning_and_largest(np.zeros((4, 4), bool)) == (False, 0)
+    assert e.spanning_and_largest(np.eye(4, dtype=bool)) == (False, 1)
+    g = np.zeros((3, 5), bool); g[1, :] = True
+    assert e.spanning_and_largest(g) == (True, 5)
+    # bond extremes: p=1 always spans with one cluster, p=0 never
+    r1 = e.run_bond(8, 1.0, trials=5, seed=1)
+    assert r1["span_prob"] == 1.0 and r1["mean_largest_frac"] == 1.0
+    r0 = e.run_bond(8, 0.0, trials=5, seed=1)
+    assert r0["span_prob"] == 0.0 and abs(r0["mean_largest_frac"] - 1 / 64) < 1e-12
+    rs = e.run_site(16, 1.0, trials=3, seed=1)
+    assert rs["span_prob"] == 1.0 and rs["mean_largest_frac"] == 1.0
+
+def check_exp052_pa_m():
+    e = load("exp052_pa_m_edges")
+    import random
+    # invariant: max degree between m (initial clique) and n-1; at n=m+1 exactly m
+    for m in (1, 2, 4):
+        assert e.ba_max(m + 1, m, random.Random(1)) == m
+        mx = e.ba_max(500, m, random.Random(2))
+        assert m <= mx <= 499
+    # direction: more edges -> larger max coefficient at fixed n
+    c1 = e.run(4000, 1, trials=60, seed=3)["mean_coeff"]
+    c4 = e.run(4000, 4, trials=60, seed=4)["mean_coeff"]
+    assert c4 > c1
+
+def check_exp053_lis():
+    e = load("exp053_lis_greedy")
+    # known answers incl. strictness with ties; brute-force cross-check small
+    assert e.lis_len([3, 1, 2, 5, 4]) == 3
+    assert e.lis_len([5, 4, 3, 2, 1]) == 1
+    assert e.lis_len([1, 2, 2, 3]) == 3
+    assert e.greedy_len([3, 1, 2, 5, 4]) == 2
+    import itertools, random
+    rng = random.Random(53)
+    for _ in range(50):
+        seq = list(range(8)); rng.shuffle(seq)
+        brute = max(len(c) for r in range(9) for c in itertools.combinations(seq, r)
+                    if all(c[i] < c[i+1] for i in range(len(c)-1)))
+        assert e.lis_len(seq) == brute
+        assert e.greedy_len(seq) <= brute
+
+def check_exp054_percolation_scaling():
+    e = load("exp054_percolation_scaling")
+    import random
+    # known answers: p=1 full grid largest=1 and spans; p=0 empty
+    assert e.site_trial(6, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(6, 0.0, random.Random(1)) == (0.0, False)
+    assert e.bond_trial(6, 1.0, random.Random(1)) == 1.0
+    assert e.bond_trial(6, 0.0, random.Random(1)) == 1/36
+    f, s = e.site_trial(32, 0.592746, random.Random(2))
+    assert 0 < f <= 1
+
+def check_exp055_bst():
+    e = load("exp055_random_bst_height")
+    import random
+    # known answers: n=1 height 0 depth 0; n=2 height 1 avg depth 0.5
+    assert e.tree_stats(1, random.Random(1))[:2] == (0, 0.0)
+    h, ad, imb = e.tree_stats(2, random.Random(1))
+    assert h == 1 and ad == 0.5 and imb == 0.5
+    # invariant: height >= avg depth, height <= n-1; mean depth small-n
+    # exact value E[avg depth] = 2(1+1/n)H_n - 4 + ... checked loosely
+    rng = random.Random(55)
+    ads = [e.tree_stats(200, rng)[1] for _ in range(300)]
+    assert 7.0 < sum(ads)/len(ads) < 9.5  # ~2 ln200-2 = 8.6
+
+def check_exp056_greedy():
+    e = load("exp056_greedy_correction")
+    import random
+    assert e.greedy_len_direct([3, 1, 2, 5, 4]) == 2
+    assert e.greedy_len_direct([5, 4, 3]) == 1
+    # equivalent process vs direct scan: means agree within noise
+    rng = random.Random(56)
+    direct = [e.greedy_len_direct([rng.random() for _ in range(200)])
+              for _ in range(4000)]
+    equiv = [e.greedy_len_equiv(200, rng) for _ in range(4000)]
+    assert abs(sum(direct)/len(direct) - sum(equiv)/len(equiv)) < 0.25
+    assert all(1 <= k <= 200 for k in equiv)
+
+def check_exp057_percolation_l256():
+    e = load("exp057_percolation_l256")
+    import random
+    assert e.site_trial(8, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(8, 0.0, random.Random(1)) == (0.0, False)
+    f, s = e.site_trial(64, 0.592746, random.Random(3))
+    assert 0 < f <= 1
+
+def check_exp058_continued_fraction():
+    e = load("exp058_continued_fraction")
+    # known answers: 1/phi = [0;1,1,1,...], sqrt(2)-1 = [0;2,2,2,...]
+    assert e.partial_quotients(0.6180339887498949, 8) == [1] * 8
+    assert e.partial_quotients(0.4142135623730951, 8) == [2] * 8
+    # Gauss-Kuzmin pmf + tail telescopes to 1
+    s = sum(e.gk_pmf(k) for k in range(1, 50)) + e.gk_tail(50)
+    assert abs(s - 1.0) < 1e-12
+    assert abs(e.gk_pmf(1) - 0.4150375) < 1e-6
+
+
+def check_exp059_percolation_pc_sensitivity():
+    e = load("exp059_percolation_pc_sensitivity")
+    import random
+    assert e.site_trial(8, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(8, 0.0, random.Random(1)) == (0.0, False)
+    assert abs(e.PC - 0.592746) < 1e-9
+
+
+def check_exp060_permutation_cycles():
+    e = load("exp060_permutation_cycles")
+    # Known answers: identity -> all 1-cycles; single n-cycle -> [n].
+    assert sorted(e.cycle_lengths([0, 1, 2, 3])) == [1, 1, 1, 1]
+    assert e.cycle_lengths([1, 2, 3, 0]) == [4]
+    assert sorted(e.cycle_lengths([1, 0, 3, 2])) == [2, 2]
+    # Mapping: 0->1->2->2 plus 3->2 has one 1-cycle; 0<->1 with trees.
+    assert e.mapping_cycle_lengths([1, 2, 2, 2]) == [1]
+    assert e.mapping_cycle_lengths([1, 0, 0, 1]) == [2]
+    # Invariant: cycle lengths of a permutation sum to n.
+    import random
+    rng = random.Random(3)
+    for _ in range(50):
+        p = list(range(30))
+        rng.shuffle(p)
+        assert sum(e.cycle_lengths(p)) == 30
+
+
+def check_exp061_cf_oscillation():
+    e = load("exp061_cf_oscillation")
+    # Golden-ratio conjugate 0.618... has all partial quotients 1.
+    x = (math.sqrt(5) - 1) / 2
+    assert e.partial_quotients(x, 6) == [1, 1, 1, 1, 1, 1]
+    # sqrt(2)-1 = [0;2,2,2,...] so quotients are all 2.
+    assert e.partial_quotients(math.sqrt(2) - 1, 5) == [2, 2, 2, 2, 2]
+    assert abs(e.GK1 - math.log2(4 / 3)) < 1e-12
+
+
+def check_exp062_coupon():
+    e = load("exp062_coupon_collector")
+    assert abs(e.harmonic(1) - 1.0) < 1e-12
+    assert abs(100 * e.harmonic(100) - 518.7378) < 1e-3
+    waits = e.equal_stages(1, 50, 1)
+    assert (waits == 1).all()
+    # Rare coupon (p halved) is last only ~9% of the time, not ~92%:
+    # the straggler is usually some other coupon.
+    p_last, mean_c, _ = e.rare_coupon(100, 20000, 6211)
+    assert 0.06 < p_last < 0.12
+    assert 520 < mean_c < 545
+
+
+def check_exp063_cf_operator():
+    e = load("exp063_cf_transfer_operator")
+    ds = e.d_sequence(500, steps=6)
+    # d1 exact: P(a1=1)=1/2 for uniform start.
+    assert abs(ds[0] - (0.5 - e.GK1)) < 1e-9
+    assert abs(ds[4] - 0.000782) < 5e-5
+    assert abs(ds[5] / ds[4] + 0.3035) < 0.01
+    inv = e.d_sequence(500, steps=3, invariant=True)
+    assert all(abs(d) < 1e-4 for d in inv)
+
+
+def check_exp064_ehrenfest():
+    e = load("exp064_ehrenfest_mixing")
+    # Stationary Bin(n,1/2) is invariant under both steps.
+    for lazy in (True, False):
+        stat = e.stationary(20)
+        nxt = e.step(stat, 20, lazy)
+        assert max(abs(a - b) for a, b in zip(stat, nxt)) < 1e-12
+    # Mean formula: lazy E[X_t] = (n/2)(1-(1-1/n)^t) from X0=0.
+    res = e.run(100, True, [230])
+    assert abs(res[230][1] - 50 * (1 - 0.99 ** 230)) < 1e-9
+    # Non-lazy parity: after odd t only odd X have mass; TV floor ~0.5.
+    dist = [0.0] * 21
+    dist[0] = 1.0
+    for _ in range(7):
+        dist = e.step(dist, 20, False)
+    assert all(dist[k] == 0.0 for k in range(0, 21, 2))
+    assert abs(sum(dist) - 1.0) < 1e-12
+    res = e.run(100, False, [460])
+    assert abs(res[460][0] - 0.5) < 1e-3
+
+
+def check_exp065_coupon_rare():
+    e = load("exp065_coupon_rare_sweep")
+    # Integral and Gamma approximation agree (catches tail truncation).
+    for r in (0.05, 0.1, 0.5):
+        assert abs(e.integral_p(100, r) - e.analytic_p(100, r)) < 0.01
+    # r=1 is the equal case: P(last) = 1/n.
+    assert abs(e.analytic_p(100, 1.0) - 1 / 99) < 1e-12
+    p, se, mean_max = e.simulate(100, 0.5, 40000, seed=7)
+    assert 0.07 < p < 0.11
+    assert 515 < mean_max < 555
+
+
+def check_exp066_secretary():
+    e = load("exp066_secretary_flat")
+    # Known answers: r=0 picks first (P=1/n); n=3,r=1 exact P= (1/3)(1+1/2)=0.5.
+    assert abs(e.exact_p(100, 0) - 0.01) < 1e-12
+    assert abs(e.exact_p(3, 1) - 0.5) < 1e-12
+    # MC cross-check against exact formula and E[value] ordering.
+    res = e.simulate(100, [0.05, 0.368], 20000, seed=7)
+    assert abs(res[0.368][0] - e.exact_p(100, 36)) < 0.02
+    assert res[0.05][1] > res[0.368][1]  # expected value prefers small x
+
+
+def check_exp067_ehrenfest_profile():
+    e = load("exp067_ehrenfest_profile")
+    # Binomial approx is NOT exact (balls not independent): DP differs at c=-1.
+    assert e.dp_tv(100, 130) > e.tv_at(100, 130) + 0.005
+    # Normal profile known values.
+    assert abs(e.normal_profile(0) - 0.3829) < 0.001
+    assert abs(e.dp_tv(400, 1198) - 0.3825) < 0.002
+
+
+def check_exp068_coupon_median():
+    e = load("exp068_coupon_median")
+    # CDF at its own median is 0.5; equal-case median known ~497.5 (n=100).
+    assert abs(e.cdf(e.cdf_median(100, 0.1), 100, 0.1) - 0.5) < 1e-6
+    assert abs(e.cdf_median(100, 1.0) - 497.5) < 1.0
+    med, mean = e.simulate(100, 0.1, 40000, seed=7)
+    assert abs(med - e.cdf_median(100, 0.1)) < 30
+    assert med < mean  # right-skewed completion time
+
+
+def check_exp069_prime_race():
+    e = load("exp069_prime_race")
+    # Known answers: pi(100)=25, twin pairs <=100 is 8, max gap <=100 is 8
+    # (89->97). Independent trial-division cross-check at limit 500.
+    r = e.analyze(100, x0=10)
+    assert r["pi"] == 25 and r["twins"] == 8 and r["max_gap"] == 8
+    primes = [n for n in range(2, 501)
+              if all(n % d for d in range(2, int(n ** 0.5) + 1))]
+    r = e.analyze(500, x0=100)
+    assert r["pi"] == len(primes)
+    assert r["d4"] == sum(1 if p % 4 == 3 else -1 if p % 4 == 1 else 0
+                           for p in primes)
+    assert r["d3"] == sum(1 if p % 3 == 2 else -1 if p % 3 == 1 else 0
+                           for p in primes)
+    assert r["twins"] == sum(1 for a, b in zip(primes, primes[1:])
+                              if b - a == 2)
+    assert r["window"] == 401
+    assert abs(r["pos_frac"] + r["neg_frac"] + r["zero_frac"] - 1.0) < 1e-12
+
+
+def check_exp070_secretary_expected():
+    e = load("exp070_secretary_expected")
+    # Known answers: r=0 takes first candidate (E=1/2); r=n-1 takes last
+    # unless it is a record... E(n-1)=(1+(n-1)/n-(n-1)/n)/2=1/2.
+    assert e.expected_value(100, 0) == 0.5
+    assert abs(e.expected_value(100, 99) - 0.5) < 1e-12
+    # Derivative claim r*+1=sqrt(n) at perfect squares; MC cross-check.
+    assert e.optimal_r(100) == 9 and e.optimal_r(10000) == 99
+    mean, se = e.simulate(200, 13, 40000, seed=7)
+    assert abs(mean - e.expected_value(200, 13)) < 5 * se + 0.001
+
+
+def check_exp071_inspection():
+    e = load("exp071_inspection_paradox")
+    # Known answers: E[wait] = 5*(1+CV^2).
+    assert e.theoretical_mean_wait("deterministic") == 5.0
+    assert e.theoretical_mean_wait("exponential") == 10.0
+    assert abs(e.theoretical_mean_wait("twopoint") - 9.05) < 1e-12
+    # Independent implementation: build an actual timeline of headways
+    # and drop uniform arrival times into it (no length-biased sampler).
+    rng = random.Random(42)
+    bounds = [0.0]
+    for _ in range(20000):
+        bounds.append(bounds[-1] + rng.expovariate(0.1))
+    total = bounds[-1]
+    import bisect
+    waits = []
+    for _ in range(20000):
+        t = rng.random() * total
+        i = bisect.bisect_right(bounds, t)
+        waits.append(bounds[i] - t)
+    mean_wait = sum(waits) / len(waits)
+    assert abs(mean_wait - 10.0) < 0.35, mean_wait
+
+
+def check_exp072_secretary_exponential():
+    e = load("exp072_secretary_exponential")
+    # Known answers: r=0 or r=n takes an unconditioned Exp(1), E=1.
+    assert e.expected_value(100, 0) == 1.0
+    assert e.expected_value(100, 100) == 1.0
+    # Quadrature refinement stability.
+    assert abs(e.expected_value(1000, 133, panels=4000)
+               - e.expected_value(1000, 133, panels=20000)) < 1e-4
+    # MC cross-check of the integral.
+    mean, se = e.simulate(200, 30, 20000, seed=7)
+    assert abs(mean - e.expected_value(200, 30)) < 5 * se + 0.002
+    # Optimum beats both the 1/e rule and the uniform sqrt rule.
+    r_star, e_star = e.optimal_r(1000)
+    assert e_star > e.expected_value(1000, 368)
+    assert e_star > e.expected_value(1000, 31)
+
+
 def main():
     check_ca()
     check_majority()
@@ -452,6 +1736,66 @@ def main():
     check_exp010_scan_order()
     check_exp011_size_scaling()
     check_exp012_fixed_count()
+    check_exp013_rbn_damage()
+    check_exp014_collatz_axes()
+    check_exp015_coin_greedy()
+    check_exp016_coin_greedy4()
+    check_exp017_voting_axes()
+    check_exp018_disorder_axes()
+    check_exp019_braess_random()
+    check_exp020_information_cascade()
+    check_exp021_selection_axes()
+    check_exp022_queue_variability()
+    check_exp023_kelly_estimation()
+    check_exp024_two_choices()
+    check_exp025_estimator_contamination()
+    check_exp026_perm_mapping_cycles()
+    check_exp027_trim_collapse_alpha()
+    check_exp028_renyi_parking()
+    check_exp029_trim_mae_n()
+    check_exp030_mapping_component()
+    check_exp031_linear_probing()
+    check_exp032_parking_width()
+    check_exp033_branching()
+    check_exp034_parking_limit()
+    check_exp035_arcsine()
+    check_exp036_branching_matched()
+    check_exp037_er_giant()
+    check_exp038_branching_scaling()
+    check_exp039_arcsine_functionals()
+    check_exp040_broken_stick()
+    check_exp041_er_second_peak()
+    check_exp042_polya_urn()
+    check_exp043_stick_selection_alpha()
+    check_exp044_eigen_spacing()
+    check_exp045_stick_alpha_large()
+    check_exp046_records()
+    check_exp047_greedy()
+    check_exp048_polya_intervention()
+    check_exp049_growing_tree()
+    check_exp050_records_second()
+    check_exp051_percolation()
+    check_exp052_pa_m()
+    check_exp053_lis()
+    check_exp054_percolation_scaling()
+    check_exp055_bst()
+    check_exp056_greedy()
+    check_exp057_percolation_l256()
+    check_exp058_continued_fraction()
+    check_exp059_percolation_pc_sensitivity()
+    check_exp060_permutation_cycles()
+    check_exp061_cf_oscillation()
+    check_exp062_coupon()
+    check_exp063_cf_operator()
+    check_exp064_ehrenfest()
+    check_exp065_coupon_rare()
+    check_exp066_secretary()
+    check_exp067_ehrenfest_profile()
+    check_exp068_coupon_median()
+    check_exp069_prime_race()
+    check_exp070_secretary_expected()
+    check_exp071_inspection()
+    check_exp072_secretary_exponential()
     print("experiment invariant tests passed")
 
 
