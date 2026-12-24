@@ -1063,6 +1063,81 @@ def check_exp027_trim_collapse_alpha():
     assert r[0.3]["ratio"]["trim20"] < r[0.3]["ratio"]["trim5"]
 
 
+def check_exp028_renyi_parking():
+    e28 = load("exp028_renyi_parking")
+    rng = random.Random(28)
+    # Known answers: segment <1 holds no car; segment in [1,2) holds
+    # exactly one car a.s.; gaps plus cars reconstruct L.
+    r = e28.simulate_fixed(0.9, rng)
+    assert r["cars"] == 0
+    for _ in range(200):
+        r = e28.simulate_fixed(1.5, rng)
+        assert r["cars"] == 1
+        total = r["cars"] + sum(r["interior_gaps"]) + sum(r["edge_gaps"])
+        assert abs(total - 1.5) < 1e-9
+    for _ in range(50):
+        r = e28.simulate_fixed(50, rng)
+        total = r["cars"] + sum(r["interior_gaps"]) + sum(r["edge_gaps"])
+        assert abs(total - 50) < 1e-6
+        assert all(g < 1.0 for g in r["interior_gaps"] + r["edge_gaps"])
+        assert 0.55 < r["coverage"] < 0.95
+    # Gap-rate known answers for variable lengths.
+    assert e28.gap_rate(0.5) == 0.0
+    assert abs(e28.gap_rate(1.0) - 0.125) < 1e-12
+    assert abs(e28.gap_rate(2.5) - 1.5) < 1e-12
+    # Conditional length stays in [0.5, min(1.5, g)] and BIT choice
+    # respects weights on a hand-made case.
+    for _ in range(500):
+        length = e28.draw_length(0.8, rng)
+        assert 0.5 <= length <= 0.8
+    bit = e28.BIT(16)
+    bit.add(0, 1.0)
+    bit.add(1, 3.0)
+    assert bit.find(0.5) == 0 and bit.find(1.5) == 1
+    assert abs(bit.total() - 4.0) < 1e-12
+    # Variable-length jamming invariant: coverage in (0,1), max gap <0.5.
+    r = e28.simulate_variable(50, rng)
+    assert 0.5 < r["coverage"] < 1.0 and r["max_gap"] < 0.5
+    assert 0.5 <= r["mean_length"] <= 1.5
+    # Regression: BIT choice must not walk past the last gap at
+    # larger L (float rounding of target vs total, exp028 first run).
+    for _ in range(30):
+        r = e28.simulate_variable(200, rng)
+        assert r["max_gap"] < 0.5 and 0.5 < r["coverage"] < 1.0
+
+
+def check_exp029_trim_mae_n():
+    e29 = load("exp029_trim_mae_n")
+    # Crossover interpolation known answers.
+    assert abs(e29.crossover([0.1, 0.2], [0.5, 1.5]) - 0.15) < 1e-12
+    assert e29.crossover([0.1, 0.2], [0.5, 0.9]) is None
+    # Independent anchor: at eps=0.26, n=101, trim is far worse than
+    # median in MSE; at eps=0.08 it is still better in MAE.
+    r = e29.run(n=101, eps_grid=[0.08, 0.26], reps=4000, seed=7)
+    assert r[0.26]["mse_ratio"] > 1.5
+    assert r[0.08]["mae_ratio"] < 1.0
+    assert r[0.26]["mae_ratio"] > r[0.08]["mae_ratio"]
+
+
+def check_exp030_mapping_component():
+    e30 = load("exp030_mapping_component")
+    # Known answers: identity (all singletons), all-to-one, 2-cycle+tail.
+    assert e30.component_and_cycle(list(range(10))) == (1, 1)
+    assert e30.component_and_cycle([0] * 10) == (10, 1)
+    assert e30.component_and_cycle([1, 0, 1, 2]) == (4, 2)
+    assert e30.component_and_cycle([1, 2, 0, 4, 3]) == (3, 3)
+    # Invariants on random small instances.
+    rng = random.Random(30)
+    for _ in range(200):
+        f = [rng.randrange(50) for _ in range(50)]
+        comp, cycle = e30.component_and_cycle(f)
+        assert cycle <= comp <= 50
+    # Loose anchor: largest component is a large fraction at n=200.
+    r = e30.run(n=200, trials=400, seed=7)
+    assert 0.45 < r["comp_frac_mean"] < 0.95
+    assert r["ratio_mean"] > 3.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -1091,6 +1166,9 @@ def main():
     check_exp025_estimator_contamination()
     check_exp026_perm_mapping_cycles()
     check_exp027_trim_collapse_alpha()
+    check_exp028_renyi_parking()
+    check_exp029_trim_mae_n()
+    check_exp030_mapping_component()
     print("experiment invariant tests passed")
 
 
