@@ -1536,6 +1536,34 @@ def check_exp059_percolation_pc_sensitivity():
     assert abs(e.PC - 0.592746) < 1e-9
 
 
+def check_exp060_permutation_cycles():
+    e = load("exp060_permutation_cycles")
+    # Known answers: identity -> all 1-cycles; single n-cycle -> [n].
+    assert sorted(e.cycle_lengths([0, 1, 2, 3])) == [1, 1, 1, 1]
+    assert e.cycle_lengths([1, 2, 3, 0]) == [4]
+    assert sorted(e.cycle_lengths([1, 0, 3, 2])) == [2, 2]
+    # Mapping: 0->1->2->2 plus 3->2 has one 1-cycle; 0<->1 with trees.
+    assert e.mapping_cycle_lengths([1, 2, 2, 2]) == [1]
+    assert e.mapping_cycle_lengths([1, 0, 0, 1]) == [2]
+    # Invariant: cycle lengths of a permutation sum to n.
+    import random
+    rng = random.Random(3)
+    for _ in range(50):
+        p = list(range(30))
+        rng.shuffle(p)
+        assert sum(e.cycle_lengths(p)) == 30
+
+
+def check_exp061_cf_oscillation():
+    e = load("exp061_cf_oscillation")
+    # Golden-ratio conjugate 0.618... has all partial quotients 1.
+    x = (math.sqrt(5) - 1) / 2
+    assert e.partial_quotients(x, 6) == [1, 1, 1, 1, 1, 1]
+    # sqrt(2)-1 = [0;2,2,2,...] so quotients are all 2.
+    assert e.partial_quotients(math.sqrt(2) - 1, 5) == [2, 2, 2, 2, 2]
+    assert abs(e.GK1 - math.log2(4 / 3)) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -1596,6 +1624,8 @@ def main():
     check_exp057_percolation_l256()
     check_exp058_continued_fraction()
     check_exp059_percolation_pc_sensitivity()
+    check_exp060_permutation_cycles()
+    check_exp061_cf_oscillation()
     print("experiment invariant tests passed")
 
 
