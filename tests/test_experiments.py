@@ -1368,6 +1368,34 @@ def check_exp045_stick_alpha_large():
     assert 0.1 <= rg["mean_max"] < r4["mean_max"] <= 1.0
 
 
+def check_exp046_records():
+    import numpy as np
+    e = load("exp046_records_last")
+    # Known answer: strictly increasing -> all records, last=n; decreasing -> 1 record, last=1
+    c, last = e.record_stats(np.array([[1.,2,3,4],[4.,3,2,1],[2.,1,3,3]]))
+    assert list(c) == [4,1,2] and list(last) == [4,1,3]
+    r = e.run("uniform", n=200, trials=4000, seed=1)
+    import math
+    h = sum(1/i for i in range(1,201))
+    assert abs(r["mean_count"] - h) < 0.25
+    assert abs(r["p_no_record_second_half"] - 0.5) < 0.04
+
+def check_exp047_greedy():
+    e = load("exp047_greedy_max_large_m")
+    r = e.run(2, trials=8000, seed=5)  # E[max]=0.75 -> max*m mean 1.5
+    assert abs(r["mean_max_m"] - 1.5) < 0.04
+    r10 = e.run(10, trials=4000, seed=6)
+    assert 1.6 < r10["mean_max_m"] < 2.3  # near exp045's 1.92
+
+def check_exp048_polya_intervention():
+    e = load("exp048_polya_intervention")
+    # Known answers from the closed forms
+    assert abs(e.diff_forced(50) - (101/152 - 51/102)) < 1e-12
+    assert abs(e.diff_forced(10) - (61/152 - 11/102)) < 1e-12
+    assert e.diff_forced(10) > e.diff_forced(50) > e.diff_forced(90) > 0
+    assert abs(e.diff_forced(50, c=5) - (301/352 - 0.5)) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -1414,6 +1442,9 @@ def main():
     check_exp043_stick_selection_alpha()
     check_exp044_eigen_spacing()
     check_exp045_stick_alpha_large()
+    check_exp046_records()
+    check_exp047_greedy()
+    check_exp048_polya_intervention()
     print("experiment invariant tests passed")
 
 
