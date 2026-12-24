@@ -1344,6 +1344,29 @@ def check_exp043_stick_selection_alpha():
     r0 = e43.run(10, 0.0, trials=4000, seed=44)
     assert r0["mean_max"] > r1["mean_max"] + 0.1
 
+def check_exp044_eigen_spacing():
+    e44 = load("exp044_eigen_spacing_ratio")
+    import numpy as np
+    # Known answer: eigs 0,1,3,6 -> spacings 1,2,3 -> r = 1/2, 2/3
+    r = e44.spacing_ratios(np.array([6.0, 0.0, 3.0, 1.0]))
+    assert len(r) == 2 and abs(r[0] - 0.5) < 1e-12 and abs(r[1] - 2/3) < 1e-12
+    # Independent levels: mean r near 2ln2-1=0.386 (loose, small sample)
+    rp = e44.ratios_for("poisson", trials=300, n=40, seed=1)
+    assert abs(rp.mean() - 0.3863) < 0.03
+    rg = e44.ratios_for("goe", trials=300, n=40, seed=2)
+    assert rg.mean() > rp.mean() + 0.08  # repulsion direction
+
+
+def check_exp045_stick_alpha_large():
+    e45 = load("exp045_stick_alpha_large")
+    # Known answer: greedy m=2 splits 1 uniformly, E[max]=0.75
+    r = e45.run(2, None, trials=8000, seed=5)
+    assert abs(r["mean_max"] - 0.75) < 0.02
+    # Invariant + monotonicity direction at m=10
+    r4 = e45.run(10, 4.0, trials=4000, seed=6)
+    rg = e45.run(10, None, trials=4000, seed=7)
+    assert 0.1 <= rg["mean_max"] < r4["mean_max"] <= 1.0
+
 
 def main():
     check_ca()
@@ -1389,6 +1412,8 @@ def main():
     check_exp041_er_second_peak()
     check_exp042_polya_urn()
     check_exp043_stick_selection_alpha()
+    check_exp044_eigen_spacing()
+    check_exp045_stick_alpha_large()
     print("experiment invariant tests passed")
 
 
