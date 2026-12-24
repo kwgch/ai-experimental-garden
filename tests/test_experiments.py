@@ -1588,6 +1588,39 @@ def check_exp063_cf_operator():
     assert all(abs(d) < 1e-4 for d in inv)
 
 
+def check_exp064_ehrenfest():
+    e = load("exp064_ehrenfest_mixing")
+    # Stationary Bin(n,1/2) is invariant under both steps.
+    for lazy in (True, False):
+        stat = e.stationary(20)
+        nxt = e.step(stat, 20, lazy)
+        assert max(abs(a - b) for a, b in zip(stat, nxt)) < 1e-12
+    # Mean formula: lazy E[X_t] = (n/2)(1-(1-1/n)^t) from X0=0.
+    res = e.run(100, True, [230])
+    assert abs(res[230][1] - 50 * (1 - 0.99 ** 230)) < 1e-9
+    # Non-lazy parity: after odd t only odd X have mass; TV floor ~0.5.
+    dist = [0.0] * 21
+    dist[0] = 1.0
+    for _ in range(7):
+        dist = e.step(dist, 20, False)
+    assert all(dist[k] == 0.0 for k in range(0, 21, 2))
+    assert abs(sum(dist) - 1.0) < 1e-12
+    res = e.run(100, False, [460])
+    assert abs(res[460][0] - 0.5) < 1e-3
+
+
+def check_exp065_coupon_rare():
+    e = load("exp065_coupon_rare_sweep")
+    # Integral and Gamma approximation agree (catches tail truncation).
+    for r in (0.05, 0.1, 0.5):
+        assert abs(e.integral_p(100, r) - e.analytic_p(100, r)) < 0.01
+    # r=1 is the equal case: P(last) = 1/n.
+    assert abs(e.analytic_p(100, 1.0) - 1 / 99) < 1e-12
+    p, se, mean_max = e.simulate(100, 0.5, 40000, seed=7)
+    assert 0.07 < p < 0.11
+    assert 515 < mean_max < 555
+
+
 def main():
     check_ca()
     check_majority()
@@ -1652,6 +1685,8 @@ def main():
     check_exp061_cf_oscillation()
     check_exp062_coupon()
     check_exp063_cf_operator()
+    check_exp064_ehrenfest()
+    check_exp065_coupon_rare()
     print("experiment invariant tests passed")
 
 
