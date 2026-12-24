@@ -1210,6 +1210,42 @@ def check_exp034_parking_limit():
         assert r["cars"] > 50  # tiny cars pack many more than length-1
 
 
+def check_exp035_arcsine():
+    e35 = load("exp035_arcsine_occupation")
+    # Known answers: arcsine CDF at 0, 1/2, 1; symmetry F(x)+F(1-x)=1.
+    assert e35.arcsine_cdf(0.0) == 0.0
+    assert abs(e35.arcsine_cdf(0.5) - 0.5) < 1e-15
+    assert abs(e35.arcsine_cdf(1.0) - 1.0) < 1e-15
+    for x in (0.1, 0.3, 0.9):
+        assert abs(e35.arcsine_cdf(x) + e35.arcsine_cdf(1 - x) - 1) < 1e-12
+    # Invariants on a tiny walk: occupation and last-zero in [0,1];
+    # deterministic drift p=1 stays positive, occupation 1.
+    rng = random.Random(35)
+    o, z = e35.walk_stats(100, rng)
+    assert 0.0 <= o <= 1.0 and 0.0 <= z <= 1.0
+    o, z = e35.walk_stats(50, random.Random(1), p=1.0)
+    assert o == 1.0 and z == 0.0
+
+
+def check_exp036_branching_matched():
+    e36 = load("exp036_branching_matched_variance")
+    # Matched moments are exact by construction; A is the known q=2/3.
+    for probs in e36.DISTS_12.values():
+        m, var = e36.moments(probs)
+        assert abs(m - 1.2) < 1e-12 and abs(var - 0.96) < 1e-12
+        assert abs(sum(probs) - 1.0) < 1e-12
+    for probs in e36.DISTS_105.values():
+        m, var = e36.moments(probs)
+        assert abs(m - 1.05) < 1e-12 and abs(var - 0.9975) < 1e-12
+    assert abs(e36.extinction(e36.DISTS_12["A{0,2}"]) - 2 / 3) < 1e-12
+    # Fixed-point residual for every distribution.
+    for dists in (e36.DISTS_12, e36.DISTS_105):
+        for probs in dists.values():
+            q = e36.extinction(probs)
+            assert abs(e36.pgf(probs, q) - q) < 1e-12
+            assert 0.0 < q < 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -1245,6 +1281,8 @@ def main():
     check_exp032_parking_width()
     check_exp033_branching()
     check_exp034_parking_limit()
+    check_exp035_arcsine()
+    check_exp036_branching_matched()
     print("experiment invariant tests passed")
 
 
