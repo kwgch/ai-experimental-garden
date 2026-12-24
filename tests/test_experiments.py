@@ -1723,6 +1723,36 @@ def check_exp072_secretary_exponential():
     assert e_star > e.expected_value(1000, 31)
 
 
+def check_exp073_birthday_triple():
+    e = load("exp073_birthday_triple")
+    # Known answers: m=2,k=3 triple prob 2/8; classic m=365,k=23 pair prob.
+    assert abs((1 - e.prob_no_triple_uniform(2, 3)) - 0.25) < 1e-12
+    assert abs(e.prob_pair_collision_uniform(365, 23) - 0.5072972343) < 1e-9
+    # Brute-force enumeration for m=3,k=4 triple probability.
+    import itertools
+    hits = sum(1 for tup in itertools.product(range(3), repeat=4)
+               if max(tup.count(b) for b in range(3)) >= 3)
+    assert abs((1 - e.prob_no_triple_uniform(3, 4)) - hits / 81) < 1e-12
+    # Monotonicity invariant.
+    c = e.scaled_coeffs(100, 60, 2)
+    assert all(c[i] >= c[i + 1] - 1e-12 for i in range(60))
+
+
+def check_exp074_secretary_pareto():
+    e = load("exp074_secretary_pareto")
+    # Known answers: r=0 or r=n takes an unconditioned Pareto, E=alpha/(alpha-1).
+    assert e.expected_payoff(100, 0, 2.0) == 2.0
+    assert e.expected_payoff(100, 100, 2.0) == 2.0
+    # Quadrature refinement stability.
+    assert abs(e.expected_payoff(1000, 250, 2.0, panels=2000)
+               - e.expected_payoff(1000, 250, 2.0, panels=8000)) < 1e-3
+    # MC cross-check of the integral.
+    mean, se = e.mc_payoff(1000, 250, 2.0, 40000, seed=11)
+    assert abs(mean - e.expected_payoff(1000, 250, 2.0)) < 5 * se
+    # Optimum near x=0.25 beats the 1/e rule for alpha=2.
+    assert e.expected_payoff(10000, 2500, 2.0) > e.expected_payoff(10000, 3679, 2.0)
+
+
 def main():
     check_ca()
     check_majority()
@@ -1796,6 +1826,8 @@ def main():
     check_exp070_secretary_expected()
     check_exp071_inspection()
     check_exp072_secretary_exponential()
+    check_exp073_birthday_triple()
+    check_exp074_secretary_pareto()
     print("experiment invariant tests passed")
 
 
