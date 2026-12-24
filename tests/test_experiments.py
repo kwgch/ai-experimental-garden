@@ -1246,6 +1246,54 @@ def check_exp036_branching_matched():
             assert 0.0 < q < 1.0
 
 
+def check_exp037_er_giant():
+    e37 = load("exp037_er_giant")
+    # Hand graph: components {0,1,2}, {3,4}, {5}; sizes sum to n.
+    sizes = e37.component_sizes(6, [(0, 1), (1, 2), (3, 4), (0, 0)])
+    assert sizes == [3, 2, 1]
+    assert sum(e37.component_sizes(50, [(i, i + 1) for i in range(49)])) == 50
+    # Theory: no giant at/below c=1; fixed-point residual above.
+    assert e37.giant_fraction_theory(0.8) == 0.0
+    assert e37.giant_fraction_theory(1.0) == 0.0
+    for c in (1.2, 1.5, 2.0):
+        s = e37.giant_fraction_theory(c)
+        assert abs(s - (1 - math.exp(-c * s))) < 1e-12
+        assert 0.0 < s < 1.0
+    # Small trial invariants.
+    f, second = e37.trial(200, 1.5, random.Random(37))
+    assert 0.0 < f <= 1.0 and 1 <= second <= 200
+
+
+def check_exp038_branching_scaling():
+    e38 = load("exp038_branching_scaling")
+    # Family matches mean m and variance 2m-m^2 for every m; sums to 1.
+    for m in (1.05, 1.1, 1.2, 1.3):
+        for probs in e38.family(m).values():
+            mean, var = e38.moments(probs)
+            assert abs(mean - m) < 1e-12
+            assert abs(var - (2 * m - m * m)) < 1e-12
+            assert abs(sum(probs) - 1.0) < 1e-12
+            q = e38.extinction(probs)
+            assert abs(e38.pgf(probs, q) - q) < 1e-12
+    # Known answer: A{0,2} q = (1-m/2)/(m/2); m=1.2 reproduces exp036.
+    assert abs(e38.extinction(e38.family(1.1)["A{0,2}"]) - 0.45 / 0.55) < 1e-12
+    e36 = load("exp036_branching_matched_variance")
+    for name, probs in e36.DISTS_12.items():
+        assert abs(e38.extinction(e38.family(1.2)[name])
+                   - e36.extinction(probs)) < 1e-12
+
+
+def check_exp039_arcsine_functionals():
+    e39 = load("exp039_arcsine_functionals")
+    assert abs(e39.arcsine_cdf(0.5) - 0.5) < 1e-15
+    # Small run: all reported rates are probabilities, mean in (0,1].
+    r = e39.run(200, 200, 39)
+    for st in r.values():
+        assert 0.0 <= st["mid"] <= 1.0
+        assert 0.0 <= st["hi"] <= 1.0 and 0.0 <= st["lo"] <= 1.0
+        assert 0.0 < st["mean"] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -1283,6 +1331,9 @@ def main():
     check_exp034_parking_limit()
     check_exp035_arcsine()
     check_exp036_branching_matched()
+    check_exp037_er_giant()
+    check_exp038_branching_scaling()
+    check_exp039_arcsine_functionals()
     print("experiment invariant tests passed")
 
 
