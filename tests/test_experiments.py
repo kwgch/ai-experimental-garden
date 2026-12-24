@@ -1294,6 +1294,34 @@ def check_exp039_arcsine_functionals():
         assert 0.0 < st["mean"] <= 1.0
 
 
+def check_exp040_broken_stick():
+    e40 = load("exp040_broken_stick")
+    # Every generator returns m pieces summing to 1, all in [0,1].
+    for gen in e40.GENERATORS.values():
+        ps = gen(10, random.Random(40))
+        assert len(ps) == 10 and abs(sum(ps) - 1.0) < 1e-12
+        assert all(0.0 <= v <= 1.0 for v in ps)
+    # Inclusion-exclusion CDF: endpoints and monotonicity; m=2 max>=0.5
+    # always, P(max<=0.75)=0.5 exactly (cut in [0.25,0.75]).
+    assert abs(e40.max_cdf_cuts(10, 1.0) - 1.0) < 1e-12
+    assert abs(e40.max_cdf_cuts(10, 0.09)) < 1e-9  # exact 0; float cancellation
+    assert abs(e40.max_cdf_cuts(2, 0.75) - 0.5) < 1e-12
+    vals = [e40.max_cdf_cuts(10, x) for x in (0.15, 0.2, 0.28, 0.5)]
+    assert vals == sorted(vals)
+    # P(max>0.5) from CDF matches m/2^(m-1).
+    assert abs((1 - e40.max_cdf_cuts(10, 0.5)) - 10 / 512) < 1e-9
+
+
+def check_exp041_er_second_peak():
+    e41 = load("exp041_er_second_peak")
+    # Small run invariants: second <= largest, both within [0,n], c>0.
+    r = e41.run(200, 0, 5, 41)
+    assert 0 < r["mean_second"] <= r["mean_largest"] <= 200
+    assert abs(r["c"] - 1.0) < 1e-12
+    r2 = e41.run(1000, 3, 3, 42)
+    assert abs(r2["c"] - (1 + 3 / 10)) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -1334,6 +1362,8 @@ def main():
     check_exp037_er_giant()
     check_exp038_branching_scaling()
     check_exp039_arcsine_functionals()
+    check_exp040_broken_stick()
+    check_exp041_er_second_peak()
     print("experiment invariant tests passed")
 
 
