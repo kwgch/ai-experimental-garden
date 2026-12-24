@@ -1651,6 +1651,38 @@ def check_exp068_coupon_median():
     assert med < mean  # right-skewed completion time
 
 
+def check_exp069_prime_race():
+    e = load("exp069_prime_race")
+    # Known answers: pi(100)=25, twin pairs <=100 is 8, max gap <=100 is 8
+    # (89->97). Independent trial-division cross-check at limit 500.
+    r = e.analyze(100, x0=10)
+    assert r["pi"] == 25 and r["twins"] == 8 and r["max_gap"] == 8
+    primes = [n for n in range(2, 501)
+              if all(n % d for d in range(2, int(n ** 0.5) + 1))]
+    r = e.analyze(500, x0=100)
+    assert r["pi"] == len(primes)
+    assert r["d4"] == sum(1 if p % 4 == 3 else -1 if p % 4 == 1 else 0
+                           for p in primes)
+    assert r["d3"] == sum(1 if p % 3 == 2 else -1 if p % 3 == 1 else 0
+                           for p in primes)
+    assert r["twins"] == sum(1 for a, b in zip(primes, primes[1:])
+                              if b - a == 2)
+    assert r["window"] == 401
+    assert abs(r["pos_frac"] + r["neg_frac"] + r["zero_frac"] - 1.0) < 1e-12
+
+
+def check_exp070_secretary_expected():
+    e = load("exp070_secretary_expected")
+    # Known answers: r=0 takes first candidate (E=1/2); r=n-1 takes last
+    # unless it is a record... E(n-1)=(1+(n-1)/n-(n-1)/n)/2=1/2.
+    assert e.expected_value(100, 0) == 0.5
+    assert abs(e.expected_value(100, 99) - 0.5) < 1e-12
+    # Derivative claim r*+1=sqrt(n) at perfect squares; MC cross-check.
+    assert e.optimal_r(100) == 9 and e.optimal_r(10000) == 99
+    mean, se = e.simulate(200, 13, 40000, seed=7)
+    assert abs(mean - e.expected_value(200, 13)) < 5 * se + 0.001
+
+
 def main():
     check_ca()
     check_majority()
@@ -1720,6 +1752,8 @@ def main():
     check_exp066_secretary()
     check_exp067_ehrenfest_profile()
     check_exp068_coupon_median()
+    check_exp069_prime_race()
+    check_exp070_secretary_expected()
     print("experiment invariant tests passed")
 
 
