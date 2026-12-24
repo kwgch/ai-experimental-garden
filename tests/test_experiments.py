@@ -1182,6 +1182,34 @@ def check_exp032_parking_width():
         assert 1.0 - w <= r["mean_length"] <= 1.0 + w
 
 
+def check_exp033_branching():
+    e33 = load("exp033_branching_extinction")
+    # Known answers: subcritical/critical extinction is 1; binary
+    # {0,2} q=(1-p2)/p2; geometric q=1/m for m>1.
+    assert abs(e33.extinction(e33.pgf_poisson, 0.8) - 1.0) < 1e-9
+    assert abs(e33.extinction(e33.pgf_binary, 1.2) - 0.4 / 0.6) < 1e-12
+    assert abs(e33.extinction(e33.pgf_geometric, 1.2) - 1 / 1.2) < 1e-12
+    # Borel pmf is a distribution for m<1 and its mean is 1/(1-m).
+    total = sum(e33.borel_pmf(0.8, k) for k in range(1, 2000))
+    mean = sum(k * e33.borel_pmf(0.8, k) for k in range(1, 2000))
+    assert abs(total - 1.0) < 1e-9
+    assert abs(mean - 5.0) < 1e-6
+    # P(T=1)=exp(-m); critical median from P(T=1)+P(T=2)>0.5.
+    assert abs(e33.borel_pmf(1.0, 1) - math.exp(-1)) < 1e-15
+    assert e33.borel_median(1.0) == 2
+
+
+def check_exp034_parking_limit():
+    e34 = load("exp034_parking_limit")
+    rng = random.Random(34)
+    # Jamming invariant near w=1 on a small lot.
+    for w in (0.95, 0.99):
+        r = e34.simulate(50, w, rng)
+        assert r["max_gap"] < 1.0 - w + 1e-9
+        assert 0.8 < r["coverage"] < 1.0
+        assert r["cars"] > 50  # tiny cars pack many more than length-1
+
+
 def main():
     check_ca()
     check_majority()
@@ -1215,6 +1243,8 @@ def main():
     check_exp030_mapping_component()
     check_exp031_linear_probing()
     check_exp032_parking_width()
+    check_exp033_branching()
+    check_exp034_parking_limit()
     print("experiment invariant tests passed")
 
 
