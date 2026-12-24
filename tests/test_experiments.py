@@ -1753,6 +1753,37 @@ def check_exp074_secretary_pareto():
     assert e.expected_payoff(10000, 2500, 2.0) > e.expected_payoff(10000, 3679, 2.0)
 
 
+def check_exp075_greedy_matching():
+    e = load("exp075_greedy_matching")
+    import random
+    rng = random.Random(1)
+    # Known answers: single edge and cycle4 always fully covered; path3 covers 2/3.
+    assert e.greedy_matching(2, e.path_edges(2), rng) == 1
+    assert all(e.greedy_matching(4, e.cycle_edges(4), rng) == 2 for _ in range(50))
+    assert all(e.greedy_matching(3, e.path_edges(3), rng) == 1 for _ in range(50))
+    # Path4: middle edge first (prob 1/3) leaves coverage 1/2, else 1 -> mean 5/6.
+    mean, sd, se = e.coverage_stats(4, e.path_edges(4), 4000, seed=7)
+    assert abs(mean - 5 / 6) < 5 * se
+    # Grid edge count invariant.
+    assert len(e.grid_edges(100, 100)) == 2 * 100 * 99
+
+def check_exp076_birthday_quadruple():
+    e = load("exp076_birthday_quadruple")
+    # Known answer: m=2,k=4 quadruple prob = 2*(1/2)^4 = 1/8.
+    assert abs((1 - e.prob_no_quadruple_uniform(2, 4)) - 0.125) < 1e-9
+    # Brute-force enumeration m=3,k=5.
+    import itertools
+    hits = sum(1 for tup in itertools.product(range(3), repeat=5)
+               if max(tup.count(b) for b in range(3)) >= 4)
+    assert abs((1 - e.prob_no_quadruple_uniform(3, 5)) - hits / 243) < 1e-9
+    # Trapezoid refinement stability at production scale.
+    assert abs(e.prob_no_quadruple_uniform(10000, 2107, npts=2048)
+               - e.prob_no_quadruple_uniform(10000, 2107, npts=8192)) < 1e-10
+    # Monotonicity in k.
+    ps = [e.prob_no_quadruple_uniform(100, k) for k in (30, 40, 50)]
+    assert ps[0] > ps[1] > ps[2]
+
+
 def main():
     check_ca()
     check_majority()
@@ -1828,6 +1859,8 @@ def main():
     check_exp072_secretary_exponential()
     check_exp073_birthday_triple()
     check_exp074_secretary_pareto()
+    check_exp075_greedy_matching()
+    check_exp076_birthday_quadruple()
     print("experiment invariant tests passed")
 
 
