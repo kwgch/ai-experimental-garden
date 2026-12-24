@@ -1683,6 +1683,46 @@ def check_exp070_secretary_expected():
     assert abs(mean - e.expected_value(200, 13)) < 5 * se + 0.001
 
 
+def check_exp071_inspection():
+    e = load("exp071_inspection_paradox")
+    # Known answers: E[wait] = 5*(1+CV^2).
+    assert e.theoretical_mean_wait("deterministic") == 5.0
+    assert e.theoretical_mean_wait("exponential") == 10.0
+    assert abs(e.theoretical_mean_wait("twopoint") - 9.05) < 1e-12
+    # Independent implementation: build an actual timeline of headways
+    # and drop uniform arrival times into it (no length-biased sampler).
+    rng = random.Random(42)
+    bounds = [0.0]
+    for _ in range(20000):
+        bounds.append(bounds[-1] + rng.expovariate(0.1))
+    total = bounds[-1]
+    import bisect
+    waits = []
+    for _ in range(20000):
+        t = rng.random() * total
+        i = bisect.bisect_right(bounds, t)
+        waits.append(bounds[i] - t)
+    mean_wait = sum(waits) / len(waits)
+    assert abs(mean_wait - 10.0) < 0.35, mean_wait
+
+
+def check_exp072_secretary_exponential():
+    e = load("exp072_secretary_exponential")
+    # Known answers: r=0 or r=n takes an unconditioned Exp(1), E=1.
+    assert e.expected_value(100, 0) == 1.0
+    assert e.expected_value(100, 100) == 1.0
+    # Quadrature refinement stability.
+    assert abs(e.expected_value(1000, 133, panels=4000)
+               - e.expected_value(1000, 133, panels=20000)) < 1e-4
+    # MC cross-check of the integral.
+    mean, se = e.simulate(200, 30, 20000, seed=7)
+    assert abs(mean - e.expected_value(200, 30)) < 5 * se + 0.002
+    # Optimum beats both the 1/e rule and the uniform sqrt rule.
+    r_star, e_star = e.optimal_r(1000)
+    assert e_star > e.expected_value(1000, 368)
+    assert e_star > e.expected_value(1000, 31)
+
+
 def main():
     check_ca()
     check_majority()
@@ -1754,6 +1794,8 @@ def main():
     check_exp068_coupon_median()
     check_exp069_prime_race()
     check_exp070_secretary_expected()
+    check_exp071_inspection()
+    check_exp072_secretary_exponential()
     print("experiment invariant tests passed")
 
 
