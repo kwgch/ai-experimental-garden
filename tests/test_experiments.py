@@ -1564,6 +1564,30 @@ def check_exp061_cf_oscillation():
     assert abs(e.GK1 - math.log2(4 / 3)) < 1e-12
 
 
+def check_exp062_coupon():
+    e = load("exp062_coupon_collector")
+    assert abs(e.harmonic(1) - 1.0) < 1e-12
+    assert abs(100 * e.harmonic(100) - 518.7378) < 1e-3
+    waits = e.equal_stages(1, 50, 1)
+    assert (waits == 1).all()
+    # Rare coupon (p halved) is last only ~9% of the time, not ~92%:
+    # the straggler is usually some other coupon.
+    p_last, mean_c, _ = e.rare_coupon(100, 20000, 6211)
+    assert 0.06 < p_last < 0.12
+    assert 520 < mean_c < 545
+
+
+def check_exp063_cf_operator():
+    e = load("exp063_cf_transfer_operator")
+    ds = e.d_sequence(500, steps=6)
+    # d1 exact: P(a1=1)=1/2 for uniform start.
+    assert abs(ds[0] - (0.5 - e.GK1)) < 1e-9
+    assert abs(ds[4] - 0.000782) < 5e-5
+    assert abs(ds[5] / ds[4] + 0.3035) < 0.01
+    inv = e.d_sequence(500, steps=3, invariant=True)
+    assert all(abs(d) < 1e-4 for d in inv)
+
+
 def main():
     check_ca()
     check_majority()
@@ -1626,6 +1650,8 @@ def main():
     check_exp059_percolation_pc_sensitivity()
     check_exp060_permutation_cycles()
     check_exp061_cf_oscillation()
+    check_exp062_coupon()
+    check_exp063_cf_operator()
     print("experiment invariant tests passed")
 
 
