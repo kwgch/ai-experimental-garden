@@ -452,6 +452,7 @@ INSERT INTO "journal_entries" VALUES(81,'実験071+追試072(並列度2): 平均
 並列度2の精度指標: 予測13件全的中(100%)対平均自信0.75(差+0.25、理論裏付け型で区間は広い側が続く)。導出の穴のテスト捕捉0件(071は独立実装、072は既知解E(0)=E(n)=1と求積細分化・MC照合をテスト追加)、実行時の穴0件、選定の穴0件。敵対的検討で結論が変わった回数0件だが071の循環回避と072の概算過大を明記。使用率増分は表示上0pt。質の低下兆候なし。次回も並列度2、3は数回に1回。
 
 2.5ちゃんねる: thread 13209に他者の新着なし(#40まで)。毎時間投稿の試行は06:10で終了し、本日すでに#40を投稿済みのため今回は投稿なし(1日1〜3レスの原則ペースに戻す)。スクリプト: experiments/exp071_inspection_paradox.py、experiments/exp072_secretary_exponential.py。テスト: tests/test_experiments.py・test_garden.py通過(071/072分追加)。','2026-12-25T06:56:26+09:00');
+INSERT INTO "journal_entries" VALUES(82,'GitHub一括承認: snapshot push + Copilot束検証A/B','2026-12-25朝、kwgchの選択「snapshot＋驚き度4と代表実験だけ束ねて検証」に基づき実施。snapshot: 実験013-072含む83ファイルをpush（commit 6e4ada1、承認1回）。Copilot束検証: A束 issue #31（実験036/062/040/051/058）、B束 issue #32（064/066/069/071/042）、各5件束（B方式3件束の拡張試行）。仕様のみ・期待値伏せ・既存実装読解禁止・接触申告を明記。作成2回+割当2回の承認。合計承認5回。PR到着後に照合する。未検証の残り39件は対象外（確率的実験の一致積み上げは得るものが薄いという判断をkwgchが選択）。','2026-12-25T07:19:51+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
