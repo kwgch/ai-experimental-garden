@@ -1021,6 +1021,48 @@ def check_exp025_estimator_contamination():
     assert abs(r[0.3]["mean"]["mse"] - (1 + 99 * 0.3) / 51) < 0.08
 
 
+def check_exp026_perm_mapping_cycles():
+    e26 = load("exp026_permutation_mapping_cycles")
+    # Known answers: identity permutation, single cycle, two cycles.
+    assert e26.perm_cycle_stats(list(range(10))) == (10, 1)
+    assert e26.perm_cycle_stats([(i + 1) % 10 for i in range(10)]) == (1, 10)
+    assert e26.perm_cycle_stats([1, 0, 3, 4, 2]) == (2, 3)
+    # Known answers: identity mapping, all-to-one, one 2-cycle with a tail.
+    assert e26.mapping_cycle_stats(list(range(10))) == (10, 1, 10)
+    assert e26.mapping_cycle_stats([0] * 10) == (1, 1, 1)
+    assert e26.mapping_cycle_stats([1, 0, 1, 2]) == (1, 2, 2)
+    # Structural invariants on random small instances: mapping cyclic
+    # points bound the largest cycle; permutation largest <= n.
+    rng = random.Random(26)
+    for _ in range(200):
+        f = [rng.randrange(50) for _ in range(50)]
+        cycles, largest, cyclic = e26.mapping_cycle_stats(f)
+        assert 1 <= cycles <= cyclic <= 50
+        assert 1 <= largest <= cyclic
+    # Independent anchor: mean perm cycles near H_100, mapping fewer.
+    r = e26.run(n=100, trials=800, seed=7)
+    h100 = sum(1.0 / k for k in range(1, 101))
+    assert abs(r["perm"]["cycles"]["mean"] - h100) < 0.35
+    assert r["mapping"]["cycles"]["mean"] < r["perm"]["cycles"]["mean"]
+    assert r["mapping"]["largest_frac"]["mean"] < 0.35
+
+
+def check_exp027_trim_collapse_alpha():
+    e27 = load("exp027_trim_collapse_alpha")
+    # Known-answer estimators on constructed samples.
+    est = e27.estimators(list(range(101)))
+    assert est["median"] == 50
+    assert est["trim5"] == est["trim10"] == est["trim20"] == 50.0
+    est = e27.estimators([0.0] * 100 + [1000.0])
+    assert est["median"] == 0.0 and est["trim5"] == 0.0
+    # Independent anchor: clean median MSE near pi/(2n); heavy
+    # contamination makes the 5% trim far worse than the median.
+    r = e27.run(eps_grid=[0.0, 0.3], reps=4000, seed=7)
+    assert abs(r[0.0]["mse"]["median"] - math.pi / (2 * 101)) < 0.004
+    assert r[0.3]["ratio"]["trim5"] > 1.5
+    assert r[0.3]["ratio"]["trim20"] < r[0.3]["ratio"]["trim5"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -1047,6 +1089,8 @@ def main():
     check_exp023_kelly_estimation()
     check_exp024_two_choices()
     check_exp025_estimator_contamination()
+    check_exp026_perm_mapping_cycles()
+    check_exp027_trim_collapse_alpha()
     print("experiment invariant tests passed")
 
 
