@@ -1517,6 +1517,25 @@ def check_exp057_percolation_l256():
     f, s = e.site_trial(64, 0.592746, random.Random(3))
     assert 0 < f <= 1
 
+def check_exp058_continued_fraction():
+    e = load("exp058_continued_fraction")
+    # known answers: 1/phi = [0;1,1,1,...], sqrt(2)-1 = [0;2,2,2,...]
+    assert e.partial_quotients(0.6180339887498949, 8) == [1] * 8
+    assert e.partial_quotients(0.4142135623730951, 8) == [2] * 8
+    # Gauss-Kuzmin pmf + tail telescopes to 1
+    s = sum(e.gk_pmf(k) for k in range(1, 50)) + e.gk_tail(50)
+    assert abs(s - 1.0) < 1e-12
+    assert abs(e.gk_pmf(1) - 0.4150375) < 1e-6
+
+
+def check_exp059_percolation_pc_sensitivity():
+    e = load("exp059_percolation_pc_sensitivity")
+    import random
+    assert e.site_trial(8, 1.0, random.Random(1)) == (1.0, True)
+    assert e.site_trial(8, 0.0, random.Random(1)) == (0.0, False)
+    assert abs(e.PC - 0.592746) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -1575,6 +1594,8 @@ def main():
     check_exp055_bst()
     check_exp056_greedy()
     check_exp057_percolation_l256()
+    check_exp058_continued_fraction()
+    check_exp059_percolation_pc_sensitivity()
     print("experiment invariant tests passed")
 
 
