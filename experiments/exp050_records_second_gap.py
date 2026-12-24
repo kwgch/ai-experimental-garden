@@ -17,21 +17,32 @@ def record_positions(values):
     return pos
 
 
+def record_gaps(pos, n):
+    """Internal gaps b-a plus tail n-pos[-1] (definition as recorded)."""
+    return [b - a for a, b in zip(pos, pos[1:])] + [n - pos[-1]]
+
+
+def max_gap_is_tail(pos, n):
+    gaps = record_gaps(pos, n)
+    return gaps[-1] == max(gaps)
+
+
 def main():
     rng = random.Random(SEED)
     second, maxgap, last = [], [], []
+    tail_is_max = 0
     for _ in range(TRIALS):
         pos = record_positions(rng.random() for _ in range(N))
         last.append(pos[-1] / N)
         second.append(pos[-2] / N if len(pos) >= 2 else 0.0)
-        gaps = [b - a for a, b in zip(pos, pos[1:])] + [N - pos[-1]]
-        maxgap.append(max(gaps) / N)
+        maxgap.append(max(record_gaps(pos, N)) / N)
+        tail_is_max += max_gap_is_tail(pos, N)
     for name, vals in [("last", last), ("second_last", second), ("max_gap", maxgap)]:
         print(f"continuous {name} mean={statistics.mean(vals):.4f} "
               f"se={statistics.pstdev(vals)/math.sqrt(TRIALS):.4f} "
               f"median={statistics.median(vals):.4f}")
     print(f"continuous P(second_last>0.5)={sum(v > 0.5 for v in second)/TRIALS:.4f}")
-    print(f"continuous P(max_gap_is_tail) approx via last: mean_last={statistics.mean(last):.4f}")
+    print(f"continuous P(max_gap_is_tail)={tail_is_max/TRIALS:.4f} mean_last={statistics.mean(last):.4f}")
     for m in (10, 100, 1000, 10000):
         lasts = []
         for _ in range(TRIALS):

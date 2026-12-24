@@ -1417,6 +1417,12 @@ def check_exp050_records_second():
     assert e.record_positions([3,1,4,4,5,2]) == [1,3,5]
     assert e.record_positions([5,4,3]) == [1]
     assert e.record_positions([1,2,3]) == [1,2,3]
+    # aggregation known answers (2026-12-24 refutation review: the old
+    # P(max_gap_is_tail) line printed mean_last, an unrelated statistic)
+    assert e.record_gaps([1,3,5], 10) == [2,2,5]
+    assert e.max_gap_is_tail([1,3,5], 10) is True
+    assert e.max_gap_is_tail([1,9,10], 10) is False
+    assert e.record_gaps([10], 10) == [0]
 
 
 def main():
