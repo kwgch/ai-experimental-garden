@@ -1322,6 +1322,29 @@ def check_exp041_er_second_peak():
     assert abs(r2["c"] - (1 + 3 / 10)) < 1e-9
 
 
+def check_exp042_polya_urn():
+    e42 = load("exp042_polya_urn")
+    # Known answer: P(first 5 red | a=b=c=1) = 1/6 exactly.
+    assert abs(e42.exact_first_k_all_red(1, 1, 1, 5) - 1 / 6) < 1e-12
+    # No reinforcement (c=0): fraction concentrates, sd ~ 0.5/sqrt(n).
+    r = e42.run(1, 1, 0, n=400, trials=4000, seed=42)
+    assert abs(r["mean"] - 0.5) < 0.02 and r["sd"] < 0.04 and r["mid"] > 0.99
+    # Reinforcement: spread stays wide even at n=400 (sd near 0.289).
+    r = e42.run(1, 1, 1, n=400, trials=4000, seed=43)
+    assert 0.24 < r["sd"] < 0.34 and 0.12 < r["mid"] < 0.30
+
+
+def check_exp043_stick_selection_alpha():
+    e43 = load("exp043_stick_selection_alpha")
+    # Invariant: max fragment in [1/m, 1]; alpha=1 mean near H_10/10=0.2929
+    # (loose band, small trials); alpha=0 mean clearly above alpha=1.
+    r1 = e43.run(10, 1.0, trials=4000, seed=43)
+    assert 0.1 <= r1["mean_max"] <= 1.0
+    assert abs(r1["mean_max"] - 0.2929) < 0.03
+    r0 = e43.run(10, 0.0, trials=4000, seed=44)
+    assert r0["mean_max"] > r1["mean_max"] + 0.1
+
+
 def main():
     check_ca()
     check_majority()
@@ -1364,6 +1387,8 @@ def main():
     check_exp039_arcsine_functionals()
     check_exp040_broken_stick()
     check_exp041_er_second_peak()
+    check_exp042_polya_urn()
+    check_exp043_stick_selection_alpha()
     print("experiment invariant tests passed")
 
 
