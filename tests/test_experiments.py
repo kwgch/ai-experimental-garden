@@ -2099,6 +2099,96 @@ def check_exp095_ising_energy_l64():
     assert abs(e.energy_exact(16) - (-1.453065)) < 1e-5
 
 
+def check_exp096_gale_shapley():
+    import itertools
+    e = load("exp096_gale_shapley")
+    rng = random.Random(96)
+    # Brute force: GS output is stable and proposer-optimal among all
+    # stable matchings, on random small instances.
+    for _ in range(30):
+        n = 4
+        prop_prefs = [rng.sample(range(n), n) for _ in range(n)]
+        recv_prefs = [rng.sample(range(n), n) for _ in range(n)]
+        recv_rank = [[0] * n for _ in range(n)]
+        for r in range(n):
+            for k, p in enumerate(recv_prefs[r]):
+                recv_rank[r][p] = k
+        partner_p, partner_r, rank0 = e.gale_shapley(prop_prefs, recv_rank)
+        assert sorted(partner_p) == list(range(n))
+        for p in range(n):
+            assert prop_prefs[p][rank0[p]] == partner_p[p]
+
+        def is_stable(match):  # match[p] = receiver
+            inv = [0] * n
+            for p, r in enumerate(match):
+                inv[r] = p
+            for p in range(n):
+                for r in range(n):
+                    if prop_prefs[p].index(r) < prop_prefs[p].index(match[p]) \
+                            and recv_rank[r][p] < recv_rank[r][inv[r]]:
+                        return False
+            return True
+
+        assert is_stable(partner_p)
+        for perm in itertools.permutations(range(n)):
+            if is_stable(list(perm)):
+                for p in range(n):
+                    assert rank0[p] <= prop_prefs[p].index(perm[p])
+    # Known answer: identical proposer preferences -> proposer ranks are
+    # exactly 1..n (mean (n+1)/2), whatever the receivers prefer.
+    n = 9
+    prop_prefs = [list(range(n)) for _ in range(n)]
+    recv_rank = []
+    for _ in range(n):
+        order = rng.sample(range(n), n)
+        row = [0] * n
+        for k, p in enumerate(order):
+            row[p] = k
+        recv_rank.append(row)
+    _, _, rank0 = e.gale_shapley(prop_prefs, recv_rank)
+    assert sorted(r + 1 for r in rank0) == list(range(1, n + 1))
+
+
+def check_exp097_rw_finite_correction():
+    e = load("exp097_rw_finite_correction")
+    # Direct O(N^2) renewal recurrence vs Newton/FFT series inversion.
+    N = 300
+    p = e.return_probs(N)
+    assert abs(p[2] - 0.25) < 1e-15 and p[3] == 0.0
+    f = [0.0] * (N + 1)
+    for k in range(1, N + 1):
+        f[k] = p[k] - sum(f[j] * p[k - j] for j in range(1, k))
+    u_direct = [1.0 - sum(f[:k + 1]) for k in range(N + 1)]
+    q = e.series_inverse(p, N)
+    u_fast = [float(sum(q[:k + 1])) for k in (0, 1, 2, 10, 100, N)]
+    for k, val in zip((0, 1, 2, 10, 100, N), u_fast):
+        assert abs(val - u_direct[k]) < 1e-9, (k, val, u_direct[k])
+    # Brute-force enumeration of all walks of length <= 8.
+    steps = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    L = 8
+    total = 4 ** L
+    ret = 0
+    distinct = 0
+    for code in range(total):
+        x = y = 0
+        seen = {(0, 0)}
+        c = code
+        returned = False
+        for _ in range(L):
+            dx, dy = steps[c % 4]
+            c //= 4
+            x += dx
+            y += dy
+            if (x, y) == (0, 0):
+                returned = True
+            seen.add((x, y))
+        ret += returned
+        distinct += len(seen)
+    res = e.exact_sums(L, [L])[L]
+    assert abs(res["F_return"] - ret / total) < 1e-12
+    assert abs(res["EV_over_N"] - distinct / total / L) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -2195,6 +2285,8 @@ def main():
     check_exp093_three_distance_collapse()
     check_exp094_polya_recurrence()
     check_exp095_ising_energy_l64()
+    check_exp096_gale_shapley()
+    check_exp097_rw_finite_correction()
     print("experiment invariant tests passed")
 
 
