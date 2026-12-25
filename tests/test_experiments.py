@@ -1783,6 +1783,29 @@ def check_exp076_birthday_quadruple():
     ps = [e.prob_no_quadruple_uniform(100, k) for k in (30, 40, 50)]
     assert ps[0] > ps[1] > ps[2]
 
+def check_exp077_moran():
+    e = load("exp077_moran_fixation")
+    # Known answers: neutral fixation i/N; formula vs product-ratio DP agree.
+    assert abs(e.fixation_formula(100, 10, 1.0) - 0.1) < 1e-12
+    for r in (0.9, 1.01, 1.1):
+        assert abs(e.fixation_formula(100, 1, r) - e.fixation_dp(100, 1, r)) < 1e-12
+    # Asymmetry invariant: advantageous >> disadvantageous mirror.
+    assert e.fixation_formula(100, 1, 1.1) > 1000 * e.fixation_formula(100, 1, 0.9)
+    # Boundary: i=0 never fixes, i=N always (DP endpoints via formula limit r!=1).
+    assert abs(e.fixation_dp(10, 10, 1.1) - 1.0) < 1e-12
+
+def check_exp078_greedy_degree():
+    e = load("exp078_greedy_matching_degree")
+    import random
+    rng = random.Random(3)
+    # Invariants: uncovered in [0,1], edges/vertex near d/2, covered count even
+    # (uncovered*n has same parity as n).
+    for d in (3, 4, 8):
+        u, dens = e.uncovered_fraction(rng, 2000, d)
+        assert 0 <= u <= 1
+        assert abs(dens - d/2) < 0.05
+        assert round(u*2000) % 2 == 0
+
 
 def main():
     check_ca()
@@ -1861,6 +1884,8 @@ def main():
     check_exp074_secretary_pareto()
     check_exp075_greedy_matching()
     check_exp076_birthday_quadruple()
+    check_exp077_moran()
+    check_exp078_greedy_degree()
     print("experiment invariant tests passed")
 
 
