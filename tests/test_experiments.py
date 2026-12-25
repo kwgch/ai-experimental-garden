@@ -2055,6 +2055,49 @@ def check_exp093_three_distance_collapse():
     assert e.gap_ratio(a, 33103)[2] < 8.0
     assert e.gap_ratio(math.e - 2, 8544)[2] < 6.0
 
+def check_exp094_polya_recurrence():
+    e = load("exp094_polya_recurrence")
+    # Known answer: 2D simple walk returns within 2 steps with prob 1/4
+    # (only step 2 can return, 4 of 16 paths), distinct sites <= 3.
+    s = e.walk_stats("2d", 4000, 42, n=2, check=1)
+    assert abs(s["ret_full"].mean() - 0.25) < 0.03
+    assert s["dist_full"].max() <= 3
+    assert (s["ret_check"] <= s["ret_full"]).all()
+    assert (s["dist_check"] <= s["dist_full"]).all()
+    # Diagonal steps: (u,v)=((x+y)/2,(x-y)/2) is exactly a simple 2D
+    # walk, so distinct counts share the simple-walk distribution;
+    # check the means agree at small n (this is the exp094 Q5 lesson:
+    # covariance alone misses the sublattice density).
+    a = e.walk_stats("2d", 2000, 1, n=2000, check=1000)
+    b = e.walk_stats("diag", 2000, 2, n=2000, check=1000)
+    assert abs(a["dist_full"].mean() - b["dist_full"].mean()) \
+        < 0.08 * a["dist_full"].mean()
+
+
+def check_exp095_ising_energy_l64():
+    e = load("exp095_ising_energy_l64")
+    # Ferdinand-Fisher log Z vs brute-force enumeration at L=4,
+    # below / at / above Kc (fourth-term sign flips below Kc).
+    L, N = 4, 16
+    for K in (0.3, e.KC, 0.6):
+        tot = 0.0
+        for bits in range(1 << N):
+            sp = [1 if (bits >> i) & 1 else -1 for i in range(N)]
+            bonds = 0
+            for y in range(L):
+                for x in range(L):
+                    i = y * L + x
+                    bonds += sp[i] * sp[y * L + (x + 1) % L]
+                    bonds += sp[i] * sp[((y + 1) % L) * L + x]
+            tot += math.exp(K * bonds)
+        assert abs(e.log_z(L, K) - math.log(tot)) < 1e-9
+    # Exact energies: correction is pure 1/L (ratio 0.5 per doubling),
+    # not (log L)/L (ratio 0.6).
+    c32 = e.energy_exact(32) + math.sqrt(2)
+    c64 = e.energy_exact(64) + math.sqrt(2)
+    assert abs(c64 / c32 - 0.5) < 0.01
+    assert abs(e.energy_exact(16) - (-1.453065)) < 1e-5
+
 
 def main():
     check_ca()
@@ -2150,6 +2193,8 @@ def main():
     check_exp091_three_distance_sweep()
     check_exp092_ising_critical()
     check_exp093_three_distance_collapse()
+    check_exp094_polya_recurrence()
+    check_exp095_ising_energy_l64()
     print("experiment invariant tests passed")
 
 
