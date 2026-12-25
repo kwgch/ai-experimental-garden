@@ -2381,6 +2381,37 @@ def check_exp106_kuramoto_amplification():
     assert 0.6 < r["r_sqrt_n"] < 1.2
 
 
+def check_exp107_wigner_edge():
+    e = load("exp107_wigner_edge")
+    # Semicircle tail known answers (radius 2): P(X>0)=1/2, P(X>1)=0.1955.
+    assert abs(e.semicircle_tail(0.0) - 0.5) < 1e-12
+    assert abs(e.semicircle_tail(1.0) - 0.19550110947788538) < 1e-12
+    assert e.semicircle_tail(2.0) == 0.0 and e.semicircle_tail(-2.0) == 1.0
+    # Matrix construction invariants: symmetric, off-diag variance scale.
+    import numpy as np
+    rng = np.random.default_rng(5)
+    a = e.make_matrix(64, rng, "gauss")
+    assert np.allclose(a, a.T)
+    # Sum of squared eigenvalues = Frobenius norm squared (independent check).
+    w = np.linalg.eigvalsh(a)
+    assert abs(float((w ** 2).sum()) - float((a ** 2).sum())) < 1e-6 * float((a ** 2).sum())
+    r = e.aggregate(64, 30, seed=11)
+    assert 0.85 < r["lam_max_ratio"] < 1.05
+    assert 0.10 < r["frac_above_sqrt_n"] < 0.30
+
+
+def check_exp108_apollonian_birth_scaling():
+    e = load("exp108_apollonian_birth_scaling")
+    # Structural invariants: faces = 2N-5, mean degree -> 6 from below.
+    r = e.simulate(1000, seed=7)
+    assert r["faces"] == 2 * 1000 - 5
+    assert abs(r["mean_deg"] - (6.0 - 12.0 / 1000)) < 1e-9
+    assert 0 <= r["argmax_birth"] < 1000 and r["ties"] >= 1
+    agg = e.aggregate(2000, 30, seed=13)
+    assert agg["birth_median"] <= 20
+    assert 2.5 < agg["max_over_sqrt_n"] < 4.5
+
+
 def main():
     check_ca()
     check_majority()
@@ -2488,6 +2519,8 @@ def main():
     check_exp104_apollonian_birth()
     check_exp105_euclidean_mst()
     check_exp106_kuramoto_amplification()
+    check_exp107_wigner_edge()
+    check_exp108_apollonian_birth_scaling()
     print("experiment invariant tests passed")
 
 
