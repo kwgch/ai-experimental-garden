@@ -2256,6 +2256,48 @@ def check_exp099_gs_first_choice_rho():
     assert r["ratio_recv_prop"] > 1.0  # proposer advantage at rho=0
 
 
+def check_exp100_random_apollonian():
+    e = load("exp100_random_apollonian")
+    # Structural invariants: E = 3N-6 (mean degree 6-12/N), faces 2N-5.
+    r = e.simulate(1000, seed=7)
+    assert abs(r["mean_deg"] - (6 - 12 / 1000)) < 1e-12
+    assert r["faces"] == 2 * 1000 - 5
+    assert 0.0 <= r["mean_clustering"] <= 1.0
+    assert 0.0 < r["frac_deg3"] < 1.0
+    t = e.simulate(1000, seed=7, start="tetra")
+    assert abs(t["mean_deg"] - (6 - 12 / 1000)) < 1e-12
+    assert t["faces"] == 2 * 1000 - 4
+    # Deterministic known answers: g=4 -> N=43, centre node doubles
+    # each generation (3 -> 6 -> 12 -> 24), faces 3^4.
+    d = e.deterministic(4)
+    assert d["n"] == 43 and d["max_deg"] == 24 and d["faces"] == 81
+
+
+def check_exp101_gs_rho_star():
+    e = load("exp101_gs_rho_star_scaling")
+    assert abs(e.crossing([0.0, 1.0], [math.e, 1 / math.e]) - 0.5) < 1e-12
+    assert e.crossing([0.0, 0.5], [4.0, 2.0]) is None
+    # alpha=1: all proposers share one ordering, partners are all
+    # receivers, so proposer ranks are a permutation of 1..n exactly.
+    r = e.simulate_copy(32, 10, seed=3, alpha=1.0)
+    assert abs(r["prop_mean"] - 16.5) < 1e-12
+    r0 = e.simulate_copy(64, 30, seed=4, alpha=0.0)
+    assert r0["ratio_recv_prop"] > 1.0
+
+
+def check_exp102_fpp_weight_family():
+    e = load("exp102_fpp_weight_family")
+    import numpy as np
+    # All five families have mean 1 (large-sample check, fixed seed).
+    rng = np.random.default_rng(11)
+    for name in ("exp", "uniform", "gamma2", "gamma05", "weibull2"):
+        vals = e.draw(rng, name, (200000,))
+        assert abs(float(vals.mean()) - 1.0) < 0.01, name
+        assert float(vals.min()) >= 0.0
+    r = e.run(16, 5, seed=1, dist_name="gamma2")
+    assert r["mu"] > 0.0 and r["se_mu"] >= 0.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -2356,6 +2398,9 @@ def main():
     check_exp097_rw_finite_correction()
     check_exp098_first_passage()
     check_exp099_gs_first_choice_rho()
+    check_exp100_random_apollonian()
+    check_exp101_gs_rho_star()
+    check_exp102_fpp_weight_family()
     print("experiment invariant tests passed")
 
 
