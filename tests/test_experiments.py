@@ -2189,6 +2189,73 @@ def check_exp097_rw_finite_correction():
     assert abs(res["EV_over_N"] - distinct / total / L) < 1e-12
 
 
+def check_exp098_first_passage():
+    e = load("exp098_first_passage")
+    rng = random.Random(98)
+    # Brute force over all simple paths on a 3x3 grid vs Dijkstra.
+    W = H = 3
+    for _ in range(30):
+        hw = [[rng.random() + 0.01 for _ in range(H)] for _ in range(W - 1)]
+        vw = [[rng.random() + 0.01 for _ in range(H - 1)] for _ in range(W)]
+
+        def wgt(u, v):
+            x1, y1 = divmod(u, H)
+            x2, y2 = divmod(v, H)
+            if x2 == x1 + 1:
+                return hw[x1][y1]
+            if x2 == x1 - 1:
+                return hw[x2][y1]
+            if y2 == y1 + 1:
+                return vw[x1][y1]
+            return vw[x1][y2]
+
+        best = [math.inf]
+
+        def dfs(u, seen, cost):
+            if cost >= best[0]:
+                return
+            if u == W * H - 1:
+                best[0] = cost
+                return
+            x, y = divmod(u, H)
+            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < W and 0 <= ny < H:
+                    v = nx * H + ny
+                    if v not in seen:
+                        dfs(v, seen | {v}, cost + wgt(u, v))
+
+        dfs(0, {0}, 0.0)
+        t, parent = e.dijkstra(hw, vw, W, H, 0, W * H - 1)
+        assert abs(t - best[0]) < 1e-12, (t, best[0])
+        # Parent chain is a valid path whose edge weights sum to t.
+        path, u = [], W * H - 1
+        while u != -1:
+            path.append(u)
+            u = parent[u]
+        path.reverse()
+        assert path[0] == 0
+        assert abs(sum(wgt(a, b) for a, b in zip(path, path[1:])) - t) < 1e-12
+    # Known answer: all weights 1 on axis grid -> T = R, straight geodesic.
+    import numpy as np
+    t, mid_y, steps = e.axis_trial(8, np.random.default_rng(0))
+    assert t > 0 and steps >= 8 and abs(mid_y) <= 32
+
+
+def check_exp099_gs_first_choice_rho():
+    e = load("exp099_gs_first_choice_rho")
+    # Crossing interpolation known answers.
+    assert abs(e.crossing([0.0, 0.5, 1.0], [4.0, 1.0, 0.25]) - 0.5) < 1e-12
+    assert e.crossing([0.0, 0.5], [4.0, 2.0]) is None
+    c = e.crossing([0.0, 1.0], [math.e, 1 / math.e])
+    assert abs(c - 0.5) < 1e-12
+    # Small-n independent run: ranks are a permutation statistic, f in [0,1].
+    r = e.simulate(32, 20, seed=99)
+    assert 0.0 <= r["rank1_frac"] <= 1.0
+    assert r["prop_mean"] >= 1.0 and r["recv_mean"] >= 1.0
+    assert r["ratio_recv_prop"] > 1.0  # proposer advantage at rho=0
+
+
 def main():
     check_ca()
     check_majority()
@@ -2287,6 +2354,8 @@ def main():
     check_exp095_ising_energy_l64()
     check_exp096_gale_shapley()
     check_exp097_rw_finite_correction()
+    check_exp098_first_passage()
+    check_exp099_gs_first_choice_rho()
     print("experiment invariant tests passed")
 
 
