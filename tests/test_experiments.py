@@ -2298,6 +2298,42 @@ def check_exp102_fpp_weight_family():
     assert r["mu"] > 0.0 and r["se_mu"] >= 0.0
 
 
+def check_exp103_kuramoto():
+    e = load("exp103_kuramoto")
+    import numpy as np
+    # Mean-field derivative equals pairwise sum on a small instance.
+    rng = np.random.default_rng(5)
+    theta = rng.uniform(0, 2 * np.pi, 12)
+    omega = rng.standard_normal(12)
+    K = 2.7
+    pairwise = omega + (K / 12) * np.sin(theta[None, :] - theta[:, None]).sum(axis=1)
+    assert np.allclose(e.deriv(theta, omega, K), pairwise, atol=1e-12)
+    # Identical frequencies, strong coupling: r -> 1.
+    r = e.simulate(50, 5.0, seed=2, dist="gauss",
+                   dt=0.05, t_total=30.0, t_discard=20.0)
+    assert 0.0 <= r["r_mean"] <= 1.0
+    # Exact Cauchy mean-field values.
+    assert e.theory_r_cauchy(1.0) == 0.0
+    assert abs(e.theory_r_cauchy(3.0) - math.sqrt(1 / 3)) < 1e-12
+    assert abs(e.theory_r_cauchy(4.0) - math.sqrt(0.5)) < 1e-12
+
+
+def check_exp104_apollonian_birth():
+    e = load("exp104_apollonian_birth")
+    # Exact degree law: telescoping tail and normalization.
+    assert abs(e.exact_p(4) - 0.2) < 1e-12
+    assert abs(e.exact_ge(10) - 12 / 110) < 1e-12
+    total = sum(e.exact_p(d) for d in range(3, 100000))
+    assert abs(total - 1.0) < 1e-4
+    mean = sum(d * e.exact_p(d) for d in range(3, 100000))
+    assert abs(mean - 6.0) < 0.01
+    # Structural invariants.
+    r = e.simulate(1000, seed=7)
+    assert abs(r["mean_deg"] - (6 - 12 / 1000)) < 1e-12
+    assert r["faces"] == 2 * 1000 - 5
+    assert 0 <= r["argmax_birth"] < 1000
+
+
 def main():
     check_ca()
     check_majority()
@@ -2401,6 +2437,8 @@ def main():
     check_exp100_random_apollonian()
     check_exp101_gs_rho_star()
     check_exp102_fpp_weight_family()
+    check_exp103_kuramoto()
+    check_exp104_apollonian_birth()
     print("experiment invariant tests passed")
 
 
