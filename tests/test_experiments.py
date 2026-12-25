@@ -2689,6 +2689,66 @@ def check_exp122_kcore_window():
     assert abs(fit["c50"] - 3.35) < 0.002
     assert abs(fit["width"] - 2 * math.log(3) / 40) < 0.002
 
+def check_exp123_bootstrap():
+    import numpy as np
+    e = load("exp123_bootstrap_percolation")
+    # Known cases: a single cell and a 2x2 block do not grow (side cells
+    # see only one infected neighbour); an L-tromino fills its 2x2 square
+    # and then stops; a full grid stays full.
+    for cells, expected in [([(2, 2)], 1),
+                            ([(2, 2), (2, 3), (3, 2), (3, 3)], 4),
+                            ([(2, 2), (2, 3), (3, 2)], 4)]:
+        init = np.zeros((1, 6, 6), dtype=bool)
+        for i, j in cells:
+            init[0, i, j] = True
+        final, _ = e.closure_batch(init)
+        assert int(final.sum()) == expected, (cells, int(final.sum()))
+    full = np.ones((2, 5, 5), dtype=bool)
+    final, _ = e.closure_batch(full)
+    assert bool(final.all())
+    # Independent brute-force queue closure on random small grids.
+    rng = random.Random(123)
+    for torus in (False, True):
+        for _ in range(30):
+            L = 7
+            init = [[rng.random() < 0.25 for _ in range(L)]
+                    for _ in range(L)]
+            cur = [row[:] for row in init]
+            changed = True
+            while changed:
+                changed = False
+                for i in range(L):
+                    for j in range(L):
+                        if cur[i][j]:
+                            continue
+                        nbrs = []
+                        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                            ni, nj = i + di, j + dj
+                            if torus:
+                                nbrs.append(cur[ni % L][nj % L])
+                            elif 0 <= ni < L and 0 <= nj < L:
+                                nbrs.append(cur[ni][nj])
+                        if sum(nbrs) >= 2:
+                            cur[i][j] = True
+                            changed = True
+            arr = np.array(init, dtype=bool)[None, :, :]
+            final, _ = e.closure_batch(arr, torus=torus)
+            assert final[0].tolist() == cur
+    # Crossing interpolation known answer.
+    assert abs(e.crossing([0.1, 0.2], [0.25, 0.75], 0.5) - 0.15) < 1e-12
+
+
+def check_exp124_recursive_tree_maxdeg():
+    e = load("exp124_recursive_tree_maxdeg")
+    # Star: all attach to root -> root degree n-1, others 1.
+    deg = e.degrees_from_parents([0] * 9, 10)
+    assert deg[0] == 9 and all(d == 1 for d in deg[1:])
+    # Chain: internal degree 2, ends 1; degree sum = 2(n-1).
+    deg = e.degrees_from_parents(list(range(9)), 10)
+    assert deg.max() == 2 and int(deg.sum()) == 18
+    assert abs(e.harmonic(1) - 1.0) < 1e-12
+    assert abs(e.harmonic(2) - 1.5) < 1e-12
+
 
 def main():
     check_ca()
@@ -2813,6 +2873,8 @@ def main():
     check_exp120_kac_tail_correction()
     check_exp121_recursive_tree()
     check_exp122_kcore_window()
+    check_exp123_bootstrap()
+    check_exp124_recursive_tree_maxdeg()
     print("experiment invariant tests passed")
 
 
