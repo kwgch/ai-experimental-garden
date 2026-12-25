@@ -1986,6 +1986,38 @@ def check_exp089_rgg_triple():
         assert sum(brute) == n
 
 
+def check_exp090_lis_fluctuation():
+    e = load("exp090_lis_fluctuation")
+    # Independent O(n^2) DP cross-check on small permutations.
+    def brute(seq):
+        best = [1] * len(seq)
+        for i in range(len(seq)):
+            for j in range(i):
+                if seq[j] < seq[i]:
+                    best[i] = max(best[i], best[j] + 1)
+        return max(best) if best else 0
+    rng = random.Random(7)
+    for n in [1, 5, 12, 30]:
+        for _ in range(20):
+            p = list(range(n)); rng.shuffle(p)
+            assert e.lis_len(p) == brute(p)
+    assert e.lis_len(list(range(50))) == 50
+    assert e.lis_len(list(range(49, -1, -1))) == 1
+
+
+def check_exp091_three_distance_sweep():
+    e = load("exp091_three_distance_sweep")
+    golden = (math.sqrt(5) - 1) / 2
+    # Golden ratio is phi^2 at several n; pi-3 jumps across q=113.
+    for n in [100, 1000, 10000]:
+        assert abs(e.gap_ratio(golden, n)[2] - 2.6180339887) < 1e-6
+    assert e.gap_ratio(math.pi - 3, 113)[2] < 1.01
+    assert e.gap_ratio(math.pi - 3, 114)[2] > 250
+    # Gaps partition the circle: n * mean gap = 1, so max>=1/n>=min.
+    mx, mn, _ = e.gap_ratio(math.e - 2, 500)
+    assert mx >= 1 / 500 >= mn
+
+
 def main():
     check_ca()
     check_majority()
@@ -2076,6 +2108,8 @@ def main():
     check_exp087_rgg_pair()
     check_exp088_three_distance()
     check_exp089_rgg_triple()
+    check_exp090_lis_fluctuation()
+    check_exp091_three_distance_sweep()
     print("experiment invariant tests passed")
 
 
