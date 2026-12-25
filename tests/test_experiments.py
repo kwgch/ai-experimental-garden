@@ -2581,6 +2581,46 @@ def check_exp116_dyck_height_exact():
     assert e.cdf_max(400, 20) < e.cdf_max(400, 40) < 1.0
 
 
+def check_exp117_loop_erased_rw():
+    e = load("exp117_loop_erased_rw")
+    # Known-answer loop erasures.
+    assert e.loop_erase([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0), (0, -1)]) == [(0, 0), (0, -1)]
+    assert e.loop_erase([(0, 0), (1, 0), (2, 0), (1, 0), (1, 1)]) == [(0, 0), (1, 0), (1, 1)]
+    # Independent naive chronological erasure on random walks; erased
+    # path must be self-avoiding with unit steps.
+    rng = random.Random(117)
+    for _ in range(200):
+        x = y = 0; path = [(0, 0)]
+        for _ in range(120):
+            dx, dy = rng.choice([(1, 0), (-1, 0), (0, 1), (0, -1)])
+            x += dx; y += dy; path.append((x, y))
+        naive = []
+        for v in path:
+            if v in naive:
+                naive = naive[:naive.index(v) + 1]
+            else:
+                naive.append(v)
+        erased = e.loop_erase(path)
+        assert erased == naive
+        assert len(set(erased)) == len(erased)
+        for a, b in zip(erased, erased[1:]):
+            assert abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+
+
+def check_exp118_kac_max_root_tail():
+    e = load("exp118_kac_max_root_tail")
+    # Known values of the Cauchy-ratio tail formula.
+    assert abs(e.tail_theory(1) - 0.5) < 1e-12
+    assert abs(e.tail_theory(5) - 0.1256659163780024) < 1e-12
+    assert e.tail_theory(10) < e.tail_theory(5) < e.tail_theory(2)
+    # Reciprocal symmetry: max root of reversed polynomial is 1/min root.
+    import numpy as np
+    rng = np.random.default_rng(118)
+    a = rng.standard_normal(21)
+    r = np.roots(a[::-1]); r_rev = np.roots(a)
+    assert abs(np.max(np.abs(r_rev)) - 1.0 / np.min(np.abs(r))) < 1e-6 * np.max(np.abs(r_rev))
+
+
 def main():
     check_ca()
     check_majority()
@@ -2698,6 +2738,8 @@ def main():
     check_exp114_critical_window_gw()
     check_exp115_rem_freezing()
     check_exp116_dyck_height_exact()
+    check_exp117_loop_erased_rw()
+    check_exp118_kac_max_root_tail()
     print("experiment invariant tests passed")
 
 
