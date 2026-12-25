@@ -2017,6 +2017,44 @@ def check_exp091_three_distance_sweep():
     mx, mn, _ = e.gap_ratio(math.e - 2, 500)
     assert mx >= 1 / 500 >= mn
 
+def check_exp092_ising_critical():
+    e = load("exp092_ising_critical")
+    # Known energies: all-up -2/spin, checkerboard +2/spin (even L).
+    assert e.energy_per_spin([1] * 16, 4) == -2.0
+    checker = [1 if (x + y) % 2 == 0 else -1 for y in range(4) for x in range(4)]
+    assert e.energy_per_spin(checker, 4) == 2.0
+    # Exact enumeration L=4 at Tc vs Wolff sampling (independent route).
+    L, N, T = 4, 16, e.TC
+    z = m2 = m4 = en = 0.0
+    for mask in range(1 << N):
+        spins = [1 if (mask >> i) & 1 else -1 for i in range(N)]
+        energy = e.energy_per_spin(spins, L) * N
+        w = math.exp(-energy / T)
+        m = sum(spins) / N
+        z += w; m2 += w * m * m; m4 += w * m ** 4; en += w * energy / N
+    m2, m4, en = m2 / z, m4 / z, en / z
+    u_exact = 1.0 - m4 / (3.0 * m2 * m2)
+    r = e.wolff_run(L, T, 20000, seed=99, burn=1000)
+    assert abs(r["U4"] - u_exact) < 0.03, (r["U4"], u_exact)
+    assert abs(r["m2"] - m2) < 0.03, (r["m2"], m2)
+    assert abs(r["energy"] - en) < 0.03, (r["energy"], en)
+
+
+def check_exp093_three_distance_collapse():
+    e = load("exp093_three_distance_collapse")
+    a = math.pi - 3
+    # Plateau collapse: max gap shrinks roughly linearly toward q_next.
+    mx20, mn20, r20 = e.gap_ratio(a, 20000)
+    mx30, mn30, r30 = e.gap_ratio(a, 30000)
+    assert abs(mn20 - mn30) < 1e-12  # min gap fixed by the 113-step difference
+    assert r20 > 100 and 15 < r30 < 45
+    # At the convergent denominator the ratio returns to O(1), and
+    # crossing it does not reproduce the n=114 jump (next partial
+    # quotient is 1, not 292).
+    assert e.gap_ratio(a, 33102)[2] < 2.0
+    assert e.gap_ratio(a, 33103)[2] < 8.0
+    assert e.gap_ratio(math.e - 2, 8544)[2] < 6.0
+
 
 def main():
     check_ca()
@@ -2110,6 +2148,8 @@ def main():
     check_exp089_rgg_triple()
     check_exp090_lis_fluctuation()
     check_exp091_three_distance_sweep()
+    check_exp092_ising_critical()
+    check_exp093_three_distance_collapse()
     print("experiment invariant tests passed")
 
 
