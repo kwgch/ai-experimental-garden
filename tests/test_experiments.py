@@ -1949,6 +1949,43 @@ def check_exp087_rgg_pair():
     assert abs(p20 * 20.0 - math.pi ** 2 / 4) < 0.05
 
 
+def check_exp088_three_distance():
+    e = load("exp088_three_distance")
+    golden = (math.sqrt(5) - 1) / 2
+    # Invariant: gaps partition the circle; three-distance bound holds.
+    for alpha, n in [(golden, 1000), (math.sqrt(2) - 1, 500), (math.e - 2, 300)]:
+        g = e.rotation_gaps(alpha, n)
+        assert abs(sum(g) - 1.0) < 1e-9
+        assert e.distinct_count(g) <= 3
+    # Known answer: rational 377/610 with n=610 is an exact lattice.
+    g = e.rotation_gaps(377 / 610, 610)
+    assert e.distinct_count(g) == 1
+    assert abs(max(g) * 610 - 1.0) < 1e-9
+    # Golden ratio max/min is phi^2 at n=1000 (observed invariant).
+    g = e.rotation_gaps(golden, 1000)
+    assert abs(max(g) / min(g) - ((1 + math.sqrt(5)) / 2) ** 2) < 1e-6
+
+
+def check_exp089_rgg_triple():
+    e = load("exp089_rgg_triple_components")
+    # Grid implementation vs brute force on identical points: component
+    # size multiset must match (replay the same rng draws).
+    for n, mu in [(200, math.log(200)), (300, math.log(300) + 1.0)]:
+        rng = random.Random(42)
+        xs = [rng.random() for _ in range(n)]
+        ys = [rng.random() for _ in range(n)]
+        brute = e.brute_sizes(n, mu, xs, ys)
+        # component_sizes draws xs then ys from rng, so replay in that order
+        class Replay:
+            def __init__(self, vals):
+                self.vals = iter(vals)
+            def random(self):
+                return next(self.vals)
+        grid = sorted(e.component_sizes(n, mu, Replay(xs + ys)))
+        assert grid == brute
+        assert sum(brute) == n
+
+
 def main():
     check_ca()
     check_majority()
@@ -2037,6 +2074,8 @@ def main():
     check_exp085_rgg_scaling()
     check_exp086_sandpile()
     check_exp087_rgg_pair()
+    check_exp088_three_distance()
+    check_exp089_rgg_triple()
     print("experiment invariant tests passed")
 
 
