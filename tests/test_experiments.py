@@ -1883,6 +1883,38 @@ def check_exp083_secretary_quantile():
     exact = e.PayoffCDF(10000, 3400).quantile_v(0.75)
     assert abs(mc - exact) < 0.0005
 
+def check_exp084_quicksort():
+    e = load("exp084_quicksort_distribution")
+    # Known answers: sorted/reverse first-pivot is worst case n(n-1)/2.
+    assert e.direct_count(list(range(10))) == 45
+    assert e.direct_count(list(range(9, -1, -1))) == 45
+    assert e.direct_count([5]) == 0 and e.direct_count([]) == 0
+    # Recurrence sampler mean matches exact 2(n+1)H_n-4n at n=50 (loose, seeded).
+    rng = random.Random(3)
+    vals = [e.sample_count(50, rng) for _ in range(4000)]
+    Hn = sum(1.0 / i for i in range(1, 51))
+    exact = 2 * 51 * Hn - 200
+    assert abs(sum(vals) / len(vals) - exact) < 8
+    # Direct implementation mean also near exact (independent path).
+    rng = random.Random(4)
+    vals = []
+    for _ in range(2000):
+        a = list(range(50)); rng.shuffle(a); vals.append(e.direct_count(a))
+    assert abs(sum(vals) / len(vals) - exact) < 12
+
+def check_exp085_rgg_scaling():
+    e = load("exp085_rgg_connectivity_scaling")
+    # Brute-force component count on a hand case: two clusters far apart.
+    pts = [(0.0, 0.0), (0.01, 0.0), (0.5, 0.5), (0.51, 0.5)]
+    assert e.brute_connected(4, pts, 0.05) == 2
+    assert e.brute_connected(4, pts, 0.8) == 1
+    # Invariants of a trial: component accounting.
+    t = e.trial(300, random.Random(5))
+    assert t["isolated"] + 2 * t["pairs"] + 3 * t["triples"] <= 300
+    assert 0 < t["largest"] <= 1
+    assert (t["ncomp"] == 1) == bool(t["connected"])
+
+
 def main():
     check_ca()
     check_majority()
@@ -1967,6 +1999,8 @@ def main():
     check_exp081_secretary_median()
     check_exp082_rgg()
     check_exp083_secretary_quantile()
+    check_exp084_quicksort()
+    check_exp085_rgg_scaling()
     print("experiment invariant tests passed")
 
 
