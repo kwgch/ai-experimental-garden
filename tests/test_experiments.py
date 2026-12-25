@@ -2334,6 +2334,53 @@ def check_exp104_apollonian_birth():
     assert 0 <= r["argmax_birth"] < 1000
 
 
+def check_exp105_euclidean_mst():
+    e = load("exp105_euclidean_mst")
+    import numpy as np
+    # Known answer: unit square corners -> MST is 3 sides.
+    pts = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    lengths, degrees = e.mst_edges(pts)
+    assert abs(lengths.sum() - 3.0) < 1e-12 and len(lengths) == 3
+    # Torus: opposite corners are sqrt(0.5) apart via wrap; total <= square.
+    lt, _ = e.mst_edges(pts, torus=True)
+    assert lt.sum() <= lengths.sum() + 1e-12
+    # Independent Kruskal cross-check on random small instances.
+    rng = np.random.default_rng(11)
+    for _ in range(10):
+        p = rng.random((14, 2))
+        edges = sorted(
+            (float(np.hypot(*(p[i] - p[j]))), i, j)
+            for i in range(14) for j in range(i + 1, 14))
+        parent = list(range(14))
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        total_k = 0.0
+        for w, i, j in edges:
+            if find(i) != find(j):
+                parent[find(i)] = find(j)
+                total_k += w
+        lengths, degrees = e.mst_edges(p)
+        assert abs(lengths.sum() - total_k) < 1e-9
+        assert degrees.sum() == 2 * 13 and degrees.max() <= 6
+
+
+def check_exp106_kuramoto_amplification():
+    e = load("exp106_kuramoto_amplification")
+    # Linear-response formula known values.
+    assert abs(e.linear_prediction(0.0) - math.sqrt(math.pi) / 2) < 1e-12
+    assert abs(e.linear_prediction(1.0)
+               - math.sqrt(math.pi) / math.sqrt(2)) < 1e-12
+    assert e.linear_prediction(2.0) is None
+    # K=0: r*sqrt(N) near Rayleigh mean on a small run.
+    r = e.aggregate(400, 0.0, 8, seed=3, t_total=60.0, t_discard=20.0)
+    assert 0.6 < r["r_sqrt_n"] < 1.2
+
+
 def main():
     check_ca()
     check_majority()
@@ -2439,6 +2486,8 @@ def main():
     check_exp102_fpp_weight_family()
     check_exp103_kuramoto()
     check_exp104_apollonian_birth()
+    check_exp105_euclidean_mst()
+    check_exp106_kuramoto_amplification()
     print("experiment invariant tests passed")
 
 
