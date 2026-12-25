@@ -2439,6 +2439,38 @@ def check_exp110_wigner_gap_shape():
     assert 0 <= agg["p_gap_lt_0p2"] <= 1
 
 
+def check_exp111_critical_gw():
+    e = load("exp111_critical_gw_total_progeny")
+    # Known small values / independent Kemperman checks
+    assert abs(e.poisson_pmf(1) - math.exp(-1)) < 1e-12
+    assert abs(e.poisson_pmf(2) - math.exp(-2)) < 1e-12
+    assert abs(e.geometric_pmf(1) - 0.5) < 1e-12
+    assert abs(e.geometric_pmf(2) - 0.125) < 1e-12
+    assert abs(e.binary_pmf(1) - 0.5) < 1e-12
+    assert e.binary_pmf(2) == 0.0
+    assert abs(e.binary_pmf(3) - 0.125) < 1e-12  # root 2 children, both leaves: (1/2)^3
+    # Brute-force DP for binary total progeny, n<=9: T = 1 + sum of child subtrees
+    dp = {1: 0.5}
+    for n in range(3, 10, 2):
+        s = sum(dp[a] * dp[n - 1 - a] for a in range(1, n - 1) if a in dp and (n - 1 - a) in dp)
+        dp[n] = 0.5 * s
+        assert abs(dp[n] - e.binary_pmf(n)) < 1e-12
+    out, diag = e.survival("poisson", n_max=20000)
+    assert 0.007 < out[10000] < 0.009
+    assert abs(diag["tail_beyond_N"] - diag["tail_integral_est"]) < 0.02 * diag["tail_beyond_N"]
+
+
+def check_exp112_near_critical_gw():
+    e = load("exp112_near_critical_gw_cutoff")
+    assert abs(e.pmf(0.99, 1) - math.exp(-0.99)) < 1e-12
+    # mu->1 limit recovers Borel p2 = e^-2
+    assert abs(e.pmf(1.0, 2) - math.exp(-2)) < 1e-12
+    surv, mean, total = e.analyse(0.95, (1000,), n_max=200000)
+    assert abs(total - 1.0) < 1e-9
+    assert abs(mean - 20.0) < 1e-6
+    assert 0.001 < surv[1000] < 0.002
+
+
 def main():
     check_ca()
     check_majority()
@@ -2550,6 +2582,8 @@ def main():
     check_exp108_apollonian_birth_scaling()
     check_exp109_kac_polynomial()
     check_exp110_wigner_gap_shape()
+    check_exp111_critical_gw()
+    check_exp112_near_critical_gw()
     print("experiment invariant tests passed")
 
 
