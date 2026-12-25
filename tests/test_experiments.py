@@ -2750,6 +2750,45 @@ def check_exp124_recursive_tree_maxdeg():
     assert abs(e.harmonic(2) - 1.5) < 1e-12
 
 
+def check_exp125_voter():
+    e = load("exp125_voter_interfaces")
+    # Known spins: alternating ring -> every edge is a wall; uniform -> none.
+    assert len(e.walls_from_spins([1, -1] * 5)) == 10
+    assert e.walls_from_spins([1] * 10) == []
+    assert e.walls_from_spins([1, 1, -1, -1]) == [1, 3]
+    # Invariants: gaps sum to N, wall count even, |m| <= 1.
+    rng = random.Random(125)
+    for _ in range(30):
+        w, gaps, m = e.simulate(100, 0.5, [30], rng)[30]
+        assert sum(gaps) == 100 and w % 2 == 0 and abs(m) <= 1.0
+        assert len(gaps) == max(w, 1)
+
+
+def check_exp126_bootstrap_torus():
+    # Crossing interpolation known answer (shared exp123 helper).
+    e = load("exp123_bootstrap_percolation")
+    assert abs(e.crossing([0.0, 1.0], [0.0, 1.0], 0.5) - 0.5) < 1e-12
+    # Torus closure known answers: two adjacent full rows do NOT
+    # spread (next row cells see only 1 infected neighbour) -- the
+    # rectangle-growth barrier behind bootstrap percolation.  All but
+    # one row infected closes to full (last row sees 2 neighbours).
+    import numpy as np
+    init = np.zeros((1, 8, 8), dtype=bool)
+    init[0, 0, :] = True
+    init[0, 1, :] = True
+    final, _ = e.closure_batch(init, torus=True)
+    assert final.sum() == 16
+    init[0, 2:, :] = True
+    init[0, 7, :] = False
+    final, _ = e.closure_batch(init, torus=True)
+    assert final.all()
+    # Single infected cell never spreads (needs 2 neighbours).
+    init2 = np.zeros((1, 8, 8), dtype=bool)
+    init2[0, 3, 3] = True
+    final2, _ = e.closure_batch(init2, torus=True)
+    assert final2.sum() == 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -2875,6 +2914,8 @@ def main():
     check_exp122_kcore_window()
     check_exp123_bootstrap()
     check_exp124_recursive_tree_maxdeg()
+    check_exp125_voter()
+    check_exp126_bootstrap_torus()
     print("experiment invariant tests passed")
 
 
