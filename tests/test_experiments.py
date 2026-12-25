@@ -1807,6 +1807,49 @@ def check_exp078_greedy_degree():
         assert round(u*2000) % 2 == 0
 
 
+def check_exp079_sylvester():
+    e = load("exp079_sylvester_four_point")
+    # Known answers: unit square corners convex; centre point inside triangle.
+    assert e.is_convex_quad([(0, 0), (1, 0), (1, 1), (0, 1)])
+    assert not e.is_convex_quad([(0, 0), (1, 0), (0, 1), (0.2, 0.2)])
+    # Affine invariance: shear preserves the verdict on random quadruples.
+    rng = random.Random(79)
+    for _ in range(200):
+        pts = [(rng.random(), rng.random()) for _ in range(4)]
+        sheared = [(x + 0.8 * y, y) for x, y in pts]
+        assert e.is_convex_quad(pts) == e.is_convex_quad(sheared)
+    # Small MC near the known square value 25/36 (loose, ~4 SE).
+    p, se = e.run(seed=1, trials=20000)["square"]
+    assert abs(p - 25 / 36) < 0.02
+
+def check_exp080_greedy_large_d():
+    e = load("exp080_greedy_matching_large_d")
+    rng = random.Random(80)
+    for d in (12, 48):
+        u, dens = e.uncovered_fraction(rng, 4000, d)
+        assert 0 <= u <= 1
+        # Multi-edge removal deficit grows like d^2/(4n): 0.144 at d=48.
+        assert abs(dens - d / 2) < 0.05 + d * d / (4 * 4000)
+        assert round(u * 4000) % 2 == 0
+
+def check_exp081_secretary_median():
+    e = load("exp081_secretary_pareto_median")
+    # CDF endpoints and monotonicity in v.
+    cdf = e.PayoffCDF(10000, 2700)
+    assert abs(cdf.cdf_v(0.0)) < 1e-9
+    vals = [cdf.cdf_v(v) for v in (0.5, 0.9, 0.99, 0.999)]
+    assert all(a < b for a, b in zip(vals, vals[1:]))
+    assert vals[-1] < 1.0
+    # Monotone-invariance: median quantile v* is alpha-independent, so
+    # median payoff^(alpha) is the same constant across alpha.
+    meds = [e.median_payoff(10000, 2700, a)[0] for a in (0.8, 1.5, 2.0, 3.0)]
+    consts = [m ** a for m, a in zip(meds, (0.8, 1.5, 2.0, 3.0))]
+    assert max(consts) / min(consts) < 1.001
+    # MC cross-check at alpha=2 (loose).
+    mc = e.mc_median(10000, 2700, 2.0, trials=50000, seed=5)
+    assert abs(mc - meds[2]) / meds[2] < 0.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -1886,6 +1929,9 @@ def main():
     check_exp076_birthday_quadruple()
     check_exp077_moran()
     check_exp078_greedy_degree()
+    check_exp079_sylvester()
+    check_exp080_greedy_large_d()
+    check_exp081_secretary_median()
     print("experiment invariant tests passed")
 
 
