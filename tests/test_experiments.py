@@ -1850,6 +1850,39 @@ def check_exp081_secretary_median():
     assert abs(mc - meds[2]) / meds[2] < 0.03
 
 
+def check_exp082_rgg():
+    e = load("exp082_random_geometric_graph")
+    rng = random.Random(82)
+    # Grid hashing must match brute force exactly, torus and square.
+    for torus in (True, False):
+        for r in (0.05, 0.12, 0.2):
+            pts = [(rng.random(), rng.random()) for _ in range(120)]
+            assert sorted(e.edges_grid(pts, r, torus)) == sorted(e.edges_brute(pts, r, torus))
+    # ER giant known answers: subcritical 0, mu=2 about 0.797.
+    assert e.er_giant(0.9) == 0.0
+    assert abs(e.er_giant(2.0) - 0.7968) < 0.001
+    # Component invariants on a hand-built graph: sizes 3+1, one isolated.
+    g, ncomp, niso, mdeg = e.components(4, [(0, 1), (1, 2)])
+    assert (g, ncomp, niso) == (3, 2, 1) and abs(mdeg - 1.0) < 1e-12
+
+def check_exp083_secretary_quantile():
+    e = load("exp083_secretary_quantile_family")
+    cdf = e.PayoffCDF(10000, 2700)
+    assert abs(cdf.cdf_v(0.0)) < 1e-9
+    qs = [cdf.quantile_v(q) for q in (0.1, 0.5, 0.9, 0.99)]
+    assert all(a < b for a, b in zip(qs, qs[1:]))
+    # Known answer from exp081: median optimum x*=0.270 at n=10000.
+    r, v = e.optimise(10000, 0.5)
+    assert abs(r / 10000 - 0.270) <= 0.01
+    # Pessimistic optimum observes strictly less than optimistic optimum.
+    r_lo, _ = e.optimise(10000, 0.1)
+    r_hi, _ = e.optimise(10000, 0.9)
+    assert r_lo < r < r_hi
+    # MC cross-check of the exact CDF quantile (loose).
+    mc = e.mc_quantile_v(10000, 3400, 0.75, trials=100000, seed=7)
+    exact = e.PayoffCDF(10000, 3400).quantile_v(0.75)
+    assert abs(mc - exact) < 0.0005
+
 def main():
     check_ca()
     check_majority()
@@ -1932,6 +1965,8 @@ def main():
     check_exp079_sylvester()
     check_exp080_greedy_large_d()
     check_exp081_secretary_median()
+    check_exp082_rgg()
+    check_exp083_secretary_quantile()
     print("experiment invariant tests passed")
 
 
