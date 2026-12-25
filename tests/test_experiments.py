@@ -2518,6 +2518,69 @@ def check_exp114_critical_window_gw():
     assert 0.97 < ratio < 1.03
 
 
+def check_exp115_rem_freezing():
+    e = load("exp115_rem_freezing")
+    # Known centering: a = sqrt(2 log N) exactly, b < a.
+    a, b = e.gumbel_centering(2**18)
+    assert abs(a - math.sqrt(2 * 18 * math.log(2))) < 1e-12 and b < a
+    # Small-N run: Y2 in [1/N, 1] and increasing in c (freezing direction);
+    # gap >= 0. Deterministic seed.
+    r = e.run_gaussian(2**12, 30, 7)
+    med = [r["y2"][c]["median"] for c in (0.25, 0.75, 1.5)]
+    assert all(1 / 2**12 <= m <= 1 for m in med)
+    assert med[0] < med[1] < med[2]
+    assert r["gap"]["mean"] >= 0
+    # Exponential spacing: gap mean near 1 at moderate N (loose, seeded).
+    rx = e.run_exponential(2**12, 200, 8)
+    assert 0.7 < rx["gap"]["mean"] < 1.4
+
+
+def check_exp116_dyck_height_exact():
+    import itertools
+    e = load("exp116_dyck_height_exact")
+    # Brute force n=6: enumerate Dyck paths, compare max-height CDF.
+    from collections import Counter
+    counts = Counter()
+    total = 0
+    for ups in itertools.combinations(range(12), 6):
+        steps = [-1] * 12
+        for i in ups:
+            steps[i] = 1
+        h = mx = 0
+        ok = True
+        for s in steps:
+            h += s
+            if h < 0:
+                ok = False
+                break
+            mx = max(mx, h)
+        if ok:
+            counts[mx] += 1
+            total += 1
+    assert total == 132  # Catalan(6)
+    for h in range(1, 7):
+        brute = sum(v for k, v in counts.items() if k <= h) / total
+        assert abs(e.cdf_max(6, h) - brute) < 1e-12
+    # Independent strip DP at n=50.
+    def dp_cdf(n, h):
+        cur = [0.0] * (h + 1)
+        cur[0] = 1.0
+        for _ in range(2 * n):
+            nxt = [0.0] * (h + 1)
+            for x, v in enumerate(cur):
+                if x + 1 <= h:
+                    nxt[x + 1] += v
+                if x - 1 >= 0:
+                    nxt[x - 1] += v
+            cur = nxt
+        return cur[0] / (math.comb(2 * n, n) // (n + 1))
+    assert abs(e.cdf_max(50, 10) - dp_cdf(50, 10)) < 1e-9
+    # CDF monotone and E[max] between median and n.
+    st = e.height_stats(400)
+    assert st["median"] < st["mean"] < 400
+    assert e.cdf_max(400, 20) < e.cdf_max(400, 40) < 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -2633,6 +2696,8 @@ def main():
     check_exp112_near_critical_gw()
     check_exp113_uniform_dyck()
     check_exp114_critical_window_gw()
+    check_exp115_rem_freezing()
+    check_exp116_dyck_height_exact()
     print("experiment invariant tests passed")
 
 
