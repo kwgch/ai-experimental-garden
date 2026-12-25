@@ -2412,6 +2412,33 @@ def check_exp108_apollonian_birth_scaling():
     assert 2.5 < agg["max_over_sqrt_n"] < 4.5
 
 
+def check_exp109_kac_polynomial():
+    e = load("exp109_kac_polynomial")
+    import numpy as np
+    # Known answer: (z-1)(z-2)=z^2-3z+2, coeffs low-to-high [2,-3,1].
+    r = sorted(e.roots_of(np.array([2.0, -3.0, 1.0])).real)
+    assert abs(r[0] - 1.0) < 1e-9 and abs(r[1] - 2.0) < 1e-9
+    # Reversal invariant: roots of reversed coeffs are reciprocals.
+    rng = np.random.default_rng(3); a = rng.standard_normal(21)
+    r1 = sorted(np.abs(e.roots_of(a))); r2 = sorted(1.0 / np.abs(e.roots_of(a[::-1])))
+    assert max(abs(x - y) for x, y in zip(r1, r2)) < 1e-6
+    agg = e.aggregate(64, 30, seed=11)
+    assert 0.5 < agg["real_mean"] < 8 and 0.3 < agg["frac_in_mean"] < 0.7
+
+
+def check_exp110_wigner_gap_shape():
+    e = load("exp110_wigner_gap_shape")
+    import numpy as np
+    rng = np.random.default_rng(5)
+    a = e.make_matrix(48, rng, "gauss")
+    assert np.allclose(a, a.T)
+    w = np.linalg.eigvalsh(a)
+    assert abs(float((w ** 2).sum()) - float((a ** 2).sum())) < 1e-6 * float((a ** 2).sum())
+    agg = e.aggregate(64, 40, seed=11)
+    assert 0.5 < agg["gap_mean"] < 4.5 and agg["gap_median"] > 0
+    assert 0 <= agg["p_gap_lt_0p2"] <= 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -2521,6 +2548,8 @@ def main():
     check_exp106_kuramoto_amplification()
     check_exp107_wigner_edge()
     check_exp108_apollonian_birth_scaling()
+    check_exp109_kac_polynomial()
+    check_exp110_wigner_gap_shape()
     print("experiment invariant tests passed")
 
 
