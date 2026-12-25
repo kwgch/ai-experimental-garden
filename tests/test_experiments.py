@@ -2652,6 +2652,44 @@ def check_exp120_kac_tail_correction():
     assert np.max(np.abs(roots)) >= abs(a[0] / a[-1]) ** (1 / 15) - 1e-9
 
 
+def check_exp121_recursive_tree():
+    e = load("exp121_random_recursive_tree")
+    rng = random.Random(121)
+    # Structural invariants on a small tree, recomputed independently:
+    # height >= depth_last, max_degree >= root_degree, degrees sum to 2(n-1)
+    # is internal, so check the exposed quantities are mutually consistent.
+    for n in (2, 10, 200):
+        s = e.rrt_stats(n, rng)
+        assert s["height"] >= s["depth_last"] >= 1
+        assert s["max_degree"] >= s["root_degree"] >= 1
+        assert s["height"] <= n - 1
+        assert 1 <= s["argmax_birth"] <= n
+        assert (s["argmax_birth"] == 1) == bool(s["argmax_is_root"])
+    # Known answer: n=2 forces height=depth=1 and both degrees 1.
+    s = e.rrt_stats(2, random.Random(0))
+    assert s["height"] == 1 and s["depth_last"] == 1 and s["max_degree"] == 1
+    # PORT height is a valid tree height.
+    h = e.port_height(500, random.Random(3))
+    assert 1 <= h <= 499
+
+
+def check_exp122_kcore_window():
+    e = load("exp122_kcore_window")
+    # Known graphs: K4 is its own 3-core; a path peels completely.
+    k4 = [(i, j) for i in range(4) for j in range(i + 1, 4)]
+    assert e.core_fraction(4, k4, 3) == 1.0
+    path = [(i, i + 1) for i in range(9)]
+    assert e.core_fraction(10, path, 2) == 0.0
+    # Logistic fit recovers a known slope: counts from P=sigmoid(40(c-3.35)).
+    cs = [3.25, 3.30, 3.35, 3.40, 3.45]
+    trials = [10000] * 5
+    succ = [round(t / (1 + math.exp(-40 * (c - 3.35))))
+            for c, t in zip(cs, trials)]
+    fit = e.logistic_fit(cs, succ, trials)
+    assert abs(fit["c50"] - 3.35) < 0.002
+    assert abs(fit["width"] - 2 * math.log(3) / 40) < 0.002
+
+
 def main():
     check_ca()
     check_majority()
@@ -2773,6 +2811,8 @@ def main():
     check_exp118_kac_max_root_tail()
     check_exp119_kcore_jump()
     check_exp120_kac_tail_correction()
+    check_exp121_recursive_tree()
+    check_exp122_kcore_window()
     print("experiment invariant tests passed")
 
 
