@@ -2471,6 +2471,53 @@ def check_exp112_near_critical_gw():
     assert 0.001 < surv[1000] < 0.002
 
 
+def check_exp113_uniform_dyck():
+    import itertools
+    from collections import Counter
+    e = load("exp113_uniform_dyck")
+    # Brute force n=3: all 35 sequences with 4 ups / 3 downs, mapped by
+    # the same last-minimum rotation, must hit each of the 5 Dyck paths
+    # exactly 7 times (uniformity of the cycle-lemma generator).
+    counts = Counter()
+    for ups in itertools.combinations(range(7), 4):
+        steps = [-1] * 7
+        for i in ups:
+            steps[i] = 1
+        s = best = best_pos = 0
+        for i, st in enumerate(steps):
+            s += st
+            if s <= best:
+                best, best_pos = s, i + 1
+        rot = steps[best_pos:] + steps[:best_pos]
+        assert rot[0] == 1
+        counts[tuple(rot[1:])] += 1
+    assert len(counts) == 5 and set(counts.values()) == {7}
+    # DP completion count from height 0 equals Catalan number.
+    ways = e.log_ways(10)
+    assert abs(math.exp(ways[0][10]) - 16796) < 1e-6  # Catalan(10)
+    # Known path stats: UUDDUD -> height 2, area 1+2+1+0+1+0=5, first K=2
+    assert e.stats_of([1, 1, -1, -1, 1, -1]) == (2, 5, 2, 2)
+    rng = random.Random(3)
+    for _ in range(50):
+        steps = e.dyck_cycle(rng, 30)
+        assert sum(steps) == 0 and len(steps) == 60
+
+
+def check_exp114_critical_window_gw():
+    e = load("exp114_critical_window_gw")
+    assert abs(e.scaling_F(0.0) - math.sqrt(2 / math.pi)) < 1e-12
+    assert abs(e.scaling_F(1.0) - e.scaling_F(-1.0)) < 1e-15
+    assert e.extinction(0.99) == 1.0
+    q = e.extinction(1.01)
+    assert abs(q - math.exp(1.01 * (q - 1))) < 1e-12 and 0.97 < q < 0.99
+    # Critical tail at n=10000 matches sqrt(2/(pi n)) to <0.1%
+    tail = e.finite_tail(1.0, 10000)
+    assert abs(tail / math.sqrt(2 / (math.pi * 10000)) - 1) < 1e-3
+    # Symmetry already approximate at n=10000
+    ratio = e.finite_tail(1.01, 10000) / e.finite_tail(0.99, 10000)
+    assert 0.97 < ratio < 1.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -2584,6 +2631,8 @@ def main():
     check_exp110_wigner_gap_shape()
     check_exp111_critical_gw()
     check_exp112_near_critical_gw()
+    check_exp113_uniform_dyck()
+    check_exp114_critical_window_gw()
     print("experiment invariant tests passed")
 
 
