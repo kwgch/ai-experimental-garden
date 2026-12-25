@@ -2620,6 +2620,37 @@ def check_exp118_kac_max_root_tail():
     r = np.roots(a[::-1]); r_rev = np.roots(a)
     assert abs(np.max(np.abs(r_rev)) - 1.0 / np.min(np.abs(r))) < 1e-6 * np.max(np.abs(r_rev))
 
+def check_exp119_kcore_jump():
+    e = load("exp119_kcore_jump")
+    # Known graphs: triangle is its own 2-core, empty 3-core; K4 is 3-core.
+    tri = [(0, 1), (1, 2), (2, 0)]
+    assert e.core_fraction(3, tri, 2) == 1.0
+    assert e.core_fraction(3, tri, 3) == 0.0
+    k4 = [(i, j) for i in range(4) for j in range(i + 1, 4)]
+    assert e.core_fraction(4, k4, 3) == 1.0
+    # Path graph peels completely for k=2; cycle survives.
+    path = [(i, i + 1) for i in range(9)]
+    assert e.core_fraction(10, path, 2) == 0.0
+    cyc = path + [(9, 0)]
+    assert e.core_fraction(10, cyc, 2) == 1.0
+    # Theory: 3-core absent at c=3.3, jumped by c=3.45; 2-core at c=3.
+    assert e.theory_frac(3.3, 3) == 0.0
+    assert 0.40 < e.theory_frac(3.45, 3) < 0.43
+    assert 0.76 < e.theory_frac(3.0, 2) < 0.79
+    assert e.theory_frac(5.0, 4) == 0.0 < e.theory_frac(5.3, 4)
+
+
+def check_exp120_kac_tail_correction():
+    e = load("exp120_kac_tail_correction")
+    assert abs(e.tail_theory(1) - 0.5) < 1e-12
+    assert abs(e.tail_theory(3) - 0.20483276469913345) < 1e-12
+    # max root >= (product of roots)^(1/n) invariant on a small case
+    import numpy as np
+    rng = np.random.default_rng(120)
+    a = rng.standard_normal(16)
+    roots = np.roots(a[::-1])
+    assert np.max(np.abs(roots)) >= abs(a[0] / a[-1]) ** (1 / 15) - 1e-9
+
 
 def main():
     check_ca()
@@ -2740,6 +2771,8 @@ def main():
     check_exp116_dyck_height_exact()
     check_exp117_loop_erased_rw()
     check_exp118_kac_max_root_tail()
+    check_exp119_kcore_jump()
+    check_exp120_kac_tail_correction()
     print("experiment invariant tests passed")
 
 
