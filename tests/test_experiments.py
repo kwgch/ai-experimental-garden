@@ -1915,6 +1915,40 @@ def check_exp085_rgg_scaling():
     assert (t["ncomp"] == 1) == bool(t["connected"])
 
 
+def check_exp086_sandpile():
+    e = load("exp086_sandpile_avalanche")
+    # Batch toppling vs naive one-by-one: abelian property on random configs.
+    rng = random.Random(7)
+    for _ in range(30):
+        L = 6
+        grid = [rng.randrange(4) for _ in range(L * L)]
+        idx = rng.randrange(L * L)
+        g1 = list(grid)
+        s1, _a, loss1 = e.stabilise(g1, L, idx)
+        g2, s2, loss2 = e.naive_stabilise(grid, L, idx)
+        assert g1 == g2 and s1 == s2 and loss1 == loss2
+        assert all(h <= 3 for h in g1)
+        # Chip conservation: before + 1 - loss == after.
+        assert sum(grid) + 1 - loss1 == sum(g1)
+    # Known case: empty 3x3, centre drop does nothing.
+    g = [0] * 9
+    assert e.stabilise(g, 3, 4) == (0, 0, 0) and g[4] == 1
+
+
+def check_exp087_rgg_pair():
+    e = load("exp087_rgg_pair_integral")
+    # Overlap known answers: coincident disks pi, tangent disks 0.
+    assert abs(e.f_overlap(0.0) - math.pi) < 1e-12
+    assert abs(e.f_overlap(2.0)) < 1e-12
+    # Quadrature refinement stability and monotone decay in n.
+    p9600 = e.expected_pairs(9600)
+    assert abs(p9600 - e.expected_pairs(9600, intervals=5000)) < 1e-9
+    assert e.expected_pairs(600) > e.expected_pairs(2400) > p9600
+    # Asymptotic coefficient approached: pairs*mu near pi^2/4 at mu=20.
+    p20 = e.expected_pairs(math.exp(20.0), mu=20.0)
+    assert abs(p20 * 20.0 - math.pi ** 2 / 4) < 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -2001,6 +2035,8 @@ def main():
     check_exp083_secretary_quantile()
     check_exp084_quicksort()
     check_exp085_rgg_scaling()
+    check_exp086_sandpile()
+    check_exp087_rgg_pair()
     print("experiment invariant tests passed")
 
 
