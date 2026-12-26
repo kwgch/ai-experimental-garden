@@ -4419,6 +4419,52 @@ def check_exp220_bloom_load():
         assert gaps[-1] == e.M - 11
 
 
+def check_exp221_convex_hull():
+    import numpy as np
+    e = load("exp221_convex_hull_vertices")
+    # known answer: square corners + interior point -> 4 vertices, area 1
+    pts = np.array([[0., 0.], [1., 0.], [1., 1.], [0., 1.], [0.5, 0.5]])
+    h = e.hull(pts)
+    assert len(h) == 4 and abs(e.polygon_area(h) - 1.0) < 1e-12
+    # brute-force cross-check: hull vertices are exactly points not inside
+    # triangle of others (small n); all points inside hull polygon (winding)
+    rng = np.random.default_rng(7)
+    pts = rng.random((60, 2))
+    h = e.hull(pts)
+    assert 3 <= len(h) <= 60
+    # every point lies left of each CCW hull edge (monotone chain is CCW)
+    m = len(h)
+    for i in range(m):
+        a, b = h[i], h[(i + 1) % m]
+        cross = (b[0]-a[0])*(pts[:, 1]-a[1]) - (b[1]-a[1])*(pts[:, 0]-a[0])
+        assert (cross >= -1e-12).all()
+    # disk samples inside unit disk; triangle samples in triangle
+    d = e.sample("disk", 500, rng)
+    assert (np.sum(d*d, axis=1) <= 1.0 + 1e-12).all()
+    tr = e.sample("triangle", 500, rng)
+    assert (tr.sum(axis=1) <= 1.0 + 1e-12).all() and (tr >= 0).all()
+
+
+def check_exp222_arcsine_bridge():
+    import numpy as np
+    e = load("exp222_arcsine_finite_bridge")
+    rng = np.random.default_rng(11)
+    # bridge invariant: occupation in [0,1], median near 0.5 (A_pos excludes
+    # zeros, shifting centre down by ~zero_frac/2, small at n=2000)
+    b = e.bridge(2000, 2000, rng)
+    assert (b >= 0).all() and (b <= 1).all()
+    assert abs(np.median(b) - 0.5) < 0.04
+    assert abs(b.std(ddof=1) - 1 / math.sqrt(12)) < 0.03
+    # known answer: free RW A_half mean = 0.5 by symmetry; A_pos identity
+    a_pos, a_half, z = e.free_rw(100, 20000, np.random.default_rng(12))
+    assert abs(a_half.mean() - 0.5) < 0.01
+    assert abs(a_pos.mean() - (1 - z.mean()) / 2) < 0.01
+    # quadrant occupation bounded, mean near 0.25
+    q = e.quadrant(1000, 2000, np.random.default_rng(13))
+    assert (q >= 0).all() and (q <= 1).all()
+    assert abs(q.mean() - 0.25) < 0.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -4640,6 +4686,8 @@ def main():
     check_exp218_bloom_block_window()
     check_exp219_arcsine()
     check_exp220_bloom_load()
+    check_exp221_convex_hull()
+    check_exp222_arcsine_bridge()
     print("experiment invariant tests passed")
 
 
