@@ -4340,6 +4340,49 @@ def check_exp216_bloom_correlated():
     assert not bits[e.M // 2:].any()
     assert 0.70 < bits[:e.M // 2].mean() < 0.84
 
+def check_exp217_bootstrap_max():
+    import numpy as np
+    e = load("exp217_bootstrap_max")
+    # known answer: pmf sums to 1; atom mass = 1-((n-1)/n)^n
+    pmf = e.boot_max_pmf(200)
+    assert abs(pmf.sum() - 1) < 1e-12
+    assert abs(pmf[-1] - (1 - (199 / 200) ** 200)) < 1e-12
+    # known answer: constant sample -> bootstrap max is that constant, var 0
+    x = np.full((3, 50), 0.7)
+    mean, var = e.boot_max_moments(x)
+    assert np.allclose(mean, 0.7) and np.allclose(var, 0)
+    # invariant: bootstrap max mean <= sample max, var >= 0
+    rng = np.random.default_rng(31)
+    x = np.sort(rng.random((200, 100)), axis=1)
+    mean, var = e.boot_max_moments(x)
+    assert (mean <= x[:, -1] + 1e-12).all() and (var >= 0).all()
+    # independent brute force: small n, enumerate all resamples
+    import itertools
+    sample = np.array([[0.1, 0.4, 0.9]])
+    vals = [max(sample[0, list(idx)]) for idx in itertools.product(range(3), repeat=3)]
+    mean, var = e.boot_max_moments(sample)
+    assert abs(mean[0] - np.mean(vals)) < 1e-12
+    assert abs(var[0] - np.var(vals)) < 1e-12
+
+
+def check_exp218_bloom_block_window():
+    import numpy as np
+    e = load("exp218_bloom_block_window")
+    rng = np.random.default_rng(41)
+    # invariant: positions distinct within row, inside window arc
+    for w in (6, 12, 48, 384):
+        pos = e.window_positions(rng, 500, 6, w)
+        s = np.sort(pos, axis=1)
+        assert (np.diff(s, axis=1) > 0).all()
+        span = (pos.max(axis=1) - pos.min(axis=1))
+        # circular span: either within w or wraps (span near M)
+        assert ((span < w) | (span > e.M - w)).all()
+    # known answer: W=k gives consecutive positions
+    pos = e.window_positions(rng, 100, 6, 6)
+    s = np.sort(pos, axis=1)
+    diffs = np.diff(s, axis=1)
+    assert ((diffs == 1).all(axis=1) | (s[:, -1] - s[:, 0] > e.M - 6)).all()
+
 
 def main():
     check_ca()
@@ -4558,6 +4601,8 @@ def main():
     check_exp214_metropolis_finite_d()
     check_exp215_bandit()
     check_exp216_bloom_correlated()
+    check_exp217_bootstrap_max()
+    check_exp218_bloom_block_window()
     print("experiment invariant tests passed")
 
 
