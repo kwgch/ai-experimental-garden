@@ -12,3 +12,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp081 秘書問題 | rewrite-exp081-secretary.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798272710430759 (2026-12-26) | - | Slack投稿済み、25ch/note未投稿 |
 | exp021 選別と相関 | rewrite-exp021-selection.md | - | - | - | ストック |
 | exp154 Schelling崖 | rewrite-exp154-schelling-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798269079900769 (2026-12-26) | - | Slack投稿済み、25ch/note未投稿 |
+| exp150 Penney順位崩壊 | rewrite-exp150-penney-collapse.md | #46 (2026-12-26) https://25ch.jp/thread/13209/46 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798276292673669 (2026-12-26) | - | 毎時間リライト、驚き度4 |

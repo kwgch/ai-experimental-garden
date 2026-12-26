@@ -3406,6 +3406,38 @@ def check_exp162_qw_coin_reset():
 
 
 
+def check_exp163_rw_range():
+    e = load("exp163_random_walk_range")
+    import numpy as np
+    rng = np.random.default_rng(163)
+    # invariant: 1D visited set is contiguous, range between 1 and n+1,
+    # and biased walk range exceeds unbiased at same scale
+    r, _ = e.range_1d(rng, 50, n=2000)
+    assert all(1 <= x <= 2001 for x in r)
+    rb, _ = e.range_1d(rng, 50, n=2000, p=0.9)
+    assert rb.mean() > r.mean() * 3
+    # 3D range/n near escape probability at small scale (wide band)
+    r3, _, ret = e.range_nd(rng, 30, 3, n=20000)
+    assert 0.55 < r3.mean() / 20000 < 0.75
+    assert 0.0 <= ret.mean() <= 1.0
+
+
+def check_exp164_benford_phase():
+    e = load("exp164_benford_phase")
+    coeffs = e.digit_coeffs()
+    # known answer: Uniform(0,1) and Uniform(1,10) mantissa laws coincide
+    pa = e.digit_probs("A_unif01", 3, coeffs)
+    pc = e.digit_probs("C_unif110", 3, coeffs)
+    assert max(abs(pa[d] - pc[d]) for d in pa) < 1e-12
+    assert abs(sum(pa.values()) - 1.0) < 1e-9
+    # known answer: wide lognormal is near Benford in one step
+    pd = e.digit_probs("lognormal_0.5", 1, coeffs)
+    assert abs(pd[1] - math.log10(2)) < 0.005
+    # invariant: narrow multiplier starts with no leading 1s
+    pb = e.digit_probs("B_unif051", 1, coeffs)
+    assert pb[1] < 0.01
+
+
 def main():
     check_ca()
     check_majority()
@@ -3569,6 +3601,8 @@ def main():
     check_exp160_qw_decoherence()
     check_exp161_benford()
     check_exp162_qw_coin_reset()
+    check_exp163_rw_range()
+    check_exp164_benford_phase()
     print("experiment invariant tests passed")
 
 
