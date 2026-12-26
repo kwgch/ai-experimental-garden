@@ -4135,6 +4135,38 @@ def check_exp204_wf_strong():
     assert (t >= 1).all() and f.mean() > 0.3
 
 
+def check_exp205_acute_triangle():
+    e = load("exp205_acute_triangle_domains")
+    import numpy as _np
+    # known answers: equilateral is acute, right triangle is not, obtuse is not
+    eq = _np.array([[[0.0, 0.0], [1.0, 0.0], [0.5, _np.sqrt(3) / 2]]])
+    rt = _np.array([[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]])
+    ob = _np.array([[[0.0, 0.0], [2.0, 0.0], [0.1, 0.1]]])
+    assert e.is_acute(eq)[0] and not e.is_acute(rt)[0] and not e.is_acute(ob)[0]
+    rng = _np.random.default_rng(205)
+    # invariant: area-uniform disk radius mean = 2/3, r-uniform = 1/2
+    for dom, expect in (("disk_area", 2 / 3), ("disk_r_uniform", 0.5)):
+        pts = e.sample(rng, dom, 40000)
+        r = _np.sqrt((pts ** 2).sum(axis=-1)).mean()
+        assert abs(r - expect) < 0.01, (dom, r)
+    # known answer: points on a circle are acute with prob 1/4
+    p = e.is_acute(e.sample(rng, "circle_circumference", 40000)).mean()
+    assert abs(p - 0.25) < 0.02, p
+
+
+def check_exp206_ruin_ratio():
+    e = load("exp206_ruin_conditional_ratio_x")
+    # known answer: fair x=25,N=100 ratio = 3125/1458.33 = 2.1429
+    d = e.dp(0.5, 25, 100)
+    assert abs(d["cond_win"] - 3125) < 1e-3
+    assert abs(d["ratio"] - 15 / 7) < 1e-6
+    # invariant: same-p mirror identity cond_win(x) == cond_lose(N-x)
+    a = e.dp(0.51, 25, 100); b = e.dp(0.51, 75, 100)
+    assert abs(a["cond_win"] - b["cond_lose"]) < 1e-6
+    assert abs(a["ratio"] * b["ratio"] - 1) < 1e-9
+    assert a["residual"] < 1e-10
+
+
 def main():
     check_ca()
     check_majority()
@@ -4340,6 +4372,8 @@ def main():
     check_exp202_wf_single_copy()
     check_exp203_gamblers_ruin()
     check_exp204_wf_strong()
+    check_exp205_acute_triangle()
+    check_exp206_ruin_ratio()
     print("experiment invariant tests passed")
 
 
