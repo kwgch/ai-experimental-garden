@@ -3729,6 +3729,42 @@ def check_exp182_bt_king_n401():
     k2,_=e.run(101,3.0,20,183)
     assert k1.mean()>k2.mean()
 
+def check_exp183_random_regular():
+    e = load("exp183_random_regular")
+    import random as _random
+    rng=_random.Random(183)
+    # invariant: simple d-regular graph, degrees and edge count exact
+    edges,adj,nbrs=e.random_regular(100,3,rng)
+    assert len(edges)==150
+    assert all(len(nb)==3 for nb in nbrs)
+    assert all(a!=b for a,b in edges) and len(set(edges))==150
+    # known answer: cycle graph C10 mean distance from a node = 25/9, ecc=5
+    adj_c=[0]*10
+    for i in range(10):
+        adj_c[i]|=1<<((i-1)%10); adj_c[i]|=1<<((i+1)%10)
+    md,me=e.bfs_stats(adj_c,10,[0])
+    assert abs(md-25/9)<1e-9 and me==5
+    # known answer: K4 has 4 triangles, clustering 1
+    edges_k=[(i,j) for i in range(4) for j in range(i+1,4)]
+    adj_k=[0]*4; nbrs_k=[[] for _ in range(4)]
+    for a,b in edges_k:
+        adj_k[a]|=1<<b; adj_k[b]|=1<<a; nbrs_k[a].append(b); nbrs_k[b].append(a)
+    tri,has_c4,clus=e.cycle_stats(edges_k,adj_k,nbrs_k,4,3)
+    assert tri==4 and has_c4 and abs(clus-1.0)<1e-9
+
+def check_exp184_dag_sd():
+    e = load("exp184_dag_sd_scaling")
+    import numpy as np
+    # known answers: complete DAG longest=n, empty DAG longest=1
+    n=12; full=np.triu(np.ones((n,n),dtype=bool),1)
+    assert e.longest(full)==n
+    assert e.longest(np.zeros((n,n),dtype=bool))==1
+    # invariant: sd grows with n, ratio near 0.58
+    b1=e.run(100,0.5,60,184)
+    b2=e.run(400,0.5,60,185)
+    assert b2.std()>b1.std()
+    assert 0.52<b2.mean()/400<0.64
+
 
 def main():
     check_ca()
@@ -3913,6 +3949,8 @@ def main():
     check_exp180_det_left_tail()
     check_exp181_random_dag()
     check_exp182_bt_king_n401()
+    check_exp183_random_regular()
+    check_exp184_dag_sd()
     print("experiment invariant tests passed")
 
 
