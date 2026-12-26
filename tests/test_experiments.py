@@ -4076,6 +4076,40 @@ def check_exp200_nn_tsp_residual():
     assert all(r["snap20"] is not None and r["snap20"] <= _np.sqrt(2) for r in recs)
 
 
+def check_exp201_rw_range():
+    e = load("exp201_rw_range")
+    import numpy as _np
+    # known answer: straight line 5 steps -> 6 sites; back-and-forth -> 2
+    assert e.range_size(_np.ones((5, 1), dtype=int)) == 6
+    assert e.range_size(_np.array([[1], [-1], [1], [-1]])) == 2
+    # brute-force cross-check on a small 2D walk
+    rng = _np.random.default_rng(201)
+    steps = _np.zeros((50, 2), dtype=int)
+    for i in range(50):
+        steps[i, rng.integers(2)] = rng.choice([-1, 1])
+    seen = {(0, 0)}; x = y = 0
+    for dx, dy in steps:
+        x += dx; y += dy; seen.add((x, y))
+    assert e.range_size(steps) == len(seen)
+    # invariant: 1 <= range <= n+1
+    for d in (1, 2, 3):
+        r = e.walk_range(_np.random.default_rng(d), 2000, d)
+        assert 1 <= r <= 2001
+
+
+def check_exp202_wf_single_copy():
+    e = load("exp202_wf_single_copy")
+    import numpy as _np
+    rng = _np.random.default_rng(202)
+    # invariant: all absorb, times >= 1; strong selection fixes more than neutral
+    f0, t0 = e.wf(rng, 20, 4000, s=0.0)
+    f1, t1 = e.wf(rng, 20, 4000, s=0.3)
+    assert (t0 >= 1).all() and (t1 >= 1).all()
+    assert f1.mean() > f0.mean() + 0.05
+    # known answer: start already fixed/lost absorbs in 1 generation at boundary
+    f2, t2 = e.wf(rng, 10, 100, s=0.0, start=20)
+    assert f2.all() and (t2 == 1).all()
+
 
 def main():
     check_ca()
@@ -4278,6 +4312,8 @@ def main():
     check_exp198_condition_tail()
     check_exp199_wright_fisher()
     check_exp200_nn_tsp_residual()
+    check_exp201_rw_range()
+    check_exp202_wf_single_copy()
     print("experiment invariant tests passed")
 
 
