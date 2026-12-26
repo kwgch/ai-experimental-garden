@@ -3564,6 +3564,45 @@ def check_exp172_ws_scaling():
             assert i in adj[j]
     assert min(e.bfs(adj, 0)) >= 0
 
+def check_exp173_hk():
+    e = load("exp173_hegselmann_krause")
+    import random, statistics
+    # known answer: eps>=1 -> one-step consensus at the exact mean
+    x0 = [random.Random(3).random() for _ in range(50)]
+    rng = random.Random(3)
+    x0 = [rng.random() for _ in range(50)]
+    x, _ = e.hk_sync(x0, 1.0)
+    assert abs(statistics.fmean(x) - statistics.fmean(x0)) < 1e-12
+    assert e.cluster_stats(x)[0] == 1
+    # known answer: two far-apart point clusters with small eps never merge
+    x, _ = e.hk_sync([0.1] * 20 + [0.9] * 20, 0.05)
+    c, share = e.cluster_stats(x)
+    assert c == 2 and abs(share - 0.5) < 1e-9
+    # invariant: opinions stay inside the initial [min, max] hull
+    rng = random.Random(7)
+    x0 = [rng.random() for _ in range(200)]
+    x, _ = e.hk_sync(x0, 0.1)
+    assert min(x) >= min(x0) - 1e-12 and max(x) <= max(x0) + 1e-12
+
+def check_exp174_ws_exact():
+    e = load("exp174_ws_exact_shortcuts")
+    import random
+    # known answer: ring mean n=1000 k=4
+    assert abs(e.ring_mean(1000, 4) - 125.375375) < 1e-6
+    # invariant: exact rewiring keeps edge count nk/2, symmetric, connected
+    adj = e.ws_exact(200, 4, 20, random.Random(5))
+    assert sum(len(a) for a in adj) == 200 * 4
+    for i in range(200):
+        assert i not in adj[i]
+        for j in adj[i]:
+            assert i in adj[j]
+    assert min(e.bfs(adj, 0)) >= 0
+    # m=0 is exactly the ring
+    adj0 = e.ws_exact(100, 4, 0, random.Random(1))
+    assert all(sorted(adj0[i]) == sorted([(i - 2) % 100, (i - 1) % 100,
+                                          (i + 1) % 100, (i + 2) % 100])
+               for i in range(100))
+
 def main():
     check_ca()
     check_majority()
@@ -3737,6 +3776,8 @@ def main():
     check_exp170_bt_king_n()
     check_exp171_random_linear_code()
     check_exp172_ws_scaling()
+    check_exp173_hk()
+    check_exp174_ws_exact()
     print("experiment invariant tests passed")
 
 
