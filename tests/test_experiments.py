@@ -2860,6 +2860,35 @@ def check_exp130_voter_scaling():
     assert abs(e.beta_fit(gaps1, 100.0) - 1.0) < 0.05
 
 
+def check_exp131_random_hull():
+    e = load("exp131_random_hull")
+    # Known answer: square corners + interior + edge point -> 4 vertices, area 1.
+    pts = [(0, 0), (1, 0), (1, 1), (0, 1), (0.5, 0.5), (0.5, 0)]
+    h = e.hull(pts)
+    assert len(h) == 4
+    assert abs(e.polygon_area(h) - 1.0) < 1e-12
+    # Triangle sampler stays inside; disk sampler within unit radius.
+    rng = random.Random(131)
+    assert all(x + y <= 1 + 1e-12 for x, y in e.sample_triangle(1000, rng))
+    assert all(x * x + y * y <= 1 + 1e-12 for x, y in e.sample_disk(1000, rng))
+    # Hull area never exceeds domain area (square).
+    for _ in range(20):
+        hh = e.hull(e.sample_square(200, rng))
+        assert e.polygon_area(hh) <= 1.0 + 1e-12
+
+
+def check_exp132_beta_quantization():
+    e = load("exp132_voter_beta_quantization")
+    # Known answer: ceil quantization to lattice h, min value h.
+    assert e.quantize([1, 4, 5, 8], 4) == [4, 4, 8, 8]
+    assert e.quantize([3, 7], 1) == [3, 7]
+    # Quantization never decreases a gap and lands on the lattice.
+    rng = random.Random(132)
+    gaps = [rng.expovariate(1 / 100) for _ in range(1000)]
+    q = e.quantize(gaps, 4)
+    assert all(qq >= g and qq % 4 == 0 for qq, g in zip(q, gaps))
+
+
 def main():
     check_ca()
     check_majority()
@@ -2991,6 +3020,8 @@ def main():
     check_exp128_voter_gap()
     check_exp129_signed_series()
     check_exp130_voter_scaling()
+    check_exp131_random_hull()
+    check_exp132_beta_quantization()
     print("experiment invariant tests passed")
 
 
