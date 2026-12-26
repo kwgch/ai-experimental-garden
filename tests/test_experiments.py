@@ -3502,6 +3502,32 @@ def check_exp168_bt_king():
               if ((adj[a]>>b)&1)+((adj[b]>>c)&1)+((adj[c]>>a)&1) in (0,3))
     assert abs(cy-brute/84)<1e-12
 
+def check_exp169_ws():
+    e = load("exp169_watts_strogatz")
+    import random
+    # known answer: ring n=100 k=4 p=0 -> diameter 25, clustering 0.5
+    adj = e.build(100, 2, 0.0, random.Random(1))
+    d, m, md, c = e.stats(adj)
+    assert d == 25 and abs(c - 0.5) < 1e-12
+    # invariant: rewiring keeps edge count n*k/2 (up to rare duplicate drops)
+    # and adjacency symmetric, no self-loops
+    adj = e.build(200, 2, 0.1, random.Random(2))
+    for i in range(200):
+        assert i not in adj[i]
+        for j in adj[i]:
+            assert i in adj[j]
+    edges = sum(len(a) for a in adj) // 2
+    assert 380 <= edges <= 400
+
+def check_exp170_bt_king_n():
+    e = load("exp170_bt_king_n")
+    # known answer: transitive n=7 -> 1 king, 0 cycles; 3-cycle -> all kings
+    n=7; adj=[sum(1<<j for j in range(i+1,n)) for i in range(n)]
+    k,cy = e.tournament_stats(adj,n)
+    assert abs(k-1/7)<1e-12 and cy==0
+    k,cy = e.tournament_stats([0b100,0b001,0b010],3)
+    assert k==1.0 and cy==1.0
+
 
 def main():
     check_ca()
@@ -3672,6 +3698,8 @@ def main():
     check_exp166_benford_tv()
     check_exp167_lis()
     check_exp168_bt_king()
+    check_exp169_ws()
+    check_exp170_bt_king_n()
     print("experiment invariant tests passed")
 
 
