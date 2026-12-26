@@ -4111,6 +4111,30 @@ def check_exp202_wf_single_copy():
     assert f2.all() and (t2 == 1).all()
 
 
+def check_exp203_gamblers_ruin():
+    e = load("exp203_gamblers_ruin_duration")
+    # known answers: fair x=1,N=2 ends in 1 step; mean x(N-x); p_win=x/N
+    d = e.dp(0.5, 1, 2)
+    assert abs(d["mean"] - 1) < 1e-9 and abs(d["p_win"] - 0.5) < 1e-9
+    d = e.dp(0.5, 10, 100)
+    assert abs(d["mean"] - 900) < 1e-6 and abs(d["p_win"] - 0.1) < 1e-9
+    assert abs(d["cond_win"] - 3300) < 1e-4
+    # invariant: at x=N/2 conditional win/lose durations are equal even with drift
+    d = e.dp(0.51, 50, 100)
+    assert abs(d["cond_win"] - d["cond_lose"]) < 1e-6
+    assert d["residual"] < 1e-10
+
+def check_exp204_wf_strong():
+    e = load("exp204_wf_strong_selection")
+    # known answer: diffusion at s->0 tends to 1/(2N); monotone in s
+    assert abs(e.diffusion(100, 1e-6) - 0.005) < 1e-4
+    assert e.diffusion(100, 0.1) < e.diffusion(100, 0.3) < e.diffusion(100, 0.5)
+    import numpy as _np
+    rng = _np.random.default_rng(204)
+    f, t = e.wf(rng, 20, 4000, s=0.5)
+    assert (t >= 1).all() and f.mean() > 0.3
+
+
 def main():
     check_ca()
     check_majority()
@@ -4314,6 +4338,8 @@ def main():
     check_exp200_nn_tsp_residual()
     check_exp201_rw_range()
     check_exp202_wf_single_copy()
+    check_exp203_gamblers_ruin()
+    check_exp204_wf_strong()
     print("experiment invariant tests passed")
 
 
