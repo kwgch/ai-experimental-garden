@@ -2831,6 +2831,35 @@ def check_exp128_voter_gap():
     assert e.quantile(list(range(101)), 0.1) == 10
 
 
+def check_exp129_signed_series():
+    e = load("exp129_random_signed_series")
+    # Known answers: a=1 var=pi^2/6, excess=-0.8; a=2 excess=-12/7.
+    var, sd, excess = e.theory(1.0)
+    assert abs(var - math.pi ** 2 / 6) < 1e-6
+    assert abs(excess - (-0.8)) < 1e-6
+    assert abs(e.theory(2.0)[2] - (-12 / 7)) < 1e-6
+    # zeta_tail vs brute-force partial sum (s=2, k=100).
+    brute = sum(1 / n ** 2 for n in range(101, 200001)) + 1 / 200000
+    assert abs(e.zeta_tail(2.0, 100) - brute) < 1e-6
+    # Independent CF inversion: a=2 centre hole and a=1 near-1/4.
+    assert abs((2 * e.cf_cdf(2.0, 0.5) - 1) - 0.0137) < 0.002
+    assert abs((2 * e.cf_cdf(1.0, 0.5) - 1) - 0.2499) < 0.002
+    # MC sanity: symmetric, sd near theory.
+    s = e.sample(1.0, 20000, seed=129)
+    assert abs(float(s.mean())) < 0.05
+    assert abs(float(s.std()) - sd) < 0.05
+
+
+def check_exp130_voter_scaling():
+    e = load("exp130_voter_gap_scaling")
+    # Known answer: gaps with CDF (x/mean)^2 on [0,mean] give beta=2.
+    gaps = [100 * math.sqrt((i + 0.5) / 10000) for i in range(10000)]
+    assert abs(e.beta_fit(gaps, 100.0) - 2.0) < 0.05
+    # Exponential-like CDF (beta=1): gaps = mean * u, u uniform grid.
+    gaps1 = [100 * (i + 0.5) / 10000 for i in range(10000)]
+    assert abs(e.beta_fit(gaps1, 100.0) - 1.0) < 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -2960,6 +2989,8 @@ def main():
     check_exp126_bootstrap_torus()
     check_exp127_balls_bins()
     check_exp128_voter_gap()
+    check_exp129_signed_series()
+    check_exp130_voter_scaling()
     print("experiment invariant tests passed")
 
 
