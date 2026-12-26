@@ -3141,6 +3141,34 @@ def check_exp146_jitter_sweep():
         assert 0.8 < a["d1_mean"] < 1.05  # near-lattice spacing ~1
 
 
+def check_exp147_broken_stick():
+    e = load("exp147_broken_stick")
+    rng = random.Random(11)
+    for _ in range(50):
+        p = e.pieces_cuts(100, rng)
+        assert len(p) == 100 and abs(sum(p) - 1.0) < 1e-12
+        q = e.pieces_exp(100, rng, alpha=0.5)
+        assert abs(sum(q) - 1.0) < 1e-12 and min(q) > 0
+    r = e.run(n=100, reps=4000, seed=3)
+    assert abs(r["max_mean"] - sum(1/k for k in range(1, 101))/100) < 0.004
+    assert abs(r["min_mean"] - 0.0001) < 0.00005
+
+
+def check_exp148_nn_anisotropy_cluster():
+    e = load("exp148_nn_anisotropy_cluster")
+    # aspect=1 rectangle grid must match exp143 unit-torus grid exactly
+    rng = random.Random(5)
+    pts = [(rng.random(), rng.random()) for _ in range(300)]
+    rect = e.nn_rect(pts, 1.0, 1.0)
+    grid = e.m143.nn_grid(pts)
+    for (a1, b1, j1), (a2, b2, j2) in zip(rect, grid):
+        assert abs(a1 - a2) < 1e-12 and j1 == j2
+    agg = e.run_cluster(0.01, parents=20, children=10, reps=2, seed=9)
+    for a in agg:
+        assert abs(a["indeg_mean"] - 1.0) < 1e-9
+        assert 0.3 < a["mutual"] < 0.85
+
+
 def main():
     check_ca()
     check_majority()
@@ -3288,6 +3316,8 @@ def main():
     check_exp144_penney_ranks()
     check_exp145_chinese_restaurant()
     check_exp146_jitter_sweep()
+    check_exp147_broken_stick()
+    check_exp148_nn_anisotropy_cluster()
     print("experiment invariant tests passed")
 
 
