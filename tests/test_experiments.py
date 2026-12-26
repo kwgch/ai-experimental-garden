@@ -3199,6 +3199,45 @@ def check_exp150_penney_median_mean():
     assert all(len(v) == 1 for v in groups.values())
 
 
+def check_exp151_logistic():
+    e = load("exp151_logistic_map")
+    # known answers: logistic iterates and arcsine CDF values
+    assert abs(e.logistic(0.2) - 0.64) < 1e-12
+    assert abs(e.logistic(0.64) - 0.9216) < 1e-12
+    assert abs(e.arcsine_cdf(0.5) - 0.5) < 1e-12
+    assert abs(e.arcsine_cdf(0.1) - 0.20483) < 1e-4
+    # conditional geometry: x<0.1 => next<0.36 exactly
+    for x in (0.0, 0.01, 0.05, 0.099):
+        assert e.logistic(x) < 0.36
+    # tent map known answers + float collapse invariant (binary shift)
+    assert e.tent(0.25) == 0.5 and e.tent(0.75) == 0.5
+    x = 0.123456789
+    for _ in range(80):
+        x = e.tent(x)
+    assert x == 0.0
+    # short orbit: mean near 0.5, variance above uniform 1/12
+    st = e.orbit_stats(lambda v: e.logistic(v), lambda v: 0.0, 0.3, 20000)
+    assert abs(st["mean"] - 0.5) < 0.02 and st["var"] > 0.10
+    assert st["cond_next_half"] == 1.0
+
+
+def check_exp152_schelling_high_tau():
+    e = load("exp152_schelling_high_tau")
+    # known answer: straight vertical boundary -> same fraction 5/8
+    grid = [0 if (i % e.L) < e.L // 2 else 1 for i in range(e.L * e.L)]
+    # agent just left of boundary (column L//2-1, row 25)
+    idx = 25 * e.L + (e.L // 2 - 1)
+    assert abs(e.same_frac(grid, idx) - 5 / 8) < 1e-12
+    # uniform grid -> 1; checkerboard -> 4/8
+    assert e.same_frac([0] * (e.L * e.L), 0) == 1.0
+    grid = [(x + y) % 2 for x in range(e.L) for y in range(e.L)]
+    assert abs(e.same_frac(grid, 25 * e.L + 25) - 0.5) < 1e-12
+    # tau=0.6 short run absorbs with segregation above initial
+    r = e.run(0.6, 0.1, random.Random(2))
+    assert r["fin_mean"] > r["init_mean"] + 0.2
+    assert r["fin_unhappy"] == 0.0 and r["moves"] < e.CAP
+
+
 def main():
     check_ca()
     check_majority()
@@ -3350,6 +3389,8 @@ def main():
     check_exp148_nn_anisotropy_cluster()
     check_exp149_schelling()
     check_exp150_penney_median_mean()
+    check_exp151_logistic()
+    check_exp152_schelling_high_tau()
     print("experiment invariant tests passed")
 
 
