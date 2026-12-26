@@ -4014,6 +4014,36 @@ def check_exp196_nn_tsp_starts():
         seen.add(order[i + 1])
 
 
+def check_exp197_highdim():
+    e = load("exp197_highdim_concentration")
+    import numpy as _np
+    rng = _np.random.default_rng(197)
+    # invariant: dot sd near 1/sqrt(d), max dot in (0,1], mean near 0
+    mx, sd, mn = e.sphere_stats(50, 400, 3, rng)
+    assert all(0 < v <= 1.0 for v in mx)
+    assert all(abs(v - 1 / _np.sqrt(50)) < 0.01 for v in sd)
+    assert all(abs(v) < 0.01 for v in mn)
+    # cube: nn/far ratio in (0,1], mean distance near sqrt(d/6) for large d
+    means, meds, relsds, ratios = e.cube_stats(100, 400, 2, rng)
+    assert all(0 < r <= 1.0 for r in ratios)
+    assert all(abs(m - _np.sqrt(100 / 6)) < 0.15 for m in means)
+    assert all(0.03 < r < 0.10 for r in relsds)
+
+
+def check_exp198_condition_tail():
+    e = load("exp198_condition_tail")
+    import numpy as _np
+    rng = _np.random.default_rng(198)
+    x = e.cond_ratios(30, 300, rng)
+    # invariant: cond/n >= 1/n (cond>=1), median of order a few, tail present
+    assert (x >= 1 / 30 - 1e-12).all()
+    assert 1.5 < _np.median(x) < 8.0
+    # known answer: identity-like scaling -- cond of diagonal matrix
+    a = _np.diag([1.0, 2.0, 4.0])
+    s = _np.linalg.svd(a, compute_uv=False)
+    assert abs(s[0] / s[-1] - 4.0) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -4211,6 +4241,8 @@ def main():
     check_exp194_kk_scaling()
     check_exp195_mp_condition()
     check_exp196_nn_tsp_starts()
+    check_exp197_highdim()
+    check_exp198_condition_tail()
     print("experiment invariant tests passed")
 
 
