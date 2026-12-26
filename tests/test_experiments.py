@@ -3115,6 +3115,32 @@ def check_exp144_penney_ranks():
                 assert e.race_prob(a, b) + e.race_prob(b, a) == 1
 
 
+def check_exp145_chinese_restaurant():
+    e = load("exp145_chinese_restaurant")
+    rng = random.Random(1)
+    for n in (1, 10, 200):
+        sizes = e.perm_cycles(n, rng)
+        assert sum(sizes) == n and all(s >= 1 for s in sizes)
+        sizes2 = e.crp_sizes(n, 2.0, rng)
+        assert sum(sizes2) == n and all(s >= 1 for s in sizes2)
+    # theta=1 CRP sequential vs permutation: E[tables]=H_n both ways
+    n, reps = 200, 400
+    h = sum(1.0/i for i in range(1, n+1))
+    mp = sum(len(e.perm_cycles(n, rng)) for _ in range(reps))/reps
+    mc = sum(len(e.crp_sizes(n, 1.0, rng)) for _ in range(reps))/reps
+    assert abs(mp - h) < 0.45 and abs(mc - h) < 0.45
+
+
+def check_exp146_jitter_sweep():
+    e = load("exp146_jitter_sweep")
+    agg = e.run_jitter_a(0.05, side=20, reps=3, seed=7)
+    for a in agg:
+        assert abs(a["indeg_mean"] - 1.0) < 1e-9
+        assert 0.4 < a["mutual"] < 0.85
+        assert a["indeg_max"] <= 6
+        assert 0.8 < a["d1_mean"] < 1.05  # near-lattice spacing ~1
+
+
 def main():
     check_ca()
     check_majority()
@@ -3260,6 +3286,8 @@ def main():
     check_exp142_bst_height_exact()
     check_exp143_poisson_nn()
     check_exp144_penney_ranks()
+    check_exp145_chinese_restaurant()
+    check_exp146_jitter_sweep()
     print("experiment invariant tests passed")
 
 
