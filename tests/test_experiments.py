@@ -2889,6 +2889,35 @@ def check_exp132_beta_quantization():
     assert all(qq >= g and qq % 4 == 0 for qq, g in zip(q, gaps))
 
 
+def check_exp133_continued_fraction():
+    e = load("exp133_continued_fraction_digits")
+    # Known answers: digit probabilities telescope; golden-ratio conjugate
+    # (sqrt5-1)/2 = [0;1,1,1,...] has all digits 1.
+    assert abs(sum(e.digit_prob(k) for k in range(1, 100000))
+               + math.log2(100001 / 100000) - 1.0) < 1e-9
+    assert e.orbit_digits((math.sqrt(5) - 1) / 2, 10) == [1] * 10
+    # Denominator recurrence: x=[0;2,3,4]=13/30, so q=30.
+    assert e.denominator([2, 3, 4]) == 30
+    assert abs(e.truncated_mean(100) - math.log2(101)) < 1e-12
+
+
+def check_exp134_hull_shape():
+    e = load("exp134_hull_shape_factor")
+    rng = random.Random(134)
+    # Samplers stay in their domains (area pi each).
+    assert all((x / e.SUPER_SCALE) ** 4 + (y / e.SUPER_SCALE) ** 4 <= 1 + 1e-12
+               for x, y in e.sample_superellipse(500, rng))
+    assert all((x / 2) ** 2 + (y / 0.5) ** 2 <= 1 + 1e-12
+               for x, y in e.sample_ellipse(500, rng))
+    # Affine invariance: scaling x by 2, y by 1/2 preserves hull vertex
+    # count and hull area exactly (determinant 1).
+    pts = e.sample_disk(300, rng)
+    h1 = e.hull(pts)
+    h2 = e.hull([(2 * x, 0.5 * y) for x, y in pts])
+    assert len(h1) == len(h2)
+    assert abs(e.polygon_area(h1) - e.polygon_area(h2)) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -3022,6 +3051,8 @@ def main():
     check_exp130_voter_scaling()
     check_exp131_random_hull()
     check_exp132_beta_quantization()
+    check_exp133_continued_fraction()
+    check_exp134_hull_shape()
     print("experiment invariant tests passed")
 
 
