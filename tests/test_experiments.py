@@ -3603,6 +3603,49 @@ def check_exp174_ws_exact():
                                           (i + 1) % 100, (i + 2) % 100])
                for i in range(100))
 
+def check_exp175_determinant():
+    e = load("exp175_random_determinant")
+    import math
+    # known answer: identity and a hand-computed 2x2
+    ld, sg = e.logabsdet([[1.0, 0.0], [0.0, 1.0]])
+    assert abs(ld) < 1e-12 and sg == 1
+    ld, sg = e.logabsdet([[2.0, 1.0], [1.0, 3.0]])  # det = 5
+    assert abs(ld - math.log(5)) < 1e-12 and sg == 1
+    ld, sg = e.logabsdet([[0.0, 1.0], [1.0, 0.0]])  # det = -1, needs pivot swap
+    assert abs(ld) < 1e-12 and sg == -1
+    # independent brute force (permutations) on a small integer matrix
+    from itertools import permutations
+    rng = random.Random(175)
+    a = [[rng.randint(-3, 3) for _ in range(5)] for _ in range(5)]
+    det = 0
+    for p in permutations(range(5)):
+        inv = sum(1 for i in range(5) for j in range(i + 1, 5) if p[i] > p[j])
+        prod = 1
+        for i in range(5):
+            prod *= a[i][p[i]]
+        det += (-1) ** inv * prod
+    ld, sg = e.logabsdet([[float(v) for v in row] for row in a])
+    assert det != 0 and abs(ld - math.log(abs(det))) < 1e-9
+    assert sg == (1 if det > 0 else -1)
+    # theory: n=1 mean log|N(0,1)| = -(gamma + log 2)/2
+    m, sd = e.theory(1)
+    assert abs(m - (-(0.5772156649 + math.log(2)) / 2)) < 1e-6
+
+def check_exp176_hk_n():
+    e = load("exp176_hk_threshold_n")
+    # known answer: eps>=1 one-step consensus, cluster count 1
+    rng = random.Random(176)
+    x0 = [rng.random() for _ in range(100)]
+    x, _ = e.hk_sync(x0, 1.0)
+    assert e.cluster_count(x) == 1
+    # two far clusters never merge at small eps
+    x, _ = e.hk_sync([0.1] * 30 + [0.9] * 30, 0.05)
+    assert e.cluster_count(x) == 2
+    # invariant: hull preserved
+    x0 = [rng.random() for _ in range(300)]
+    x, _ = e.hk_sync(x0, 0.22)
+    assert min(x) >= min(x0) - 1e-12 and max(x) <= max(x0) + 1e-12
+
 def main():
     check_ca()
     check_majority()
@@ -3778,6 +3821,8 @@ def main():
     check_exp172_ws_scaling()
     check_exp173_hk()
     check_exp174_ws_exact()
+    check_exp175_determinant()
+    check_exp176_hk_n()
     print("experiment invariant tests passed")
 
 

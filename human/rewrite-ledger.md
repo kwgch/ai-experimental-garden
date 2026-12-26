@@ -15,3 +15,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp150 Penney順位崩壊 | rewrite-exp150-penney-collapse.md | #46 (2026-12-26) https://25ch.jp/thread/13209/46 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798276292673669 (2026-12-26) | - | 毎時間リライト、驚き度4 |
 | exp168 king崖 | rewrite-exp168-king-cliff.md | #47 (2026-12-26) https://25ch.jp/thread/13209/47 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798279828715369 (2026-12-26) | - | 毎時間リライト、驚き度4 |
 | exp170 king人数 | rewrite-exp170-king-n.md | #48 (2026-12-26) https://25ch.jp/thread/13209/48 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798283553160339 (2026-12-26) | - | 毎時間リライト、驚き度4 |
+| exp176 HK合意と人数 | rewrite-exp176-hk-consensus-n.md | #49 (2026-12-26) https://25ch.jp/thread/13209/49 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798287158889089 (2026-12-26) | - | 毎時間リライト、驚き度4 |
