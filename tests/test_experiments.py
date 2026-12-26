@@ -3464,6 +3464,45 @@ def check_exp166_benford_tv():
     assert abs(r6-r10)<0.001
 
 
+def check_exp167_lis():
+    e = load("exp167_lis_ulam")
+    # known answers
+    assert e.lis_len([1,2,3,4]) == 4 and e.lis_len([4,3,2,1]) == 1
+    assert e.lnds_len([2,2,1,1]) == 2 and e.lnds_len([1,1,2,2]) == 4
+    # independent O(n^2) DP cross-check on random small permutations
+    import random
+    rng = random.Random(167)
+    for _ in range(200):
+        seq = list(range(12)); rng.shuffle(seq)
+        dp = [1]*12
+        for i in range(12):
+            for j in range(i):
+                if seq[j] < seq[i]:
+                    dp[i] = max(dp[i], dp[j]+1)
+        assert e.lis_len(seq) == max(dp)
+
+def check_exp168_bt_king():
+    e = load("exp168_bt_king_boundary")
+    # known answer: transitive tournament n=7 -> 1 king, condorcet, 0 cycles
+    n=7; adj=[sum(1<<j for j in range(i+1,n)) for i in range(n)]
+    k,c,cy,m = e.tournament_stats(adj,n)
+    assert abs(k-1/7)<1e-12 and c==1 and cy==0 and m==6
+    # known answer: directed 3-cycle -> all kings, cycle frac 1
+    adj=[0b100,0b001,0b010]  # 0 beats2, 1 beats0, 2 beats1
+    k,c,cy,m = e.tournament_stats(adj,3)
+    assert k==1.0 and c==0 and cy==1.0
+    # invariant: cycle count via outdegrees matches brute force triples
+    import random, itertools
+    rng=random.Random(168); n=9; adj=[0]*n
+    for i,j in itertools.combinations(range(n),2):
+        if rng.random()<0.5: adj[i]|=1<<j
+        else: adj[j]|=1<<i
+    _,_,cy,_=e.tournament_stats(adj,n)
+    brute=sum(1 for a,b,c in itertools.combinations(range(n),3)
+              if ((adj[a]>>b)&1)+((adj[b]>>c)&1)+((adj[c]>>a)&1) in (0,3))
+    assert abs(cy-brute/84)<1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -3631,6 +3670,8 @@ def main():
     check_exp164_benford_phase()
     check_exp165_tournament()
     check_exp166_benford_tv()
+    check_exp167_lis()
+    check_exp168_bt_king()
     print("experiment invariant tests passed")
 
 
