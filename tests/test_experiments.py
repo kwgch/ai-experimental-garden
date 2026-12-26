@@ -4044,6 +4044,39 @@ def check_exp198_condition_tail():
     assert abs(s[0] / s[-1] - 4.0) < 1e-12
 
 
+def check_exp199_wright_fisher():
+    e = load("exp199_wright_fisher_drift")
+    import numpy as _np
+    rng = _np.random.default_rng(199)
+    # known answer: p0=0 or 1 stays absorbed; counts stay in [0,2N]
+    c, at, snap = e.run(10, 0.0, 0.0, 50, rng, t_snap=5)
+    assert (c == 0).all() and (snap == 0).all()
+    c, at, snap = e.run(10, 0.5, 0.0, 2000, rng, t_snap=20)
+    assert ((c >= 0) & (c <= 20)).all()
+    assert ((snap >= 0) & (snap <= 1)).all()
+    # heterozygosity ratio near exact (1-1/20)^20=0.358
+    het = 2 * snap * (1 - snap)
+    assert abs(het.mean() / 0.5 - (1 - 1/20) ** 20) < 0.06
+    # fixation near p0 for small N (martingale)
+    assert 0.38 < (c == 20).mean() < 0.62
+
+
+def check_exp200_nn_tsp_residual():
+    e = load("exp200_nn_tsp_residual")
+    import numpy as _np
+    # known answer: 3 points on a line, NN from left end: edges 0.1, 0.8
+    pts = _np.array([[0.0, 0.0], [0.1, 0.0], [0.9, 0.0]])
+    r = e.tour_record(pts, 0)
+    assert abs(r["max_edge"] - 0.8) < 1e-12 and r["k"] == 1
+    rng = _np.random.default_rng(200)
+    recs = e.collect(60, 8, rng)
+    # invariants: 1<=k<=n-1, max edge <= sqrt(2), snap20 defined for n>=20
+    assert all(1 <= r["k"] <= 59 for r in recs)
+    assert all(0 < r["max_edge"] <= _np.sqrt(2) for r in recs)
+    assert all(r["snap20"] is not None and r["snap20"] <= _np.sqrt(2) for r in recs)
+
+
+
 def main():
     check_ca()
     check_majority()
@@ -4243,6 +4276,8 @@ def main():
     check_exp196_nn_tsp_starts()
     check_exp197_highdim()
     check_exp198_condition_tail()
+    check_exp199_wright_fisher()
+    check_exp200_nn_tsp_residual()
     print("experiment invariant tests passed")
 
 
