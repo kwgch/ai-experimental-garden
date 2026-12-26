@@ -3238,6 +3238,35 @@ def check_exp152_schelling_high_tau():
     assert r["fin_unhappy"] == 0.0 and r["moves"] < e.CAP
 
 
+def check_exp153_sir():
+    e = load("exp153_sir_final_size")
+    # known answers: final-size equation roots
+    assert abs(e.final_size_z(2.0) - 0.7968) < 1e-3
+    assert abs(e.final_size_z(1.5) - 0.5828) < 1e-3
+    assert abs(e.final_size_z(3.0) - 0.9405) < 1e-3
+    # invariants: total in [i0, n]; subcritical stays small on this seed;
+    # fixed-period with r0=0 infects nobody beyond initial
+    for fn in (e.sir_markov, e.sir_fixed):
+        t = fn(2.0, random.Random(7), n=200, i0=1)
+        assert 1 <= t <= 200
+    assert e.sir_fixed(0.0, random.Random(1), n=100, i0=3) == 3
+    assert e.sir_markov(0.0, random.Random(1), n=100, i0=3) == 3
+
+
+def check_exp154_schelling_cliff():
+    e = load("exp154_schelling_cliff")
+    # known answers: straight boundary 5/8, uniform 1, checkerboard 1/2
+    grid = [0 if (i % e.L) < e.L // 2 else 1 for i in range(e.L * e.L)]
+    assert abs(e.same_frac(grid, 25 * e.L + (e.L // 2 - 1)) - 5 / 8) < 1e-12
+    assert e.same_frac([1] * (e.L * e.L), 0) == 1.0
+    grid = [(x + y) % 2 for x in range(e.L) for y in range(e.L)]
+    assert abs(e.same_frac(grid, 25 * e.L + 25) - 0.5) < 1e-12
+    # vacancy rescue direction on one seed: tau=0.8 vacancy 0.3 segregates
+    # far above the mixed-churn level (~0.57)
+    r = e.run(0.8, 0.3, random.Random(11))
+    assert r["fin_mean"] > 0.85
+
+
 def main():
     check_ca()
     check_majority()
@@ -3391,6 +3420,8 @@ def main():
     check_exp150_penney_median_mean()
     check_exp151_logistic()
     check_exp152_schelling_high_tau()
+    check_exp153_sir()
+    check_exp154_schelling_cliff()
     print("experiment invariant tests passed")
 
 

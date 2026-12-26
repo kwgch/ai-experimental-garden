@@ -11,3 +11,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp062 クーポン | rewrite-sample-exp062.md | #45 (2026-12-26) | - | https://note.com/kwgch/n/n5c9feafa3a9d (2026-12-26、見出し画像付き) | |
 | exp081 秘書問題 | rewrite-exp081-secretary.md | - | - | - | ストック |
 | exp021 選別と相関 | rewrite-exp021-selection.md | - | - | - | ストック |
+| exp154 Schelling崖 | rewrite-exp154-schelling-cliff.md | - | - | - | ストック(2026-12-26自律実行で追加) |
