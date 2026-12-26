@@ -3706,6 +3706,30 @@ def check_exp180_det_left_tail():
     assert not ((finite > e.min_logdet(12) - 5) & (finite < e.min_logdet(12) - 0.01)).any()
 
 
+def check_exp181_random_dag():
+    e = load("exp181_random_dag_longest_path")
+    import numpy as np
+    # known answers: complete DAG longest=n, empty DAG longest=1
+    n=12; full=np.triu(np.ones((n,n),dtype=bool),1)
+    assert e.longest_and_greedy(full)==(n,n)
+    assert e.longest_and_greedy(np.zeros((n,n),dtype=bool))==(1,1)
+    # invariant: longest >= greedy, both within [1,n]
+    best,greedy=e.run(60,0.5,30,181)
+    assert (best>=greedy).all() and best.max()<=60 and greedy.min()>=1
+
+def check_exp182_bt_king_n401():
+    e = load("exp182_bt_king_n401")
+    import numpy as np
+    rng=np.random.default_rng(182)
+    # known answer: equal strengths -> cycle rate near 0.25, king high
+    king,cycle=e.king_and_cycle(np.zeros(51),rng)
+    assert 0.15<cycle<0.35 and king>0.8
+    # invariant: stronger spread lowers king fraction
+    k1,_=e.run(101,0.5,20,182)
+    k2,_=e.run(101,3.0,20,183)
+    assert k1.mean()>k2.mean()
+
+
 def main():
     check_ca()
     check_majority()
@@ -3887,6 +3911,8 @@ def main():
     check_exp178_det_kurtosis()
     check_exp179_random_transpositions()
     check_exp180_det_left_tail()
+    check_exp181_random_dag()
+    check_exp182_bt_king_n401()
     print("experiment invariant tests passed")
 
 
