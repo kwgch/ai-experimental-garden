@@ -4383,6 +4383,41 @@ def check_exp218_bloom_block_window():
     diffs = np.diff(s, axis=1)
     assert ((diffs == 1).all(axis=1) | (s[:, -1] - s[:, 0] > e.M - 6)).all()
 
+def check_exp219_arcsine():
+    import numpy as np
+    e = load("exp219_arcsine_occupation")
+    # known answer: all up -> A=1, no returns; alternating -> A=0.5, returns=n/2
+    a, last, ret = e.occupation(np.ones((3, 100), dtype=int))
+    assert (a == 1).all() and (ret == 0).all() and (last == 0).all()
+    alt = np.tile([1, -1], (2, 50))
+    a, last, ret = e.occupation(alt)
+    assert (a == 0.5).all() and (ret == 50).all() and (last == 1.0).all()
+    # invariant: A in [0,1], sign-flip maps A to fraction negative
+    rng = np.random.default_rng(7)
+    steps = rng.choice([-1, 1], size=(200, 500))
+    a, last, ret = e.occupation(steps)
+    a2, _, _ = e.occupation(-steps)
+    assert ((a >= 0) & (a <= 1)).all()
+    assert np.allclose(a + a2, 1 - ret / 500)
+
+
+def check_exp220_bloom_load():
+    import numpy as np
+    e = load("exp220_bloom_block_load")
+    rng = np.random.default_rng(43)
+    # invariant: distinct positions in row for k=3,12 at W=k and W=48
+    for k, w in ((3, 3), (12, 12), (6, 48)):
+        pos = e.window_positions(rng, 300, k, w)
+        s = np.sort(pos, axis=1)
+        assert (np.diff(s, axis=1) > 0).all()
+        assert (pos >= 0).all() and (pos < e.M).all()
+    # known answer: W=k positions are consecutive (mod M)
+    pos = e.window_positions(rng, 100, 12, 12)
+    for row in pos:
+        assert len(set(row.tolist())) == 12
+        gaps = sorted((int(row[(i + 1) % 12]) - int(row[i])) % e.M for i in range(12))
+        assert gaps[-1] == e.M - 11
+
 
 def main():
     check_ca()
@@ -4603,6 +4638,8 @@ def main():
     check_exp216_bloom_correlated()
     check_exp217_bootstrap_max()
     check_exp218_bloom_block_window()
+    check_exp219_arcsine()
+    check_exp220_bloom_load()
     print("experiment invariant tests passed")
 
 
