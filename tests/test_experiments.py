@@ -3646,6 +3646,42 @@ def check_exp176_hk_n():
     x, _ = e.hk_sync(x0, 0.22)
     assert min(x) >= min(x0) - 1e-12 and max(x) <= max(x0) + 1e-12
 
+def check_exp177_random_fibonacci():
+    e = load("exp177_random_fibonacci")
+    # known answer: all-plus is Fibonacci, x_10 = 89 from (1,1)
+    assert e.deterministic(10, +1) == 89.0
+    # known answer: all-minus is period 6, bounded
+    seq = [e.deterministic(k, -1) for k in range(2, 14)]
+    assert seq[:6] == seq[6:] and max(abs(v) for v in seq) <= 1.0
+    # invariant: rescaled log|x_n| matches direct computation at small n
+    rng = random.Random(177)
+    signs = [rng.random() < 0.5 for _ in range(60)]
+    a, b = 1.0, 1.0
+    for s in signs:
+        a, b = b, b + a if s else b - a
+    class FixedRng:
+        def __init__(self, signs): self.signs, self.i = signs, 0
+        def random(self):
+            v = 0.0 if self.signs[self.i] else 1.0
+            self.i += 1
+            return v
+    got = e.trajectory_logabs(61, 0.5, FixedRng(signs))
+    if b != 0.0:
+        assert abs(got - math.log(abs(b))) < 1e-9
+
+def check_exp178_det_kurtosis():
+    e = load("exp178_det_kurtosis")
+    import numpy as np
+    # known answer: slogdet of identity / diagonal
+    sign, logdet = np.linalg.slogdet(np.diag([2.0, 3.0, 5.0]))
+    assert sign == 1 and abs(logdet - math.log(30)) < 1e-12
+    # generators have variance ~1 (structural invariant of the design)
+    rng = np.random.default_rng(178)
+    for kind in ["gauss", "rademacher", "uniform", "laplace"]:
+        x = e.gen(rng, 40, kind, 200)
+        assert abs(float(x.var()) - 1.0) < 0.05, kind
+        assert abs(float(x.mean())) < 0.05, kind
+
 def main():
     check_ca()
     check_majority()
@@ -3823,6 +3859,8 @@ def main():
     check_exp174_ws_exact()
     check_exp175_determinant()
     check_exp176_hk_n()
+    check_exp177_random_fibonacci()
+    check_exp178_det_kurtosis()
     print("experiment invariant tests passed")
 
 
