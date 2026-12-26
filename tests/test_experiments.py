@@ -3529,6 +3529,41 @@ def check_exp170_bt_king_n():
     assert k==1.0 and cy==1.0
 
 
+def check_exp171_random_linear_code():
+    e = load("exp171_random_linear_code")
+    import random
+    # known answer: repetition-like check via brute force on a fixed small
+    # generator replicated independently here (all subset XORs)
+    rng = random.Random(7)
+    n, k = 12, 5
+    rows = [rng.getrandbits(n) for _ in range(k)]
+    brute = min(
+        bin(__import__("functools").reduce(int.__xor__,
+              [rows[i] for i in range(k) if mask >> i & 1], 0)).count("1")
+        for mask in range(1, 1 << k))
+    rng2 = random.Random(7)
+    # regenerate identical rows inside the function by reseeding same way:
+    # linear_min_weight draws k rows first, so same seed -> same code
+    best, _ = e.linear_min_weight(n, k, rng2)
+    assert best == brute, (best, brute)
+    # invariant: min weight between 1 and n; unstructured identical words -> 0
+    assert 1 <= best <= n
+    assert e.unstructured_min_dist(8, 2, random.Random(3)) >= 0
+
+def check_exp172_ws_scaling():
+    e = load("exp172_ws_shortcut_scaling")
+    import random
+    # known answer: ring n=1000 k=4 mean 125.375, diameter 250
+    l0, d0 = e.ring_stats(1000, 4)
+    assert abs(l0 - 125.375375) < 1e-6 and d0 == 250
+    # invariant: adjacency symmetric, no self-loops, connected (BFS covers all)
+    adj = e.ws_graph(200, 4, 0.05, random.Random(5))
+    for i in range(200):
+        assert i not in adj[i]
+        for j in adj[i]:
+            assert i in adj[j]
+    assert min(e.bfs(adj, 0)) >= 0
+
 def main():
     check_ca()
     check_majority()
@@ -3700,6 +3735,8 @@ def main():
     check_exp168_bt_king()
     check_exp169_ws()
     check_exp170_bt_king_n()
+    check_exp171_random_linear_code()
+    check_exp172_ws_scaling()
     print("experiment invariant tests passed")
 
 
