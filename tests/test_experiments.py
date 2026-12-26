@@ -3839,6 +3839,44 @@ def check_exp188_jitter_closest_pair():
     assert len(cells) == 64
 
 
+def check_exp189_matrix_product():
+    e = load("exp189_matrix_product_lyapunov")
+    import math as _math
+    import numpy as _np
+    # known answers: QR theory lambdas, gap ln2 in d=2, 1.0 in d=3
+    lam2 = e.theory_lambdas(2)
+    assert abs(lam2[0] - 0.0580) < 1e-3 and abs(lam2[1] + 0.6352) < 1e-3
+    assert abs((lam2[0] - lam2[1]) - _math.log(2)) < 1e-9
+    lam3 = e.theory_lambdas(3)
+    assert abs(lam3[0] - 0.3648) < 1e-3 and abs(lam3[2] - lam2[1]) < 1e-12
+    # invariant: QR step reconstructs Z = Q R with orthonormal Q
+    rng = _np.random.default_rng(189)
+    Z = rng.standard_normal((50, 3, 3))
+    Q, logr = e.qr_step(Z)
+    gram = _np.einsum("cji,cjk->cik", Q, Q)
+    assert _np.abs(gram - _np.eye(3)).max() < 1e-10
+    # short Ginibre run near theory; Rademacher absorption is certain
+    est, _ = e.lyapunov(2, 4000, 60, rng)
+    assert abs(est[:, 0].mean() - lam2[0]) < 0.02
+    rate, abs_frac, med_t, sing = e.rademacher_absorption(2000, 300, rng)
+    assert abs_frac > 0.99 and med_t < 50 and abs(sing - 0.5) < 0.05
+
+
+def check_exp190_cover_correction():
+    e = load("exp190_cover_correction")
+    import math as _math
+    import numpy as _np
+    rng = _np.random.default_rng(190)
+    # invariant: cover time >= n-1, last site valid, boundary slower
+    t_torus, last = e.cover(12, 40, rng)
+    assert t_torus.min() >= 143 and last.min() >= 0 and last.max() < 144
+    t_bnd, last_b = e.cover(12, 40, rng, boundary=True)
+    assert t_bnd.min() >= 143 and t_bnd.mean() > t_torus.mean()
+    # known answer: const_of inverts mean = c n (ln n)^2
+    assert abs(e.const_of(0.3183 * 4096 * _math.log(4096) ** 2, 64)
+               - 0.3183) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -4028,6 +4066,8 @@ def main():
     check_exp186_systematic_code()
     check_exp187_cover_time()
     check_exp188_jitter_closest_pair()
+    check_exp189_matrix_product()
+    check_exp190_cover_correction()
     print("experiment invariant tests passed")
 
 
