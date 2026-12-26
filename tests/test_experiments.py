@@ -4268,6 +4268,43 @@ def check_exp212_discrete_records():
     p = np.zeros(5); p[-1] = 1.0
     assert (e.nonuniform_strict_counts(p, 100, 20, rng) == 1).all()
 
+def check_exp213_bloom():
+    import numpy as np
+    e = load("exp213_bloom_filter")
+    rng = np.random.default_rng(13)
+    # invariant: no false negatives; occupancy in [0,1]
+    occ, fp, mem = e.trial(8192, 1000, 6, 5000, rng)
+    assert mem == 1.0 and 0 <= occ <= 1 and 0 <= fp <= 1
+    # known answer: k=1 FP equals occupancy in expectation; identical
+    # hashes collapse to effective k=1 (occupancy ~1-exp(-n/m))
+    occ_i, fp_i, _ = e.trial(8192, 1000, 6, 20000, rng, mode="identical")
+    assert abs(occ_i - (1 - 2.718281828 ** (-1000 / 8192))) < 0.02
+    assert abs(fp_i - occ_i) < 0.02
+    # double hashing: hashes within a row are an arithmetic progression
+    h = e.hashes(rng, 50, 6, 8192, "double")
+    diffs = (h[:, 1:] - h[:, :-1]) % 8192
+    assert (diffs == diffs[:, :1]).all()
+
+
+def check_exp214_metropolis_finite_d():
+    import numpy as np
+    e = load("exp214_metropolis_finite_d")
+    # known-answer limits: tiny proposal accepts ~always, huge ~never
+    acc, esjd = e.run_chains(10, 0.01, chains=32, steps=600, seed=5)
+    assert acc.mean() > 0.95 and esjd.min() >= 0
+    acc, _ = e.run_chains(10, 30.0, chains=32, steps=600, seed=6)
+    assert acc.mean() < 0.02
+    # Laplace target runs and acceptance in a loose band at ell=2.38
+    acc, _ = e.run_chains(50, 2.38, chains=64, steps=1200, seed=7,
+                          target="laplace")
+    assert 0.15 < acc.mean() < 0.40
+    # quad_argmax recovers a known quadratic peak
+    ells = (1.6, 2.0, 2.38, 2.8, 3.4)
+    hs = [1.3 - (np.log(l) - np.log(2.38)) ** 2 for l in ells]
+    accs = [0.43, 0.32, 0.234, 0.165, 0.09]
+    ell_star, h_star, acc_star = e.quad_argmax(ells, hs, accs)
+    assert abs(ell_star - 2.38) < 0.05 and abs(acc_star - 0.234) < 0.02
+
 
 def main():
     check_ca()
@@ -4482,6 +4519,8 @@ def main():
     check_exp210_ba_max()
     check_exp211_metropolis()
     check_exp212_discrete_records()
+    check_exp213_bloom()
+    check_exp214_metropolis_finite_d()
     print("experiment invariant tests passed")
 
 
