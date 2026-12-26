@@ -3300,6 +3300,47 @@ def check_exp156_sir_gamma():
         assert 1 <= t <= 200
 
 
+def check_exp157_quantum_walk():
+    e = load("exp157_quantum_walk")
+    # known answer: t=1 symmetric coin -> P(-1)=P(+1)=0.5
+    p1 = e.quantum_probs(1)
+    assert abs(p1[0] - 0.5) < 1e-12 and abs(p1[2] - 0.5) < 1e-12
+    # invariants: total probability 1, mean 0, parity (x%2 == t%2)
+    for t in (10, 51):
+        probs = e.quantum_probs(t)
+        assert abs(sum(probs) - 1.0) < 1e-9
+        mean = sum((i - t) * p for i, p in enumerate(probs))
+        assert abs(mean) < 1e-9
+        for i, p in enumerate(probs):
+            if (i - t) % 2 != t % 2:
+                assert p < 1e-15
+    # classical known answer: std = sqrt(t)
+    cp = e.classical_probs(100)
+    var = sum((i - 100) ** 2 * p for i, p in enumerate(cp))
+    assert abs(math.sqrt(var) - 10.0) < 1e-9
+    # decoherence with p=0 must reproduce the ballistic std
+    std, _ = e.decoherence_std(50, 0.0, 20, 1)
+    assert abs(std / 50 - 0.5412) < 0.01
+
+
+def check_exp158_assignment_scaling():
+    e = load("exp158_assignment_scaling")
+    import itertools
+    # brute-force cross-check (independent implementation), small n
+    for seed in range(10):
+        rng = random.Random(1000 + seed)
+        n = 7
+        cost = [[rng.expovariate(1.0) for _ in range(n)] for _ in range(n)]
+        total, assign = e.hungarian(cost)
+        brute = min(sum(cost[i][perm[i]] for i in range(n))
+                    for perm in itertools.permutations(range(n)))
+        assert abs(total - brute) < 1e-9
+        assert sorted(assign) == list(range(n))
+    # known answer: identity-optimal 2x2
+    total, assign = e.hungarian([[0.1, 5.0], [5.0, 0.2]])
+    assert abs(total - 0.3) < 1e-12 and assign == [0, 1]
+
+
 def main():
     check_ca()
     check_majority()
@@ -3457,6 +3498,8 @@ def main():
     check_exp154_schelling_cliff()
     check_exp155_assignment()
     check_exp156_sir_gamma()
+    check_exp157_quantum_walk()
+    check_exp158_assignment_scaling()
     print("experiment invariant tests passed")
 
 
