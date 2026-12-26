@@ -3682,6 +3682,30 @@ def check_exp178_det_kurtosis():
         assert abs(float(x.var()) - 1.0) < 0.05, kind
         assert abs(float(x.mean())) < 0.05, kind
 
+def check_exp179_random_transpositions():
+    e = load("exp179_random_transpositions")
+    # known answers: identity cycles = n, one n-cycle = 1
+    assert e.cycles_of(list(range(10))) == 10
+    assert e.cycles_of([(i + 1) % 10 for i in range(10)]) == 1
+    # invariant: untouched mean at c=0.5 is O(1), fixed >= untouched-ish scale
+    out = e.run(50, 400, 179)
+    assert 0.5 < out[0.5]["u_mean"] < 1.6
+    assert out[0.25]["u_mean"] > 3 * out[0.5]["u_mean"]
+
+def check_exp180_det_left_tail():
+    e = load("exp180_det_left_tail")
+    import numpy as np
+    # known answer: bound is (n-1)ln2; Hadamard-type det hits bound scale
+    assert abs(e.min_logdet(16) - 15 * math.log(2)) < 1e-12
+    # structural invariant: every finite slogdet of a +-1 matrix is
+    # either >= bound-0.01 or an impossible (singular) value far below
+    rng = np.random.default_rng(180)
+    rad = rng.choice([-1.0, 1.0], size=(300, 12, 12))
+    sign, logdet = np.linalg.slogdet(rad)
+    finite = logdet[np.isfinite(logdet)]
+    assert not ((finite > e.min_logdet(12) - 5) & (finite < e.min_logdet(12) - 0.01)).any()
+
+
 def main():
     check_ca()
     check_majority()
@@ -3861,6 +3885,8 @@ def main():
     check_exp176_hk_n()
     check_exp177_random_fibonacci()
     check_exp178_det_kurtosis()
+    check_exp179_random_transpositions()
+    check_exp180_det_left_tail()
     print("experiment invariant tests passed")
 
 
