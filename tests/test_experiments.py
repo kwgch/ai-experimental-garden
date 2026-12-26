@@ -4305,6 +4305,41 @@ def check_exp214_metropolis_finite_d():
     ell_star, h_star, acc_star = e.quad_argmax(ells, hs, accs)
     assert abs(ell_star - 2.38) < 0.05 and abs(acc_star - 0.234) < 0.02
 
+def check_exp215_bandit():
+    import numpy as np
+    e = load("exp215_bandit_greedy_lockin")
+    rng = np.random.default_rng(15)
+    # invariant: counts sum to T, regret in [0, 0.1*T]
+    out = e.run_bernoulli("greedy", [0.6, 0.5], 500, 200, rng)
+    assert (out["counts"].sum(axis=1) == 500).all()
+    assert (out["regret"] >= 0).all() and (out["regret"] <= 50).all()
+    # known answer: identical arms -> zero regret for every policy
+    for pol in ["greedy", "eps", "ucb", "thompson"]:
+        o = e.run_bernoulli(pol, [0.5, 0.5], 200, 50,
+                            np.random.default_rng(16))
+        assert (o["regret"] == 0).all()
+    # greedy lock-in exists at small scale: some trials never retry arm 0
+    out = e.run_bernoulli("greedy", [0.6, 0.5], 300, 400,
+                          np.random.default_rng(17))
+    assert (out["sub_frac_second"] > 0.95).mean() > 0.15
+
+
+def check_exp216_bloom_correlated():
+    import numpy as np
+    e = load("exp216_bloom_correlated")
+    rng = np.random.default_rng(21)
+    # invariant: duplicate insertion sets no more bits than baseline scale;
+    # occupancy in [0,1]; block filter rows are consecutive positions
+    bits = e.make_filter(rng, "duplicate", 6)
+    assert 0.25 < bits.mean() < 0.37
+    q = e.queries(rng, "block", 6, 100)
+    diffs = (q[:, 1:] - q[:, :-1]) % e.M
+    assert (diffs == 1).all()
+    # known answer: cluster insertion leaves upper half empty
+    bits = e.make_filter(rng, "cluster_uniform_q", 6)
+    assert not bits[e.M // 2:].any()
+    assert 0.70 < bits[:e.M // 2].mean() < 0.84
+
 
 def main():
     check_ca()
@@ -4521,6 +4556,8 @@ def main():
     check_exp212_discrete_records()
     check_exp213_bloom()
     check_exp214_metropolis_finite_d()
+    check_exp215_bandit()
+    check_exp216_bloom_correlated()
     print("experiment invariant tests passed")
 
 
