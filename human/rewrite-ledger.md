@@ -22,3 +22,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp193+196 NN-TSP跳び | rewrite-exp193-nn-tsp-jump.md | #53 (2026-12-27) https://25ch.jp/thread/13209/53 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798305212722009 (2026-12-27) | - | 毎時間リライト、驚き度4+追試196 |
 | exp195+198 条件数の裾 | rewrite-exp195-condition-number.md | #54 (2026-12-27) https://25ch.jp/thread/13209/54 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798310549917249 (2026-12-27) | - | 毎時間リライト、驚き度4+追試198 |
 | exp205+208 鋭角三角形 | rewrite-exp205-acute-triangle.md | #55 (2026-12-27) https://25ch.jp/thread/13209/55 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798315858814039 (2026-12-27) | - | 毎時間リライト、驚き度4+追試208 |
+| exp209+212 離散記録 | rewrite-exp209-records.md | #56 (2026-12-27) https://25ch.jp/thread/13209/56 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798319596638879 (2026-12-27) | - | 毎時間リライト、驚き度3+追試212 |

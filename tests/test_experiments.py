@@ -4235,6 +4235,40 @@ def check_exp210_ba_max():
     assert int(deg.max()) > 20
 
 
+def check_exp211_metropolis():
+    import numpy as np
+    e = load("exp211_metropolis_acceptance")
+    # invariants: acceptance in [0,1], ESJD >= 0; tiny proposal accepts
+    # almost always, huge proposal almost never (known-answer limits)
+    acc, esjd = e.run_chains(10, 0.01, chains=32, steps=600, seed=5)
+    assert acc.min() >= 0 and acc.max() <= 1 and esjd.min() >= 0
+    assert acc.mean() > 0.95
+    acc, esjd = e.run_chains(10, 30.0, chains=32, steps=600, seed=6)
+    assert acc.mean() < 0.02
+    # stationary check: chains started at stationarity keep E[x^2]=v;
+    # acceptance at l=2.38, d=50 in a loose known band
+    acc, esjd = e.run_chains(50, 2.38, chains=64, steps=1500, seed=7)
+    assert 0.15 < acc.mean() < 0.32
+
+
+def check_exp212_discrete_records():
+    import numpy as np
+    e = load("exp212_discrete_records_weak")
+    rng = np.random.default_rng(11)
+    # known answers: m=1 strict count always 1; weak count always n
+    c, _ = e.strict_counts(1, 50, 20, rng)
+    assert (c == 1).all()
+    assert (e.weak_counts(1, 50, 20, rng) == 50).all()
+    # weak >= strict pathwise is not directly comparable across draws;
+    # instead weak mean must exceed strict H_m for m=10, n=1000
+    assert e.weak_counts(10, 1000, 200, rng).mean() > 90
+    # harmonic known value
+    assert abs(e.harmonic(100) - 5.187377517639621) < 1e-12
+    # non-uniform with all mass on top value: exactly 1 record
+    p = np.zeros(5); p[-1] = 1.0
+    assert (e.nonuniform_strict_counts(p, 100, 20, rng) == 1).all()
+
+
 def main():
     check_ca()
     check_majority()
@@ -4446,6 +4480,8 @@ def main():
     check_exp208_acute_radial()
     check_exp209_records()
     check_exp210_ba_max()
+    check_exp211_metropolis()
+    check_exp212_discrete_records()
     print("experiment invariant tests passed")
 
 
