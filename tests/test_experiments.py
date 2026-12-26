@@ -2918,6 +2918,39 @@ def check_exp134_hull_shape():
     assert abs(e.polygon_area(h1) - e.polygon_area(h2)) < 1e-9
 
 
+def check_exp135_random_3sat():
+    e = load("exp135_random_3sat")
+    rng = random.Random(135)
+    # Independent brute-force cross-checks on small instances.
+    for _ in range(150):
+        clauses = e.gen_3sat(10, rng.randint(10, 60), rng)
+        sat, _ = e.dpll(clauses, 10)
+        assert sat == e.brute_sat(clauses, 10)
+    for _ in range(150):
+        clauses = e.gen_2sat(9, rng.randint(5, 20), rng)
+        assert e.sat_2sat(clauses, 9) == e.brute_sat(clauses, 9)
+    # Known answers: all four sign combos on two vars is UNSAT.
+    assert not e.sat_2sat([(0, 1), (0, ~1), (~0, 1), (~0, ~1)], 2)
+    assert e.sat_2sat([(0, 1), (0, ~1)], 2)
+
+
+def check_exp136_cf_conditional():
+    e = load("exp136_cf_conditional")
+    # K=1 is unconditional: formula must reduce to log2(4/3).
+    assert abs(e.approx_formula(1) - math.log2(4 / 3)) < 1e-12
+    # Exact Gauss-measure series equals the closed form (telescoping).
+    for k in (2, 3, 10):
+        assert abs(e.exact_gauss(k, terms=50000) - e.approx_formula(k)) < 1e-7
+    # Monotone approach to 1/2 from below.
+    vals = [e.approx_formula(k) for k in (1, 3, 10, 100, 1000)]
+    assert vals == sorted(vals) and vals[-1] < 0.5
+    # Suffix aggregation on synthetic bins.
+    bins = [[10, 4, 6, 1], [10, 5, 6, 1], [10, 5, 7, 1],
+            [10, 5, 7, 1], [10, 5, 7, 1], [10, 5, 7, 1]]
+    assert e.suffix(bins, 100) == [20, 10, 14, 2]
+
+
+
 def main():
     check_ca()
     check_majority()
@@ -3053,6 +3086,8 @@ def main():
     check_exp132_beta_quantization()
     check_exp133_continued_fraction()
     check_exp134_hull_shape()
+    check_exp135_random_3sat()
+    check_exp136_cf_conditional()
     print("experiment invariant tests passed")
 
 
