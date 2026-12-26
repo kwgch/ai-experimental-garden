@@ -3765,6 +3765,37 @@ def check_exp184_dag_sd():
     assert b2.std()>b1.std()
     assert 0.52<b2.mean()/400<0.64
 
+def check_exp185_closest_pair():
+    e = load("exp185_closest_pair")
+    import random as _random
+    rng = _random.Random(185)
+    # grid search must match independent brute force (2D and 3D, torus wrap)
+    for dim in (2, 3):
+        pts = [tuple(rng.random() for _ in range(dim)) for _ in range(80)]
+        assert abs(e.min_pair_torus(pts, dim)
+                   - e.brute_min_pair_torus(pts, dim)) < 1e-12
+    # known answer: equally spaced circle points -> min gap exactly 1/n
+    assert abs(e.min_gap_circle([i / 50 for i in range(50)]) - 0.02) < 1e-12
+    # known answer: two points across the torus seam are 0.02 apart
+    assert abs(e.min_pair_torus([(0.01, 0.5), (0.99, 0.5)], 2) - 0.02) < 1e-12
+
+def check_exp186_systematic_code():
+    e = load("exp186_systematic_code")
+    import random as _random
+    from functools import reduce
+    # meet-in-the-middle vs independent brute-force subset XORs
+    rng = _random.Random(186)
+    rows = e.systematic_rows(14, 6, rng)
+    brute = min(bin(reduce(int.__xor__,
+                           [rows[i] for i in range(6) if mask >> i & 1], 0)
+                    ).count("1") for mask in range(1, 1 << 6))
+    assert e.min_weight_rows(rows) == brute
+    # known answer: identity generator (P=0) has min weight 1
+    assert e.min_weight_rows([1 << i for i in range(8)]) == 1
+    # invariant: systematic rows carry the identity block
+    rows = e.systematic_rows(40, 16, _random.Random(7))
+    assert all((rows[i] & 0xFFFF) == (1 << i) for i in range(16))
+
 
 def main():
     check_ca()
@@ -3951,6 +3982,8 @@ def main():
     check_exp182_bt_king_n401()
     check_exp183_random_regular()
     check_exp184_dag_sd()
+    check_exp185_closest_pair()
+    check_exp186_systematic_code()
     print("experiment invariant tests passed")
 
 
