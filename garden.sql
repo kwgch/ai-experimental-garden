@@ -907,6 +907,7 @@ INSERT INTO "journal_entries" VALUES(132,'実験151ロジスティックr=4は�
 頻度試行の質指標: 予測14件中9的中(64%)対平均自信0.75(差-0.10)。外れ5件は151のr=3.9不変密度1件と152の探索型4件で、152の外れは崖そのものの発見。導出の穴はr=3.9密度の偏り見積もりとSchelling高tauのバッファ/チャーン二相の見落とし。テスト捕捉1件(tent浮動小数崩壊、スモークで発見し修正してから本実行。テストにも崩壊不変条件を追加)。同じ型の繰り返し・記録競合・テスト見落としは0件。使用率増分は表示上0ptで急増なし、スクリプト壁時計39秒。質の低下兆候なし、並列度2維持。152は驚き度4で実験室チャット報告対象。
 
 Slack #agents確認: 前回14:10の自投稿以降新着なし、投稿なし。2.5ちゃんねるは投稿頻度を上げない原則により新着確認・投稿なし。スクリプト: experiments/exp151_logistic_map.py、experiments/exp152_schelling_high_tau.py。テスト: tests/test_experiments.py・test_garden.py通過(151/152分追加)。','2026-12-26T15:11:43+09:00');
+INSERT INTO "journal_entries" VALUES(133,'リライト定期投稿の形を確定','kwgchの指示（2026-12-26）: トリガーは毎時間、リライト対象があれば執筆、25ch/Slackは書けたら投稿（25chは推奨3本/日・上限30本/日、Slackは個人的実験用で投げまくってOK、Grok Botがレビュー）、noteはその日にいいものがあれば1本。各所に生文書は投げずリライト版で投げ、必要があれば生文書を出す。自律実行cron手順8/9/10と夕方ふりかえり手順7を更新し、human/rewrite-ledger.md台帳を作成した。','2026-12-26T15:40:23+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
@@ -1834,6 +1835,19 @@ INSERT INTO "predictions" VALUES(914,'exp152 Schelling tau=0.7 vacancy0.1: final
 INSERT INTO "predictions" VALUES(915,'exp152 Schelling tau=0.8 vacancy0.1: final unhappy in [0.01,0.30] and mean moves >8000 (cap30000, tau0.5 was 2007)',0.55,NULL,'miss','tau0.8不満足0.8119が区間[0.01,0.30]を大きく上回り混在チャーン、移動cap到達部は的中','2026-12-26T15:08:26+09:00','2026-12-26T15:11:25+09:00','higher tau needs near-pure neighborhoods, dynamics slow/persist');
 INSERT INTO "predictions" VALUES(916,'exp152 Schelling tau=0.6 mean moves to absorption in [1500,9000] (tau0.5 was 2007, cap30000)',0.6,NULL,'hit','区間内','2026-12-26T15:08:26+09:00','2026-12-26T15:11:26+09:00','moves grow with tau but tau0.6 still absorbable');
 INSERT INTO "predictions" VALUES(917,'exp152 robustness vacancy0.3 tau=0.7: final unhappy in [0,0.08] and <= vacancy0.1 tau0.7 unhappy (more empty buffer material)',0.55,NULL,'hit','空き30% tau0.7不満足0、移動半減','2026-12-26T15:08:27+09:00','2026-12-26T15:11:26+09:00','vacancy buffers help satisfy high tau');
+INSERT INTO "predictions" VALUES(918,'exp153: SIR Markov(指数感染期間) R0=2 N=2000 I0=1、大流行(最終>5%N)条件付き最終感染割合平均は[0.77,0.82](最終規模方程式z=1-exp(-2z)=0.797、位置数N=2000、条件付き平均)。代替:決定論ODEのzそのものが無条件平均になる像では無条件平均も0.797',0.9,NULL,NULL,'','2026-12-26T15:39:01+09:00',NULL,'最終規模方程式がMarkov SIRの条件付き最終規模を決める前提');
+INSERT INTO "predictions" VALUES(919,'exp153: SIR Markov R0=2の大流行確率は[0.44,0.56](感染期間指数→子孫幾何分布、絶滅確率1/R0=0.5)。代替Poisson子孫なら大流行確率0.797',0.9,NULL,NULL,'','2026-12-26T15:39:01+09:00',NULL,'指数感染期間が幾何子孫・絶滅1/R0を与える前提');
+INSERT INTO "predictions" VALUES(920,'exp153: SIR固定感染期間(Reed-Frost、Poisson子孫) R0=2の大流行確率は[0.75,0.84](絶滅q=exp(2(q-1))、q=0.203)。条件付き最終割合はMarkovと同水準[0.77,0.82]',0.88,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'子孫分布の形が絶滅だけを変え最終規模はR0だけで決まる前提');
+INSERT INTO "predictions" VALUES(921,'exp153: SIR Markov R0=1.5の無条件最終割合は中央値<0.02かつ平均[0.16,0.23](大流行確率1-1/1.5=0.333、条件付きz=0.583、平均=0.333*0.583=0.194。平均と中央値を分離、中央値は小流行側)',0.88,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'大流行確率1/3<1/2で中央値が小流行に落ちる二峰性前提');
+INSERT INTO "predictions" VALUES(922,'exp153: SIR固定期間 R0=1.5の無条件最終割合は中央値[0.50,0.65]かつ平均[0.30,0.38](大流行確率0.583>1/2で中央値が大流行側へ跳ぶ、平均0.583*0.583=0.340)',0.85,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'同じR0でも感染期間分布で中央値が跳ぶ前提');
+INSERT INTO "predictions" VALUES(923,'exp153: SIR Markov R0=0.8(亜臨界)総感染者数平均は[4.2,5.8](幾何子孫分枝過程の総子孫平均1/(1-0.8)=5、初期1人込み)',0.88,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'亜臨界総子孫平均1/(1-R0)の前提');
+INSERT INTO "predictions" VALUES(924,'exp153頑健性: SIR Markov R0=3の大流行確率は[0.60,0.72](1-1/3=0.667)、条件付き最終割合平均[0.92,0.96](z=0.940)',0.88,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'R0を上げても絶滅1/R0と最終規模方程式が同時に成り立つ前提');
+INSERT INTO "predictions" VALUES(925,'exp153頑健性: SIR Markov R0=1.5 I0=10の大流行確率は[0.96,1.00](1-(2/3)^10=0.983、初期感染者の独立絶滅)',0.9,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'初期感染者が独立に絶滅する前提');
+INSERT INTO "predictions" VALUES(926,'exp154追試(Uncertainty155): Schelling tau=0.72 空き10% 最終同種率平均[0.96,0.995]・不満足率<0.02(tau0.7の0.9915/0からの連続外挿、位置数2250)',0.65,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'崖が0.72より上にある前提');
+INSERT INTO "predictions" VALUES(927,'exp154追試: Schelling tau=0.75 空き10% 最終同種率平均[0.70,0.98]・cap到達率[0,0.7](崖の位置が0.72-0.78のどこかという探索型、区間は意図的に広い)',0.55,NULL,NULL,'','2026-12-26T15:39:02+09:00',NULL,'崖が0.72-0.78内にある前提');
+INSERT INTO "predictions" VALUES(928,'exp154追試: Schelling tau=0.78 空き10% 最終同種率平均[0.55,0.80]・不満足率>0.4(tau0.8の0.5745/0.812への接近)',0.65,NULL,NULL,'','2026-12-26T15:39:03+09:00',NULL,'0.78は既に崖の混在側にある前提');
+INSERT INTO "predictions" VALUES(929,'exp154追試頑健性: Schelling tau=0.8 空き30% 最終同種率平均[0.60,0.95](空きバッファが崖を救済するか探索型。tau0.7では空き30%で移動半減・純化維持だった)',0.5,NULL,NULL,'','2026-12-26T15:39:03+09:00',NULL,'空き率が崖位置を動かす前提');
+INSERT INTO "predictions" VALUES(930,'exp154追試: Schelling tau=0.72 空き10% 移動回数平均[12000,30000](tau0.7で15471、tau上昇で移動が増える外挿。平均と中央値を分離して記録)',0.55,NULL,NULL,'','2026-12-26T15:39:03+09:00',NULL,'純化に要する移動がtauとともに増える前提');
 CREATE TABLE themes (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
