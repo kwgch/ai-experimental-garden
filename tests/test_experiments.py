@@ -3169,6 +3169,36 @@ def check_exp148_nn_anisotropy_cluster():
         assert 0.3 < a["mutual"] < 0.85
 
 
+def check_exp149_schelling():
+    e = load("exp149_schelling_segregation")
+    # known answer: uniform grid -> same fraction 1; checkerboard -> 4/8
+    grid = [0] * (e.L * e.L)
+    assert e.same_frac(grid, 0) == 1.0
+    grid = [(x + y) % 2 for x in range(e.L) for y in range(e.L)]
+    assert abs(e.same_frac(grid, 25 * e.L + 25) - 0.5) < 1e-12
+    # short run: segregation rises, unhappy fraction does not rise
+    r = e.run(0.3, 0.1, random.Random(1))
+    assert r["fin_mean"] > r["init_mean"] + 0.1
+    assert r["fin_unhappy"] <= r["init_unhappy"]
+    assert 0 < r["moves"] < e.CAP
+
+
+def check_exp150_penney_median_mean():
+    e = load("exp150_penney_median_mean")
+    # known answers from exp141 (L=3): means 14/10/8, medians 10/8/7
+    assert e.mean_wait((1, 1, 1)) == 14 and e.median_wait((1, 1, 1)) == 10
+    assert e.mean_wait((1, 0, 1)) == 10 and e.median_wait((1, 0, 1)) == 8
+    assert e.mean_wait((1, 1, 0)) == 8 and e.median_wait((1, 1, 0)) == 7
+    # Conway race known answer: THH beats HHH with prob 7/8
+    assert abs(e.race_win((0, 1, 1), (1, 1, 1)) - 7 / 8) < 1e-12
+    # equal mean wait => equal median (small L exhaustive)
+    import itertools
+    groups = {}
+    for p in itertools.product((0, 1), repeat=6):
+        groups.setdefault(e.mean_wait(p), set()).add(e.median_wait(p))
+    assert all(len(v) == 1 for v in groups.values())
+
+
 def main():
     check_ca()
     check_majority()
@@ -3318,6 +3348,8 @@ def main():
     check_exp146_jitter_sweep()
     check_exp147_broken_stick()
     check_exp148_nn_anisotropy_cluster()
+    check_exp149_schelling()
+    check_exp150_penney_median_mean()
     print("experiment invariant tests passed")
 
 
