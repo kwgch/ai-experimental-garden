@@ -3973,6 +3973,47 @@ def check_exp194_kk_scaling():
             assert e.kk_discrepancy(x) <= float(x.max()) + 1e-12
 
 
+def check_exp195_mp_condition():
+    e = load("exp195_mp_condition")
+    import numpy as _np
+    rng = _np.random.default_rng(195)
+    # known answer: identity-like edges via deterministic diagonal scaling
+    # edges() on small sizes: cond >= 1, smin <= smax, support fraction in [0,1]
+    r = e.edges(rng, 20, 80, 30)
+    assert _np.all(r["cond"] >= 1.0 - 1e-9)
+    assert _np.all(r["smin"] <= r["smax"] + 1e-9)
+    assert _np.all((r["in_support"] >= 0) & (r["in_support"] <= 1))
+    # trace invariant: mean eigenvalue of (1/m)XX^T = ||X||_F^2/(n m) ~ 1
+    assert abs(float(r["mean_eig"].mean()) - 1.0) < 0.05
+    # independent implementation: svd vs gram eigenvalues on one matrix
+    X = rng.standard_normal((15, 40))
+    s = _np.linalg.svd(X, compute_uv=False)
+    ev = _np.linalg.eigvalsh(X @ X.T)
+    assert abs(s[0] - _np.sqrt(max(ev[-1], 0))) < 1e-8
+    assert abs(s[-1] - _np.sqrt(max(ev[0], 0))) < 1e-8
+
+
+def check_exp196_nn_tsp_starts():
+    e = load("exp196_nn_tsp_starts")
+    import numpy as _np
+    # known answer: 4 corners of unit square, NN tour length = 4 (perimeter)
+    pts = _np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    order, edges, closing = e.nn_tour(pts, 0)
+    assert sorted(order) == [0, 1, 2, 3]
+    assert abs(edges.sum() + closing - 4.0) < 1e-12
+    # invariants: permutation, n-1 edges, each step is nearest unvisited
+    rng = _np.random.default_rng(196)
+    pts = rng.random((60, 2))
+    order, edges, closing = e.nn_tour(pts, 3)
+    assert sorted(order) == list(range(60)) and len(edges) == 59
+    seen = {order[0]}
+    for i, step in enumerate(edges):
+        rest = [j for j in range(60) if j not in seen]
+        dmin = min(_np.hypot(*(pts[j] - pts[order[i]])) for j in rest)
+        assert abs(step - dmin) < 1e-12
+        seen.add(order[i + 1])
+
+
 def main():
     check_ca()
     check_majority()
@@ -4168,6 +4209,8 @@ def main():
     check_exp192_rademacher_absorption()
     check_exp193_nn_tsp()
     check_exp194_kk_scaling()
+    check_exp195_mp_condition()
+    check_exp196_nn_tsp_starts()
     print("experiment invariant tests passed")
 
 
