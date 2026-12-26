@@ -2789,6 +2789,48 @@ def check_exp126_bootstrap_torus():
     assert final2.sum() == 1
 
 
+def check_exp127_balls_bins():
+    e = load("exp127_balls_bins_maxload")
+    # Known Poisson tails: P(Pois(1)>=1)=1-e^-1, P(>=2)=1-2/e.
+    assert abs(e.poisson_tail(1.0, 1) - (1 - math.exp(-1))) < 1e-12
+    assert abs(e.poisson_tail(1.0, 2) - (1 - 2 / math.e)) < 1e-12
+    assert abs(e.poisson_tail(2.0, 1) - (1 - math.exp(-2))) < 1e-12
+    # Invariants: max between ceil(m/n) and m; rates in [0,1].
+    import numpy as np
+    rng = np.random.default_rng(127)
+    for n, m in [(10, 10), (50, 100), (7, 3)]:
+        mx, empty, single = e.trial_stats(n, m, rng)
+        assert math.ceil(m / n) <= mx <= m
+        assert 0.0 <= empty <= 1.0 and 0.0 <= single <= 1.0
+
+
+def check_exp128_voter_gap():
+    e = load("exp128_voter_gap_shape")
+    # Invariants: signed gaps sum to N, signs alternate, count even
+    # (or a single consensus domain).
+    rng = random.Random(128)
+    for _ in range(20):
+        signed = e.simulate_signed(100, 0.5, 30, rng)
+        assert sum(g for g, _ in signed) == 100
+        assert all(g >= 1 for g, _ in signed)
+        if len(signed) > 1:
+            assert len(signed) % 2 == 0
+            assert all(signed[i][1] == -signed[i + 1][1]
+                       for i in range(len(signed) - 1))
+    # Martingale invariant: mean +1 fraction stays at p_init even
+    # though walls cross site 0 (catches sign-anchor bugs; exp128
+    # smoke found +fraction drifting 0.2 -> 0.38 before the fix).
+    rng = random.Random(1282)
+    tot = 0
+    for _ in range(60):
+        signed = e.simulate_signed(500, 0.2, 100, rng)
+        tot += sum(g for g, s in signed if s == 1)
+    assert abs(tot / (60 * 500) - 0.2) < 0.06
+    # Quantile known answer on a sorted list.
+    assert e.quantile(list(range(101)), 0.5) == 50
+    assert e.quantile(list(range(101)), 0.1) == 10
+
+
 def main():
     check_ca()
     check_majority()
@@ -2916,6 +2958,8 @@ def main():
     check_exp124_recursive_tree_maxdeg()
     check_exp125_voter()
     check_exp126_bootstrap_torus()
+    check_exp127_balls_bins()
+    check_exp128_voter_gap()
     print("experiment invariant tests passed")
 
 
