@@ -2951,6 +2951,48 @@ def check_exp136_cf_conditional():
 
 
 
+def check_exp137_poisson_voronoi():
+    e = load("exp137_poisson_voronoi")
+    # Known answer: unit square area/perimeter.
+    a, p = e.polygon_area_perim([(0, 0), (1, 0), (1, 1), (0, 1)])
+    assert abs(a - 1.0) < 1e-12 and abs(p - 4.0) < 1e-12
+    # Regular 4x4 grid on torus: every cell is a unit square.
+    pts = [(i + 0.5, j + 0.5) for j in range(4) for i in range(4)]
+    areas, sides, perims = e.cells(pts, 4.0)
+    assert all(abs(x - 1.0) < 1e-9 for x in areas)
+    assert all(s == 4 for s in sides)
+    assert all(abs(x - 4.0) < 1e-9 for x in perims)
+    # Structural invariants on random points: areas partition the torus
+    # and mean side count is exactly 6 (Euler, generic position).
+    rng = random.Random(137)
+    pts, side = e.poisson_points(300, rng)
+    areas, sides, _ = e.cells(pts, side)
+    assert abs(sum(areas) - 300.0) < 1e-6
+    assert abs(sum(sides) / len(sides) - 6.0) < 1e-9
+
+
+def check_exp138_2sat_window():
+    e = load("exp138_2sat_window")
+    rng = random.Random(138)
+    # Independent brute-force cross-check on small instances.
+    for _ in range(200):
+        n = 8
+        clauses = []
+        for _ in range(rng.randint(4, 20)):
+            vs = rng.sample(range(n), 2)
+            clauses.append(tuple(v if rng.random() < 0.5 else ~v for v in vs))
+        def lit_true(a, lit):
+            v = lit if lit >= 0 else ~lit
+            return ((a >> v) & 1) == (1 if lit >= 0 else 0)
+        brute = any(all(any(lit_true(a, lit) for lit in c) for c in clauses)
+                    for a in range(1 << n))
+        assert e.sat_from_clauses(clauses, n) == brute
+    # Known answers: all four sign combos on two vars is UNSAT;
+    # tautological/repeated clauses stay SAT.
+    assert not e.sat_from_clauses([(0, 1), (0, ~1), (~0, 1), (~0, ~1)], 2)
+    assert e.sat_from_clauses([(0, ~0), (1, 1)], 2)
+
+
 def main():
     check_ca()
     check_majority()
@@ -3088,6 +3130,8 @@ def main():
     check_exp134_hull_shape()
     check_exp135_random_3sat()
     check_exp136_cf_conditional()
+    check_exp137_poisson_voronoi()
+    check_exp138_2sat_window()
     print("experiment invariant tests passed")
 
 
