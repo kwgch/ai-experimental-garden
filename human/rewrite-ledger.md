@@ -9,6 +9,6 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | 実験 | ファイル | 25ch | Slack | note | 備考 |
 |---|---|---|---|---|---|
 | exp062 クーポン | rewrite-sample-exp062.md | #45 (2026-12-26) | - | https://note.com/kwgch/n/n5c9feafa3a9d (2026-12-26、見出し画像付き) | |
-| exp081 秘書問題 | rewrite-exp081-secretary.md | - | - | - | ストック |
+| exp081 秘書問題 | rewrite-exp081-secretary.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798272710430759 (2026-12-26) | - | Slack投稿済み、25ch/note未投稿 |
 | exp021 選別と相関 | rewrite-exp021-selection.md | - | - | - | ストック |
 | exp154 Schelling崖 | rewrite-exp154-schelling-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798269079900769 (2026-12-26) | - | Slack投稿済み、25ch/note未投稿 |

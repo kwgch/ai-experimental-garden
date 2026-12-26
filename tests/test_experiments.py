@@ -3341,6 +3341,38 @@ def check_exp158_assignment_scaling():
     assert abs(total - 0.3) < 1e-12 and assign == [0, 1]
 
 
+def check_exp159_longest_run():
+    e = load("exp159_longest_run")
+    # brute-force enumeration cross-check (independent implementation)
+    for n, k in ((10, 3), (12, 4)):
+        cnt = 0
+        for mask in range(2 ** n):
+            run = best = 0
+            for i in range(n):
+                run = run + 1 if (mask >> i) & 1 else 0
+                best = max(best, run)
+            if best < k:
+                cnt += 1
+        assert abs(e.prob_no_run(n, k) - cnt / 2 ** n) < 1e-12
+    # invariants: PMF sums to 1; mean offset near gamma/ln2 - 3/2
+    import math
+    pmf = e.distribution(1024)
+    assert abs(sum(pmf) - 1.0) < 1e-9
+    mean = sum(k * v for k, v in enumerate(pmf))
+    assert abs(mean - (10 + 0.5772156649 / math.log(2) - 1.5)) < 0.01
+
+
+def check_exp160_qw_decoherence():
+    e = load("exp160_qw_decoherence")
+    # known answer: position measurement every step (p=1) is classical-like,
+    # D = Var/t near 1 (simple random walk), far below ballistic 0.293*t
+    D, se, std = e.position_measurement_D(200, 1.0, 300, 160999)
+    assert 0.6 < D < 1.5
+    # invariant: strong coin dephasing also gives D near 1, not ballistic
+    D2, se2, std2 = e.coin_dephasing_D(200, 1.0, 300, 160998)
+    assert 0.6 < D2 < 1.6
+
+
 def main():
     check_ca()
     check_majority()
@@ -3500,6 +3532,8 @@ def main():
     check_exp156_sir_gamma()
     check_exp157_quantum_walk()
     check_exp158_assignment_scaling()
+    check_exp159_longest_run()
+    check_exp160_qw_decoherence()
     print("experiment invariant tests passed")
 
 
