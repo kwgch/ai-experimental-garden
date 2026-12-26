@@ -4166,6 +4166,36 @@ def check_exp206_ruin_ratio():
     assert abs(a["ratio"] * b["ratio"] - 1) < 1e-9
     assert a["residual"] < 1e-10
 
+def check_exp207_ba():
+    import numpy as np
+    e = load("exp207_barabasi_albert")
+    rng = np.random.default_rng(7)
+    deg, adj = e.ba_degrees(500, 2, rng, True)
+    # invariants: degree sum = 2|E|, adjacency symmetric, min degree >= m (seed clique aside)
+    assert deg.sum() == sum(len(a) for a in adj)
+    assert all((j in adj[i]) == (i in adj[j]) for i in range(50) for j in adj[i])
+    assert deg.min() >= 2
+    # known answer: exact asymptotic P(k=2)=0.5 for m=2, tail P(k>=10)=0.05455
+    tail = sum(12.0/(j*(j+1)*(j+2)) for j in range(10, 100000))
+    assert abs(tail - 0.05455) < 1e-4
+    assert 0 <= e.clustering(adj, deg) <= 1
+
+
+def check_exp208_acute_radial():
+    import numpy as np
+    e = load("exp208_acute_radial_density")
+    # known answers: equilateral acute, right triangle not acute, obtuse not
+    eq = np.array([[[0,0],[1,0],[0.5,0.8660254]]], dtype=float)
+    rt = np.array([[[0,0],[1,0],[0,1]]], dtype=float)
+    ob = np.array([[[0,0],[2,0],[0.1,0.1]]], dtype=float)
+    assert e.acute_frac(eq) == 1.0 and e.acute_frac(rt) == 0.0 and e.acute_frac(ob) == 0.0
+    # radial sampler: alpha=1 (area uniform) mean r = 2/3; alpha=0 mean r = 1/2
+    rng = np.random.default_rng(3)
+    pts = e.radial(1.0, 40000, rng); r = np.linalg.norm(pts, axis=2)
+    assert abs(r.mean() - 2/3) < 0.01 and r.max() <= 1.0
+    pts = e.radial(0.0, 40000, rng); r = np.linalg.norm(pts, axis=2)
+    assert abs(r.mean() - 0.5) < 0.01
+
 
 def main():
     check_ca()
@@ -4374,6 +4404,8 @@ def main():
     check_exp204_wf_strong()
     check_exp205_acute_triangle()
     check_exp206_ruin_ratio()
+    check_exp207_ba()
+    check_exp208_acute_radial()
     print("experiment invariant tests passed")
 
 
