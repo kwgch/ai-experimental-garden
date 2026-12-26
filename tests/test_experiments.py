@@ -2993,6 +2993,42 @@ def check_exp138_2sat_window():
     assert e.sat_from_clauses([(0, ~0), (1, 1)], 2)
 
 
+def check_exp139_random_bst():
+    e = load("exp139_random_bst_height")
+    # Independent implementation: Cartesian tree vs naive insertion.
+    rng = random.Random(139)
+    for n in (1, 2, 7, 50, 200):
+        for _ in range(20):
+            order = list(range(n))
+            rng.shuffle(order)
+            priority = [0] * n
+            for rank, key in enumerate(order):
+                priority[key] = rank
+            assert e.cartesian_depths(priority) == e.naive_depths(order)
+    # Known answers: sorted insertion is a chain; balanced heights.
+    assert e.naive_depths(list(range(10))) == list(range(10))
+    assert e.balanced_height(1) == 1
+    assert e.balanced_height(20000) == 15
+
+
+def check_exp140_voronoi_max_tail():
+    e = load("exp140_voronoi_max_tail")
+    # Known answer: regular grid cells are unit squares.
+    pts = [(i + 0.5, j + 0.5) for j in range(4) for i in range(4)]
+    areas = e.cell_areas(pts, 4.0)
+    assert all(abs(a - 1.0) < 1e-9 for a in areas)
+    # Structural invariant: areas partition the torus.
+    rng = random.Random(140)
+    side = math.sqrt(300)
+    pts = [(rng.random() * side, rng.random() * side) for _ in range(300)]
+    areas = e.cell_areas(pts, side)
+    assert abs(sum(areas) - 300.0) < 1e-6
+    assert max(areas) >= 1.0 >= min(areas)
+    # Gamma max mean increases with N and matches the recorded centre.
+    assert e.gamma_max_mean(500) < e.gamma_max_mean(2000) < e.gamma_max_mean(8000)
+    assert abs(e.gamma_max_mean(2000) - 3.86) < 0.02
+
+
 def main():
     check_ca()
     check_majority()
@@ -3132,6 +3168,8 @@ def main():
     check_exp136_cf_conditional()
     check_exp137_poisson_voronoi()
     check_exp138_2sat_window()
+    check_exp139_random_bst()
+    check_exp140_voronoi_max_tail()
     print("experiment invariant tests passed")
 
 
