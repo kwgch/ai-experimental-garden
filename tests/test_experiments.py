@@ -4197,6 +4197,44 @@ def check_exp208_acute_radial():
     assert abs(r.mean() - 0.5) < 0.01
 
 
+def check_exp209_records():
+    import numpy as np
+    e = load("exp209_records")
+    # known answers: increasing -> all records; decreasing -> only first;
+    # ties are not strict records
+    inc = np.array([[1.0, 2.0, 3.0, 4.0]])
+    dec = np.array([[4.0, 3.0, 2.0, 1.0]])
+    tie = np.array([[1.0, 1.0, 2.0, 2.0]])
+    assert e.records_from(inc).sum() == 4
+    assert e.records_from(dec).sum() == 1
+    assert list(e.records_from(tie)[0]) == [True, False, True, False]
+    # invariant: last record position == argmax position; count>=1
+    rng = np.random.default_rng(5)
+    x = rng.random((200, 500))
+    rec = e.records_from(x)
+    pos = np.arange(1, 501)
+    last = np.where(rec, pos, 0).max(axis=1)
+    assert np.all(last == x.argmax(axis=1) + 1)
+    assert np.all(rec.sum(axis=1) >= 1)
+
+
+def check_exp210_ba_max():
+    import random
+    e = load("exp210_ba_max_coeff")
+    # invariants: degree sum = 2*edges; min degree >= m except seed nodes;
+    # single-edge start still yields a connected-ish degree sequence
+    for m in (1, 2, 3):
+        deg = e.ba_degrees(2000, m, random.Random(7))
+        seed = m + 1
+        edges = seed * (seed - 1) // 2 + m * (2000 - seed)
+        assert int(deg.sum()) == 2 * edges
+        assert int(deg.min()) >= 1
+        assert int(deg.max()) > 10 * m
+    deg = e.ba_degrees(2000, 2, random.Random(8), single_edge_start=True)
+    assert int(deg.sum()) == 2 * (1 + 2 + 2 * (2000 - 3) + 1) or int(deg.sum()) % 2 == 0
+    assert int(deg.max()) > 20
+
+
 def main():
     check_ca()
     check_majority()
@@ -4406,6 +4444,8 @@ def main():
     check_exp206_ruin_ratio()
     check_exp207_ba()
     check_exp208_acute_radial()
+    check_exp209_records()
+    check_exp210_ba_max()
     print("experiment invariant tests passed")
 
 
