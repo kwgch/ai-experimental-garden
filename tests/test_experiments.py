@@ -3372,6 +3372,39 @@ def check_exp160_qw_decoherence():
     D2, se2, std2 = e.coin_dephasing_D(200, 1.0, 300, 160998)
     assert 0.6 < D2 < 1.6
 
+def check_exp161_benford():
+    e = load("exp161_benford_multiplicative")
+    import math
+    # known answer: one uniform multiplier -> every leading digit 1/9
+    probs = e.leading_digit_probs("uniform01", 1, kmax=2000)
+    assert abs(sum(probs) - 1.0) < 1e-9
+    assert all(abs(x - 1.0 / 9.0) < 2e-4 for x in probs)
+    # known answer: log-uniform multiplier -> exact Benford in one step
+    probs = e.leading_digit_probs("loguniform", 1)
+    assert abs(probs[0] - math.log10(2)) < 1e-12
+    assert abs(probs[8] - math.log10(10 / 9)) < 1e-12
+    # invariant: many steps approach Benford; lattice cycle never does
+    probs = e.leading_digit_probs("uniform01", 10, kmax=2000)
+    assert abs(probs[0] - math.log10(2)) < 1e-4
+    assert abs(e.sqrt10_cycle() - 0.5) < 1e-12
+    # Gamma median known answer n=1: ln2
+    assert abs(e.gamma_median(1) - math.log(2)) < 1e-9
+
+
+def check_exp162_qw_coin_reset():
+    e = load("exp162_qw_coin_reset")
+    # known answer: p=1 reset is a simple random walk, D near 1
+    D, se, std = e.position_D(200, 1.0, 300, 162999, "reset")
+    assert 0.6 < D < 1.5
+    # invariant: at p=1 keep and reset coincide (coin collapses to basis)
+    D2, se2, std2 = e.position_D(200, 1.0, 300, 162999, "keep")
+    assert abs(D - D2) < 1e-9
+    # direction: reset diffuses less than keep at p=0.05 (small scale)
+    Dr, _, _ = e.position_D(150, 0.05, 300, 162998, "reset")
+    Dk, _, _ = e.position_D(150, 0.05, 300, 162998, "keep")
+    assert Dr < Dk
+
+
 
 def main():
     check_ca()
@@ -3534,6 +3567,8 @@ def main():
     check_exp158_assignment_scaling()
     check_exp159_longest_run()
     check_exp160_qw_decoherence()
+    check_exp161_benford()
+    check_exp162_qw_coin_reset()
     print("experiment invariant tests passed")
 
 
