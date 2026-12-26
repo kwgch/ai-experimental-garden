@@ -3797,6 +3797,48 @@ def check_exp186_systematic_code():
     assert all((rows[i] & 0xFFFF) == (1 << i) for i in range(16))
 
 
+def check_exp187_cover_time():
+    e = load("exp187_cover_time")
+    import numpy as _np
+    # known answers: complete graph mean (n-1)H_{n-1}, cycle mean n(n-1)/2
+    assert abs(e.expected_complete(2) - 1.0) < 1e-12
+    assert abs(e.expected_complete(200) - 1168.73) < 0.01
+    rng = _np.random.default_rng(187)
+    # invariant: cover time at least n-1 steps, complete-graph mean near exact
+    kc = e.cover_complete(30, 4000, rng)
+    assert kc.min() >= 29
+    assert abs(kc.mean() - e.expected_complete(30)) < 12
+    cy = e.cover_cycle(12, 2000, rng)
+    assert cy.min() >= 11
+    assert abs(cy.mean() - 66) < 12
+    # torus cover exceeds coupon scale n log n for 2D L=8 (n=64)
+    t = e.cover_torus((8, 8), 60, rng)
+    assert t.min() >= 63 and t.mean() > 64 * 4.16
+
+
+def check_exp188_jitter_closest_pair():
+    e = load("exp188_jitter_closest_pair")
+    import random as _random
+    # known answer: zero jitter -> dmin = s exactly, NN = s
+    pts = e.jitter_points(10, 0.0, _random.Random(1))
+    d, nn = e.closest_and_nn(pts, 10)
+    assert abs(d - 0.1) < 1e-12 and abs(min(nn) - 0.1) < 1e-12
+    # invariant: a<0.5 floor dmin >= (1-2a)s, and cell-hash vs brute force
+    rng = _random.Random(188)
+    pts = e.jitter_points(12, 0.25, rng)
+    d, nn = e.closest_and_nn(pts, 12)
+    assert d >= 0.5 / 12 - 1e-12
+    brute = min(
+        __import__("math").hypot(min(abs(x1-x2), 1-abs(x1-x2)),
+                                 min(abs(y1-y2), 1-abs(y1-y2)))
+        for i, (x1, y1) in enumerate(pts) for (x2, y2) in pts[i+1:])
+    assert abs(d - brute) < 1e-12
+    # a=0.5 points stay in their cells (one per cell)
+    pts = e.jitter_points(8, 0.5, _random.Random(3))
+    cells = {(int(x*8) % 8, int(y*8) % 8) for x, y in pts}
+    assert len(cells) == 64
+
+
 def main():
     check_ca()
     check_majority()
@@ -3984,6 +4026,8 @@ def main():
     check_exp184_dag_sd()
     check_exp185_closest_pair()
     check_exp186_systematic_code()
+    check_exp187_cover_time()
+    check_exp188_jitter_closest_pair()
     print("experiment invariant tests passed")
 
 
