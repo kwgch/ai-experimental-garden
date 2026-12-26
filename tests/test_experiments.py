@@ -3029,6 +3029,58 @@ def check_exp140_voronoi_max_tail():
     assert abs(e.gamma_max_mean(2000) - 3.86) < 0.02
 
 
+def check_exp141_penney_waiting():
+    e = load("exp141_penney_waiting")
+    # Known-answer transitions: HHH self-overlap vs HHT reset.
+    assert e.transitions("HHH")[2] == [0, 3]
+    assert e.transitions("HHT")[2] == [3, 2]
+    assert e.transitions("HTH")[2] == [0, 3]
+    # Independent brute force: transition = longest prefix that is suffix.
+    for pat in ("HHH", "HTH", "HTHT", "HHTT"):
+        trans = e.transitions(pat)
+        for s in range(len(pat)):
+            for bit, c in ((0, "T"), (1, "H")):
+                t = pat[:s] + c
+                k = max(k for k in range(len(pat) + 1)
+                        if t.endswith(pat[:k]) and k <= s + 1)
+                assert trans[s][bit] == k
+    # Waiting time at least pattern length; race prob in (0,1).
+    w = e.wait_times("HHH", 200, 141)
+    assert all(x >= 3 for x in w)
+    assert 0.0 < e.race("THH", "HHH", 200, 141) < 1.0
+
+
+def check_exp142_bst_height_exact():
+    import itertools
+    e = load("exp142_bst_height_exact")
+    # Brute force over all insertion orders for n=7 vs exact CDF.
+    def height(order):
+        # naive BST insertion, height in nodes
+        tree = None
+        def ins(node, key, depth):
+            if node is None:
+                return (key, None, None), depth
+            k, l, r = node
+            if key < k:
+                nl, d = ins(l, key, depth + 1)
+                return (k, nl, r), d
+            nr, d = ins(r, key, depth + 1)
+            return (k, l, nr), d
+        h = 0
+        for key in order:
+            tree, d = ins(tree, key, 1)
+            h = max(h, d)
+        return h
+    heights = [height(o) for o in itertools.permutations(range(7))]
+    cdfs = e.exact_cdfs(50, [7, 50])
+    for h in range(0, 10):
+        brute = sum(1 for x in heights if x <= h) / len(heights)
+        assert abs(cdfs[7][h] - brute) < 1e-9, (h, cdfs[7][h], brute)
+    # CDF monotone and tends to 1.
+    assert all(a <= b + 1e-12 for a, b in zip(cdfs[50], cdfs[50][1:]))
+    assert cdfs[50][-1] > 1 - 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -3170,6 +3222,8 @@ def main():
     check_exp138_2sat_window()
     check_exp139_random_bst()
     check_exp140_voronoi_max_tail()
+    check_exp141_penney_waiting()
+    check_exp142_bst_height_exact()
     print("experiment invariant tests passed")
 
 
