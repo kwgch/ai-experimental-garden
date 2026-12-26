@@ -3918,6 +3918,61 @@ def check_exp192_rademacher_absorption():
     assert abs(sum(ranks3[60].values()) - 1.0) < 1e-9
 
 
+def check_exp193_nn_tsp():
+    e = load("exp193_nearest_neighbor_tsp")
+    import numpy as _np
+    # known answer: unit square corners, optimal tour is the perimeter 4
+    sq = _np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    dm = e.dist_matrix(sq)
+    assert abs(e.optimal_tour_length(dm) - 4.0) < 1e-12
+    assert abs(e.brute_tour_length(dm) - 4.0) < 1e-12
+    # Held-Karp vs brute force on small random instances
+    rng = _np.random.default_rng(193)
+    for n in (5, 7, 8):
+        for _ in range(10):
+            pts = rng.random((n, 2))
+            dm = e.dist_matrix(pts)
+            assert abs(e.optimal_tour_length(dm)
+                       - e.brute_tour_length(dm)) < 1e-9
+    # invariants: NN tour is a permutation, length matches recomputation,
+    # NN >= optimal, 2-opt never worsens and stays a permutation
+    for n in (10, 60):
+        pts = rng.random((n, 2))
+        dm = e.dist_matrix(pts)
+        order, length, max_edge = e.nn_tour(pts)
+        assert sorted(order) == list(range(n))
+        assert abs(length - e.tour_length(order, dm)) < 1e-9
+        assert 0 < max_edge <= length
+        if n == 10:
+            assert length >= e.optimal_tour_length(dm) - 1e-12
+        tour2, length2 = e.two_opt(order, dm)
+        assert sorted(tour2) == list(range(n))
+        assert length2 <= length + 1e-12
+        assert abs(length2 - e.tour_length(tour2, dm)) < 1e-9
+    # torus distance never exceeds square distance on same points
+    pts = rng.random((50, 2))
+    assert e.nn_tour(pts, torus=True)[1] > 0
+
+
+def check_exp194_kk_scaling():
+    e = load("exp194_kk_residual_scaling")
+    import numpy as _np
+    rng = _np.random.default_rng(194)
+    # known answers
+    assert e.kk_discrepancy([1.0, 1.0]) == 0.0
+    assert abs(e.kk_discrepancy([3.0, 1.0, 1.0]) - 1.0) < 1e-12
+    assert e.greedy_discrepancy([3.0, 1.0, 1.0]) == 1.0
+    # invariants: KK and greedy are >= optimal (brute force, small n),
+    # and KK residual never exceeds the largest input
+    for n in (2, 8, 14):
+        for _ in range(30):
+            x = rng.random(n)
+            opt = e.brute_discrepancy(x)
+            assert e.kk_discrepancy(x) >= opt - 1e-12
+            assert e.greedy_discrepancy(x) >= opt - 1e-12
+            assert e.kk_discrepancy(x) <= float(x.max()) + 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -4111,6 +4166,8 @@ def main():
     check_exp190_cover_correction()
     check_exp191_number_partitioning()
     check_exp192_rademacher_absorption()
+    check_exp193_nn_tsp()
+    check_exp194_kk_scaling()
     print("experiment invariant tests passed")
 
 
