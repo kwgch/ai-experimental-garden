@@ -3438,6 +3438,32 @@ def check_exp164_benford_phase():
     assert pb[1] < 0.01
 
 
+def check_exp165_tournament():
+    e = load("exp165_random_tournament")
+    import numpy as np, itertools
+    # known answer: transitive tournament
+    n=7; A=np.triu(np.ones((n,n),bool),1)
+    c,m,k,r=e.stats_from_adj(A)
+    assert c==0 and m==6 and abs(k-1/7)<1e-12 and e.hp_count(A)==1
+    # independent brute-force Hamiltonian path count
+    rng=np.random.default_rng(165); A=np.zeros((8,8),bool); iu=np.triu_indices(8,1)
+    w=rng.random(28)<.5; A[iu[0][w],iu[1][w]]=True; A[iu[1][~w],iu[0][~w]]=True
+    brute=sum(1 for q in itertools.permutations(range(8)) if all(A[q[i],q[i+1]] for i in range(7)))
+    assert e.hp_count(A)==brute and brute>=1  # Redei: at least one HP
+
+
+def check_exp166_benford_tv():
+    e = load("exp166_benford_tv_prefactor")
+    cf=e.coeffs()
+    # known answer: real-positive phi1 -> ratio converges to S0=sum|Re c_d|
+    _,r=e.tv_ratio("lognormal025",3,cf)
+    assert abs(r-0.6154)<0.002
+    # invariant: half-decade phi2=0 and period-4 prefactor
+    assert abs(e.phi("halfdecade")[1])<1e-12
+    _,r6=e.tv_ratio("halfdecade",6,cf); _,r10=e.tv_ratio("halfdecade",10,cf)
+    assert abs(r6-r10)<0.001
+
+
 def main():
     check_ca()
     check_majority()
@@ -3603,6 +3629,8 @@ def main():
     check_exp162_qw_coin_reset()
     check_exp163_rw_range()
     check_exp164_benford_phase()
+    check_exp165_tournament()
+    check_exp166_benford_tv()
     print("experiment invariant tests passed")
 
 
