@@ -3267,6 +3267,39 @@ def check_exp154_schelling_cliff():
     assert r["fin_mean"] > 0.85
 
 
+def check_exp155_assignment():
+    e = load("exp155_assignment_problem")
+    import itertools
+    # brute-force cross-check on small instances (independent implementation)
+    for seed in range(20):
+        rng = random.Random(seed)
+        n = 7
+        cost = [[rng.expovariate(1.0) for _ in range(n)] for _ in range(n)]
+        total, assign = e.hungarian(cost)
+        brute = min(sum(cost[i][perm[i]] for i in range(n))
+                    for perm in itertools.permutations(range(n)))
+        assert abs(total - brute) < 1e-9
+        assert sorted(assign) == list(range(n))
+        assert e.greedy(cost) >= total - 1e-12
+    # known answer 2x2
+    total, _ = e.hungarian([[1.0, 2.0], [3.0, 4.0]])
+    assert abs(total - 5.0) < 1e-12
+
+
+def check_exp156_sir_gamma():
+    e = load("exp156_sir_gamma_shape")
+    # known answers: k=1 survival = 1-1/R0 = 0.5; z solves z=1-exp(-R0 z)
+    assert abs(e.nb_survival(2.0, 1.0) - 0.5) < 1e-9
+    z = e.final_size_z(2.0)
+    assert abs(z - (1 - math.exp(-2.0 * z))) < 1e-12
+    # survival increases with k (less dispersion -> more major outbreaks)
+    assert e.nb_survival(2.0, 0.25) < e.nb_survival(2.0, 4.0) < z
+    # structural invariant: total ever infected within [i0, N]
+    for k in (0.25, 4.0):
+        t = e.sir_gamma(k, random.Random(3), n=200, i0=1)
+        assert 1 <= t <= 200
+
+
 def main():
     check_ca()
     check_majority()
@@ -3422,6 +3455,8 @@ def main():
     check_exp152_schelling_high_tau()
     check_exp153_sir()
     check_exp154_schelling_cliff()
+    check_exp155_assignment()
+    check_exp156_sir_gamma()
     print("experiment invariant tests passed")
 
 
