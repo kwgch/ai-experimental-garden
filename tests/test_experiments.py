@@ -3877,6 +3877,47 @@ def check_exp190_cover_correction():
                - 0.3183) < 1e-12
 
 
+def check_exp191_number_partitioning():
+    e = load("exp191_number_partitioning")
+    import numpy as _np
+    rng = _np.random.default_rng(191)
+    # meet-in-the-middle vs brute force on small instances
+    for n in (1, 2, 5, 12, 16):
+        for _ in range(20):
+            x = rng.random(n)
+            assert abs(e.optimal_discrepancy(x)
+                       - e.brute_discrepancy(x)) < 1e-12
+    # known answers: equal numbers partition exactly (even n), KK >= optimal
+    assert e.optimal_discrepancy([0.5] * 10) == 0.0
+    assert abs(e.optimal_discrepancy([1.0, 2.0, 3.0])) < 1e-12
+    for _ in range(50):
+        x = rng.random(14)
+        assert e.kk_discrepancy(x) >= e.optimal_discrepancy(x) - 1e-12
+    # discrete lattice: D is a multiple of the spacing
+    r = e.run("discrete", 16, 30, rng)
+    assert 0.0 <= r["p_D_zero"] <= 1.0 and r["mean_D"] <= 0.01 + 1e-12
+
+
+def check_exp192_rademacher_absorption():
+    e = load("exp192_rademacher_absorption_parity")
+    import numpy as _np
+    # exact enumeration known answers
+    rad3 = e.enumerate_ranks(3, (-1, 1))
+    assert abs(rad3[3] - 0.375) < 1e-12 and abs(rad3[1] - 0.0625) < 1e-12
+    bin2 = e.enumerate_ranks(2, (0, 1))
+    assert abs(bin2[2] - 0.375) < 1e-12
+    # parity invariant: odd-dimension Rademacher product entries stay odd
+    rng = _np.random.default_rng(192)
+    odd, _ = e.parity_check(3, 50, 20, rng)
+    assert odd
+    # support chain absorbs eventually in d=2; mod-p d=3 never absorbs
+    at = e.support_chain(2, 2000, 200, rng)
+    assert (at >= 0).mean() > 0.99
+    at3, ranks3 = e.modp_product(3, 200, 60, rng, checkpoints=(60,))
+    assert (at3 < 0).all()
+    assert abs(sum(ranks3[60].values()) - 1.0) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -4068,6 +4109,8 @@ def main():
     check_exp188_jitter_closest_pair()
     check_exp189_matrix_product()
     check_exp190_cover_correction()
+    check_exp191_number_partitioning()
+    check_exp192_rademacher_absorption()
     print("experiment invariant tests passed")
 
 
