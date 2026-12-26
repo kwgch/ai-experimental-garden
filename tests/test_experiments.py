@@ -3081,6 +3081,40 @@ def check_exp142_bst_height_exact():
     assert cdfs[50][-1] > 1 - 1e-9
 
 
+
+def check_exp143_poisson_nn():
+    e = load("exp143_poisson_nearest_neighbor")
+    rng = random.Random(7)
+    pts = [(rng.random(), rng.random()) for _ in range(300)]
+    grid, brute = e.nn_grid(pts), e.nn_brute(pts)
+    for (a1, b1, j1), (a2, b2, j2) in zip(grid, brute):
+        assert abs(a1-a2) < 1e-12 and abs(b1-b2) < 1e-12 and j1 == j2
+    summ = e.summarize(grid, len(pts), math.sqrt(len(pts)))
+    assert abs(summ["indeg_mean"] - 1.0) < 1e-12  # outdegree 1 each
+    assert summ["indeg_max"] <= 6  # planar kissing bound
+    # 1D known anchors: mean N*d1 = 0.5, mutual = 2/3
+    agg = e.run_1d(n=500, reps=40, seed=11)
+    assert abs(sum(a["d1_mean"] for a in agg)/len(agg) - 0.5) < 0.03
+    assert abs(sum(a["mutual"] for a in agg)/len(agg) - 2/3) < 0.03
+
+def check_exp144_penney_ranks():
+    from fractions import Fraction
+    e = load("exp144_penney_projection_ranks")
+    assert e.mean_wait("HHH") == 14 and e.mean_wait("HHT") == 8
+    assert e.mean_wait("HTH") == 10 and e.mean_wait("HHHH") == 30
+    assert e.race_prob("THH", "HHH") == Fraction(7, 8)
+    assert e.race_prob("HHH", "THH") == Fraction(1, 8)
+    # medians cross-checked against exp141 simulation anchors
+    assert e.median_wait("HHH") == 10
+    assert e.median_wait("HHT") == 7
+    assert e.median_wait("HTH") == 8
+    # race probabilities complement
+    for a in e.patterns(4):
+        for b in e.patterns(4):
+            if a != b:
+                assert e.race_prob(a, b) + e.race_prob(b, a) == 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -3224,6 +3258,8 @@ def main():
     check_exp140_voronoi_max_tail()
     check_exp141_penney_waiting()
     check_exp142_bst_height_exact()
+    check_exp143_poisson_nn()
+    check_exp144_penney_ranks()
     print("experiment invariant tests passed")
 
 
