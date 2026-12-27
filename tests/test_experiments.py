@@ -5803,6 +5803,41 @@ def check_exp286_pagerank_lambda2():
                    [1 / 100] * 100, xs)
     assert r["iters"] is not None and r["max_l1_ratio"] <= 0.85 + 1e-9
 
+def check_exp287_james_stein():
+    e = load("exp287_james_stein")
+    # known answer: theta=0 risk is exactly 2 for d>=3 (small MC, loose band)
+    acc = e.run_d10(20000, 1)
+    assert abs(statistics.fmean(acc[0.0]["js"]) - 2.0) < 0.15
+    assert abs(statistics.fmean(acc[0.0]["mle"]) - 10.0) < 0.3
+    # fixed shrinkage exact risk formula c^2 d + (1-c)^2 ||theta||^2
+    assert abs(statistics.fmean(acc[100.0]["fixed"]) - 10.4) < 0.3
+    # positive-part never worse pointwise than JS at theta=0
+    assert all(p <= j + 1e-12 for p, j in zip(acc[0.0]["pos"], acc[0.0]["js"]))
+    # loss algebra vs brute force vector computation
+    x = [0.3, -1.2, 2.0]
+    th = [1.0, 1.0, 1.0]
+    f = e.js_factor(sum(v*v for v in x), 3)
+    brute = sum((f*xi - ti) ** 2 for xi, ti in zip(x, th))
+    alg = e.loss_from(f, sum(v*v for v in x), sum(t*xi for t, xi in zip(th, x)), 3.0)
+    assert abs(brute - alg) < 1e-12
+
+
+def check_exp288_bounded_loads():
+    e = load("exp288_bounded_loads")
+    w = e.zipf_weights(100000, 1.0)
+    assert abs(sum(w) - 1.0) < 1e-9
+    assert abs(w[0] - 0.0827) < 0.001  # 1/H_100000
+    assert all(w[i] >= w[i+1] for i in range(999))
+    rng = random.Random(5)
+    base, bounded, mk, mw = e.baseline_and_bounded(rng, w)
+    assert abs(sum(base) - 1.0) < 1e-9 and abs(sum(bounded) - 1.0) < 1e-9
+    # indivisible heavy key: bounded max is exactly n*p1 in mean units
+    assert abs(max(bounded) * e.N - e.N * w[0]) < 1e-9
+    assert 0.0 <= mw <= 1.0 and 0.0 <= mk <= 1.0
+    # ring shares sum to 1
+    _, _, share = e.make_ring(random.Random(6))
+    assert abs(sum(share) - 1.0) < 1e-9
+
 
 def main():
     check_ca()
@@ -6091,6 +6126,8 @@ def main():
     check_exp284_ess_bias()
     check_exp285_consistent_hashing()
     check_exp286_pagerank_lambda2()
+    check_exp287_james_stein()
+    check_exp288_bounded_loads()
     print("experiment invariant tests passed")
 
 
