@@ -5875,6 +5875,39 @@ def check_exp290_positive_part_js():
     assert abs(out[10][0] - 2.0) < 0.15 and out[10][1] < out[10][0]
 
 
+def check_exp291_hedge():
+    e = load("exp291_hedge")
+    # known answer: adversarial FTL regret is exactly T/2, Hedge is small
+    eta, ftl_r, hedge_r, uni_r = e.adversarial(10000)
+    assert ftl_r == 5000.0
+    assert 0 < hedge_r < 60.0
+    assert abs(uni_r) < 1e-9
+    # invariant: uniform regret in stationary case is near 0.099*T,
+    # Hedge regret is positive but far below uniform (small run)
+    import numpy as np
+    res = e.stationary(np.random.default_rng(3), 8, 100, 2000,
+                       {"hedge": math.sqrt(8 * math.log(100) / 2000)})
+    assert statistics.fmean(res["uniform"]) > 100
+    assert 0 < statistics.fmean(res["hedge"]) < statistics.fmean(res["uniform"])
+
+
+def check_exp292_jl_extremes():
+    e = load("exp292_jl_extremes")
+    import numpy as np
+    # invariant: pair count and max>=min, norm max positive
+    r = e.pair_stats(np.random.default_rng(4), 16, 32, 5)
+    assert r["pairs"] == 120
+    assert r["max_mean"] >= r["min_mean"] > 0
+    assert 0.0 <= r["success"] <= 1.0
+    # known answer: corr of identical series is 1, reversed is -1
+    assert abs(e.corr([1, 2, 3], [1, 2, 3]) - 1.0) < 1e-12
+    assert abs(e.corr([1, 2, 3], [3, 2, 1]) + 1.0) < 1e-12
+    # larger k concentrates: max at k=256 below max at k=8 (same n)
+    r_small = e.pair_stats(np.random.default_rng(5), 32, 8, 10)
+    r_big = e.pair_stats(np.random.default_rng(5), 32, 256, 10)
+    assert r_big["max_mean"] < r_small["max_mean"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -6166,6 +6199,8 @@ def main():
     check_exp288_bounded_loads()
     check_exp289_random_projection()
     check_exp290_positive_part_js()
+    check_exp291_hedge()
+    check_exp292_jl_extremes()
     print("experiment invariant tests passed")
 
 
