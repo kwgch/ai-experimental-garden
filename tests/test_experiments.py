@@ -5522,6 +5522,46 @@ def check_exp272_boruvka_ratios():
             prev = c
 
 
+def check_exp273_ams_f2():
+    e = load("exp273_ams_f2")
+    import numpy as np
+    # known answers: rel sd theory uniform ~sqrt(2), single item exactly 0
+    assert abs(e.rel_sd_theory(np.ones(10000)) - math.sqrt(2)) < 0.001
+    assert e.rel_sd_theory(np.array([5.0])) == 0.0
+    # direct sign-matrix simulation: unbiased, heavy concentrates
+    rng = np.random.default_rng(273)
+    uni = e.direct_estimates(rng, np.ones(200), 4000)
+    assert abs(uni.mean() - 1) < 0.1 and uni.std() > 1.0
+    heavy = e.direct_estimates(
+        rng, np.concatenate([[1000.0], np.ones(200)]), 4000)
+    assert abs(heavy.mean() - 1) < 0.01 and heavy.std() < 0.05
+
+
+def check_exp274_rational_cf():
+    e = load("exp274_rational_cf")
+    import numpy as np
+    # known answers: 3/5 = [0;1,1,2], 2/5 = [0;2,2], 1/7 = [0;7]
+    assert e.partial_quotients(3, 5) == [1, 1, 2]
+    assert e.partial_quotients(2, 5) == [2, 2]
+    assert e.partial_quotients(1, 7) == [7]
+    # reconstruction invariant: digits rebuild p/q exactly (Fraction)
+    from fractions import Fraction
+    rng = np.random.default_rng(274)
+    for _ in range(50):
+        q = int(rng.integers(2, 10000))
+        p = int(rng.integers(1, q))
+        if math.gcd(p, q) != 1:
+            continue
+        val = Fraction(0)
+        for a in reversed(e.partial_quotients(p, q)):
+            val = 1 / (a + val)
+        assert val == Fraction(p, q)
+    # terms grow with Q (directional, seeded)
+    small = e.sample_rationals(np.random.default_rng(1), 1000, 2000)
+    large = e.sample_rationals(np.random.default_rng(1), 1000000, 2000)
+    assert large["terms_mean"] > small["terms_mean"] + 3
+
+
 def main():
     check_ca()
     check_majority()
@@ -5795,6 +5835,8 @@ def main():
     check_exp270_reservoir_constant()
     check_exp271_continued_fraction()
     check_exp272_boruvka_ratios()
+    check_exp273_ams_f2()
+    check_exp274_rational_cf()
     print("experiment invariant tests passed")
 
 
