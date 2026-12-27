@@ -5908,6 +5908,38 @@ def check_exp292_jl_extremes():
     assert r_big["max_mean"] < r_small["max_mean"]
 
 
+def check_exp293_sprt():
+    e = load("exp293_sprt")
+    # known answer: alpha=beta=0.5 -> boundaries at 0, stop at n=1 always
+    r = e.sprt_exact(0.5, 0.5)
+    assert abs(r["mean"] - 1.0) < 1e-12
+    assert abs(r["p_accept1"] - 0.5) < 1e-12
+    # probabilities exhaust
+    r = e.sprt_exact(0.6, 0.01)
+    assert abs(r["p_accept1"] + r["p_accept0"] - 1.0) < 1e-9
+    assert r["p_accept0"] < 0.01  # overshoot makes it conservative
+    assert 200 < r["mean"] < 260 and r["median"] < r["mean"]
+    # binom_sf against brute force, incl. large-n underflow regression
+    brute = sum(math.comb(20, i) * 0.6 ** i * 0.4 ** (20 - i) for i in range(15, 21))
+    assert abs(e.binom_sf(15, 20, 0.6) - brute) < 1e-12
+    assert 0.01 < 1 - e.binom_sf(461, 814, 0.6) < 0.05  # was exactly 0.0 pre-fix
+
+
+def check_exp294_hedge_adapt():
+    e = load("exp294_hedge_adapt")
+    import numpy as np
+    # invariant: stationary oracle_restart never restarts == plain, paired
+    res = e.run(np.random.default_rng(7), 4, False)
+    assert res["plain"][0] == res["oracle_restart"][0]
+    # mechanism: mixing rate above eta*delta (fs1e-2) destroys concentration,
+    # small floor (fs1e-4) stays near plain in stationary case
+    assert statistics.fmean(res["fs1e-2"][0]) > 5 * statistics.fmean(res["plain"][0])
+    assert statistics.fmean(res["fs1e-4"][0]) < 2 * statistics.fmean(res["plain"][0])
+    # switch: small floor adapts (negative single regret), plain does not
+    res_sw = e.run(np.random.default_rng(8), 4, True)
+    assert statistics.fmean(res_sw["fs1e-4"][0]) < 0 < statistics.fmean(res_sw["plain"][0])
+
+
 def main():
     check_ca()
     check_majority()
@@ -6201,6 +6233,8 @@ def main():
     check_exp290_positive_part_js()
     check_exp291_hedge()
     check_exp292_jl_extremes()
+    check_exp293_sprt()
+    check_exp294_hedge_adapt()
     print("experiment invariant tests passed")
 
 
