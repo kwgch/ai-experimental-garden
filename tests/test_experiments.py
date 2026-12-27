@@ -5401,6 +5401,37 @@ def check_exp266_karger_balanced():
     assert succ2 > 0.7
 
 
+def check_exp267_reservoir():
+    e = load("exp267_reservoir")
+    rng = random.Random(267)
+    # known answer: k=N keeps everything, zero replacements
+    res, repl, last = e.reservoir(50, 50, rng)
+    assert sorted(res) == list(range(1, 51)) and repl == 0
+    # invariant: distinct items in range, size k
+    for _ in range(200):
+        res, repl, last = e.reservoir(1000, 10, rng)
+        assert len(set(res)) == 10 and all(1 <= x <= 1000 for x in res)
+    # inclusion uniformity: first-half count mean near k/2 (loose, seeded)
+    vals = [sum(1 for x in e.reservoir(2000, 20, rng)[0] if x <= 1000) for _ in range(400)]
+    assert 8.5 < sum(vals) / len(vals) < 11.5
+
+
+def check_exp268_union_find_c():
+    e = load("exp268_union_find_c")
+    rng = random.Random(268)
+    # known answer: sequential unions with compression give depth <=2
+    parent = e.build_naive_compress(100, [(i, 0) for i in range(1, 100)])
+    from exp265_union_find import depths
+    assert max(depths(parent)) == 1
+    # compression never deeper than naive on same pairs (mean depth)
+    for n in (500, 2000):
+        pairs = [(rng.randrange(n), rng.randrange(n)) for _ in range(n)]
+        d_naive = depths(e.build_naive_fast(n, pairs))
+        d_comp = depths(e.build_naive_compress(n, pairs))
+        assert sum(d_comp) < sum(d_naive)
+        assert max(d_comp) < 100
+
+
 def main():
     check_ca()
     check_majority()
@@ -5668,6 +5699,8 @@ def main():
     check_exp264_polya_eps()
     check_exp265_union_find()
     check_exp266_karger_balanced()
+    check_exp267_reservoir()
+    check_exp268_union_find_c()
     print("experiment invariant tests passed")
 
 
