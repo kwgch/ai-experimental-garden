@@ -5201,6 +5201,45 @@ def check_exp254_lcs_bias_limit():
             assert e.greedy_len(a, b) <= e.lcs_len(a, b)
 
 
+def check_exp255_count_min():
+    import numpy as np
+    e = load("exp255_count_min")
+    # known answer: two items, hand-placed positions
+    pos = np.array([[0, 0, 1], [1, 2, 2]])
+    counters = e.counters_from_positions(pos, 4)
+    assert counters.tolist() == [[2, 1, 0, 0], [0, 1, 2, 0]]
+    q = np.array([[0, 3], [2, 3]])
+    assert e.query_values(counters, q).tolist() == [[2, 0], [2, 0]]
+    # invariant: conservative update counters <= standard, elementwise,
+    # and present-item estimate never underestimates its count
+    rng = np.random.default_rng(255)
+    for _ in range(20):
+        p = rng.integers(0, 64, size=(4, 500))
+        std = e.counters_from_positions(p, 64)
+        cu = e.conservative_update(p, 64)
+        assert (cu <= std + 1e-9).all()
+        est = e.query_values(std, p).min(axis=0)
+        assert (est >= 1).all()  # each item inserted once
+
+
+def check_exp256_hll_tail_linear():
+    import itertools
+    e = load("exp256_hll_tail_linear")
+    # brute-force occupancy variance: m=4 bins, n=3 balls, all 64 assignments
+    vs = []
+    for assign in itertools.product(range(4), repeat=3):
+        vs.append(4 - len(set(assign)))
+    mean = sum(vs) / len(vs)
+    var = sum((v - mean) ** 2 for v in vs) / len(vs)
+    assert abs(e.var_empty(4, 3) - var) < 1e-12
+    assert abs(e.linear_estimate(512, 1024) - 1024 * math.log(2)) < 1e-9
+    assert e.linear_estimate(0, 1024) == math.inf
+    # Poissonized register sampler: P(M=0)=exp(-lam) scale check
+    import numpy as np
+    reg = e.sample_registers_poissonized(np.random.default_rng(256), 2000, 64, 1.0)
+    assert abs((reg == 0).mean() - math.exp(-1)) < 0.02
+
+
 def main():
     check_ca()
     check_majority()
@@ -5456,6 +5495,8 @@ def main():
     check_exp252_lcp_max_scaling()
     check_exp253_hyperloglog()
     check_exp254_lcs_bias_limit()
+    check_exp255_count_min()
+    check_exp256_hll_tail_linear()
     print("experiment invariant tests passed")
 
 
