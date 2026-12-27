@@ -40,3 +40,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp278 Huffman切り下げ得 | rewrite-exp278-huffman-discount.md | #73 (2026-12-27) https://25ch.jp/thread/13209/73 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798378880695319 (2026-12-27) | - | 毎時間リライト、驚き度4 |
 | exp281 重要度サンプリングESS | rewrite-exp281-importance-sampling.md | #74 (2026-12-27) https://25ch.jp/thread/13209/74 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798382929276399 (2026-12-27) | - | 毎時間リライト、驚き度3 |
 | exp285 一貫性ハッシュと人気の床 | rewrite-exp285-consistent-hashing.md | #75 (2026-12-28) https://25ch.jp/thread/13209/75 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798386368746339 (2026-12-28) | - | 毎時間リライト、驚き度3 |
+| exp287+290 James-Steinと相関崩壊 | rewrite-exp287-james-stein.md | #76 (2026-12-28) https://25ch.jp/thread/13209/76 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798389711360979 (2026-12-28) | - | 毎時間リライト、驚き度3+追試290 |

@@ -5839,6 +5839,42 @@ def check_exp288_bounded_loads():
     assert abs(sum(share) - 1.0) < 1e-9
 
 
+def check_exp289_random_projection():
+    e = load("exp289_random_projection")
+    # known answer: two points at known distance
+    r = e.pair_ratios([[0.0, 0.0], [1.0, 1.0]], 2)
+    assert len(r) == 1 and abs(r[0] - 1.0) < 1e-12
+    # brute-force cross-check on random small instance
+    rng = random.Random(7)
+    Y = e.gaussian_points(rng, 6, 5)
+    brute = [sum((Y[i][c] - Y[j][c]) ** 2 for c in range(5)) / 2.0
+             for i in range(6) for j in range(i + 1, 6)]
+    assert all(abs(a - b) < 1e-9 for a, b in zip(e.pair_ratios(Y, 5), brute))
+    # invariant: Rademacher projection of a 1-sparse unit diff has ratio exactly 1
+    r1 = e.sparse_diff_ratios(random.Random(8), 50, 32, 1, "rademacher")
+    assert all(abs(v - 1.0) < 1e-12 for v in r1)
+    # Achlioptas s=1 ratios are multiples of 3/k
+    ra = e.sparse_diff_ratios(random.Random(9), 50, 32, 1, "achlioptas")
+    assert all(abs(v * 32 / 3 - round(v * 32 / 3)) < 1e-9 for v in ra)
+
+
+def check_exp290_positive_part_js():
+    e = load("exp290_positive_part_js")
+    # known answer: r2 = d-2 gives f=0, both losses 0
+    js, pos, neg = e.losses_theta0(8.0, 10)
+    assert js == 0.0 and pos == 0.0 and neg == 0.0
+    # invariant: positive part never loses to JS pointwise at theta=0
+    rng = random.Random(10)
+    for d in (3, 10, 50):
+        for _ in range(200):
+            r2 = sum(rng.gauss(0.0, 1.0) ** 2 for _ in range(d))
+            js, pos, _ = e.losses_theta0(r2, d)
+            assert pos <= js + 1e-12
+    # JS risk at theta=0 is exactly 2 in expectation (small-sample check)
+    out = e.run_d_sweep(20000, 11, ds=(10,))
+    assert abs(out[10][0] - 2.0) < 0.15 and out[10][1] < out[10][0]
+
+
 def main():
     check_ca()
     check_majority()
@@ -6128,6 +6164,8 @@ def main():
     check_exp286_pagerank_lambda2()
     check_exp287_james_stein()
     check_exp288_bounded_loads()
+    check_exp289_random_projection()
+    check_exp290_positive_part_js()
     print("experiment invariant tests passed")
 
 
