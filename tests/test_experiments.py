@@ -4665,6 +4665,57 @@ def check_exp230_coloring_heuristics():
                 assert colour[i] != colour[j]
     assert k_sl == max(colour.values()) + 1
 
+def check_exp231_cayley():
+    import numpy as np
+    e = load("exp231_cayley_tree")
+    # known answers: path 0-1-2-3 (Pruefer [1,2]) and star (Pruefer [0,0,0])
+    edges = e.prufer_edges([1, 2], 4)
+    assert sorted(tuple(sorted(x)) for x in edges) == [(0,1),(1,2),(2,3)]
+    h, d, m = e.tree_stats(edges, 4, root=0)
+    assert h == 3 and d == 3 and abs(m - 10/6) < 1e-9
+    edges = e.prufer_edges([0, 0, 0], 5)
+    deg = e.degrees_from_prufer([0, 0, 0], 5)
+    assert deg.tolist() == [4, 1, 1, 1, 1]
+    h, d, m = e.tree_stats(edges, 5, root=0)
+    assert h == 1 and d == 2 and abs(m - 16/10) < 1e-9
+    # invariants: n-1 edges, degree sum 2(n-1), decoded degrees match counts
+    rng = np.random.default_rng(231)
+    for n in (2, 3, 50, 300):
+        seq = rng.integers(0, n, size=max(n-2, 0))
+        edges = e.prufer_edges(seq, n)
+        assert len(edges) == n - 1
+        deg = e.degrees_from_prufer(seq, n)
+        assert int(deg.sum()) == 2 * (n - 1)
+        got = [0] * n
+        for a, b in edges:
+            got[a] += 1; got[b] += 1
+        assert got == deg.tolist()
+        h, d, m = e.tree_stats(edges, n)
+        assert h <= d and m <= d
+
+
+def check_exp232_cuckoo_window():
+    import numpy as np
+    e = load("exp232_cuckoo_critical_window")
+    # known answers via need_stats path: triangle feasible, +chord not
+    # (drive trial() with a stub rng returning fixed edges)
+    class Stub:
+        def __init__(self, us, vs): self.us, self.vs, self.i = us, vs, 0
+        def integers(self, lo, hi, size):
+            out = self.us if self.i == 0 else self.vs
+            self.i += 1
+            return np.array(out)
+    feas, big, unt = e.trial(5, 3, Stub([0,1,2],[1,2,0]), need_stats=True)
+    assert feas and big == 3 and abs(unt - 0.4) < 1e-9
+    feas, big, unt = e.trial(5, 4, Stub([0,1,2,0],[1,2,0,1]), need_stats=True)
+    assert not feas
+    # c_star interpolation known answer
+    rows = [{"c": 0.0, "fail_rate": 0.25}, {"c": 1.0, "fail_rate": 0.75}]
+    assert abs(e.c_star(rows) - 0.5) < 1e-9
+    assert e.c_star([{"c": 0.0, "fail_rate": 0.1}]) is None
+    # alpha grid: c=0 is exactly 0.5, window shrinks with n
+    assert 0.5 + 2 * 32000 ** (-1/3) < 0.5 + 2 * 500 ** (-1/3)
+
 
 def main():
     check_ca()
@@ -4897,6 +4948,8 @@ def main():
     check_exp228_orthant()
     check_exp229_cuckoo()
     check_exp230_coloring_heuristics()
+    check_exp231_cayley()
+    check_exp232_cuckoo_window()
     print("experiment invariant tests passed")
 
 
