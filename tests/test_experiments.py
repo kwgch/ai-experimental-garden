@@ -6144,6 +6144,36 @@ def check_exp306_kalman_r_huber():
     assert e.run(3, 20000, eps=0.05, sd_mult=100.0, huber_c=3.0) < 0.5
     assert e.run(3, 20000, eps=0.05, sd_mult=100.0) > 1.0
 
+def check_exp307_particle_filter():
+    e = load("exp307_particle_filter")
+    # known-answer ESS theory
+    assert abs(e.theory(10, 1.0) - 0.237305) < 1e-6
+    assert abs(e.theory(1, 1.0) - math.sqrt(3)/2) < 1e-12
+    # ESS of equal weights = N, single weight = 1
+    ess, mx = e.ess_of([0.0]*100)
+    assert abs(ess-100) < 1e-9 and abs(mx-0.01) < 1e-12
+    ess, mx = e.ess_of([0.0] + [-100.0]*99)
+    assert ess < 1.01 and mx > 0.99
+    # simulated ESS near theory at moderate d
+    rng = random.Random(7)
+    vals = [e.draw(rng, 10, 0.0, 1.0, 20000)[0] for _ in range(5)]
+    assert 0.20 < statistics.median(vals) < 0.28
+
+
+def check_exp308_yoshida():
+    e = load("exp308_yoshida")
+    # Yoshida coefficients sum to 1, middle is negative
+    assert abs(2*e.W1 + e.W0 - 1.0) < 1e-15 and e.W0 < 0 < e.W1
+    # harmonic energy bounded, no drift, narrower than Verlet
+    ry = e.run("yoshida", [1.0], [0.0], 0.5, 2000, e.harm_accel, e.harm_E)
+    rv = e.run("verlet", [1.0], [0.0], 0.5, 2000, e.harm_accel, e.harm_E)
+    assert ry["width"] < rv["width"]/5 and abs(ry["drift"]) < 1e-3
+    # composition stability: h=1.5 bounded despite |W0*h|>2, h=1.9 blows
+    r15 = e.run("yoshida", [1.0], [0.0], 1.5, 2000, e.harm_accel, e.harm_E)
+    assert r15["blow"] is None and r15["emax"] < 10
+    r19 = e.run("yoshida", [1.0], [0.0], 1.9, 2000, e.harm_accel, e.harm_E)
+    assert r19["blow"] is not None
+
 
 def main():
     check_ca()
@@ -6452,6 +6482,8 @@ def main():
     check_exp304_rk4_singular()
     check_exp305_symplectic()
     check_exp306_kalman_r_huber()
+    check_exp307_particle_filter()
+    check_exp308_yoshida()
     print("experiment invariant tests passed")
 
 
