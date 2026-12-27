@@ -4465,6 +4465,49 @@ def check_exp222_arcsine_bridge():
     assert abs(q.mean() - 0.25) < 0.03
 
 
+def check_exp223_auction():
+    import numpy as np
+    e = load("exp223_auction_revenue_variance")
+    rng = np.random.default_rng(21)
+    d = e.run_uniform(5, 40000, rng)
+    # revenue equivalence: all format means near 2/3, sd ordering AP>SP>FP
+    for k in ("fp_rev", "sp_rev", "ap_rev"):
+        assert abs(d[k].mean() - 2 / 3) < 0.01, k
+    assert d["ap_rev"].std() > d["sp_rev"].std() > d["fp_rev"].std()
+    # invariants: surplus + revenue = max value; loser+winner = AP revenue
+    assert np.allclose(d["fp_surplus"] + d["fp_rev"], d["naive_fp_rev"])
+    assert np.allclose(d["ap_loser_pay"] + d["ap_winner_bid"], d["ap_rev"])
+    assert (d["ap_loser_pay"] >= 0).all()
+    # n=2 sd ordering flips AP/SP
+    d2 = e.run_uniform(2, 40000, np.random.default_rng(22))
+    assert d2["sp_rev"].std() > d2["ap_rev"].std() > d2["fp_rev"].std()
+    # power values: FP/SP means agree near 10/21
+    dp = e.run_power(40000, np.random.default_rng(23))
+    assert abs(dp["fp_rev"].mean() - 10 / 21) < 0.01
+    assert abs(dp["sp_rev"].mean() - 10 / 21) < 0.01
+
+
+def check_exp224_efron():
+    import numpy as np
+    e = load("exp224_efron_missing_mass")
+    # known answer: hull of square corners clipped to L-shape has area 0.75
+    h = e.hull(np.array([[0., 0.], [1., 0.], [1., 1.], [0., 1.]]))
+    assert abs(e.hull_mass_area("lshape", h) - 0.75) < 1e-12
+    assert abs(e.polygon_area(h) - 1.0) < 1e-12  # raw hull area exceeds domain
+    # inside_convex: centre inside, far point outside
+    pr = np.array([[0.5, 0.5], [2.0, 2.0]])
+    assert e.inside_convex(h, pr).tolist() == [True, False]
+    # Efron identity at small n (square n=20) within noise
+    o = e.run("square", 20, 4000, np.random.default_rng(24))
+    assert abs(o["diff"]) < 0.01
+    assert o["ratio_miss_n"] < 1.0  # n vs n-1 shift
+    # L-shape samples avoid the notch; missing mass in [0,1]
+    pts = e.sample("lshape", 500, np.random.default_rng(25))
+    assert not ((pts[:, 0] > 0.5) & (pts[:, 1] > 0.5)).any()
+    o2 = e.run("lshape", 200, 500, np.random.default_rng(26))
+    assert 0.0 <= o2["miss_nm1"] <= 1.0 and abs(o2["diff"]) < 0.02
+
+
 def main():
     check_ca()
     check_majority()
@@ -4688,6 +4731,8 @@ def main():
     check_exp220_bloom_load()
     check_exp221_convex_hull()
     check_exp222_arcsine_bridge()
+    check_exp223_auction()
+    check_exp224_efron()
     print("experiment invariant tests passed")
 
 
