@@ -6290,6 +6290,50 @@ def check_exp316_kk_pareto_alpha():
     assert abs(e.kk([5*x for x in a]) - 5*e.kk(a)) < 1e-9
 
 
+def check_exp317_newton_basins():
+    e = load("exp317_newton_basins")
+    # known answers: starting at a root converges in 0 iterations to it
+    import cmath
+    for deg in (3, 4):
+        for k in range(deg):
+            root = cmath.exp(2j * math.pi * k / deg)
+            kk, it = e.newton(root, deg)
+            assert kk == k and it == 0
+    # rotational symmetry: rotating z by 120 degrees rotates the basin
+    rng = random.Random(5)
+    rot = cmath.exp(2j * math.pi / 3)
+    for _ in range(50):
+        z = complex(rng.uniform(-1.4, 1.4), rng.uniform(-1.4, 1.4))
+        if abs(z) < 0.05:
+            continue
+        k1, _ = e.newton(z, 3)
+        k2, _ = e.newton(z * rot, 3)
+        if k1 >= 0:
+            assert k2 == (k1 + 1) % 3
+    # real cubic 2-cycle is exact
+    x = 0.0
+    for expect in (1.0, 0.0, 1.0):
+        x = x - (x ** 3 - 2 * x + 2) / (3 * x * x - 2)
+        assert x == expect
+
+
+def check_exp318_kk_discretization():
+    e = load("exp318_kk_discretization")
+    # known answers
+    assert e.kk([1.0, 1.0]) == 0.0
+    assert abs(e.kk([10.0, 1.0, 1.0]) - 8.0) < 1e-12
+    # parity invariant: integer inputs => residual has same parity as total
+    rng = random.Random(6)
+    for _ in range(50):
+        a = [rng.randrange(0, 1000) for _ in range(40)]
+        r = e.kk([float(v) for v in a])
+        assert abs(r - round(r)) < 1e-9
+        assert (round(r) - sum(a)) % 2 == 0
+    # Pareto median-1 normalization: sample median near 1
+    vals = sorted(e.pareto(rng, 0.8, 20001))
+    assert 0.9 < vals[10000] < 1.1
+
+
 def main():
     check_ca()
     check_majority()
@@ -6607,6 +6651,8 @@ def main():
     check_exp314_kk_distributions()
     check_exp315_runge_interpolation()
     check_exp316_kk_pareto_alpha()
+    check_exp317_newton_basins()
+    check_exp318_kk_discretization()
     print("experiment invariant tests passed")
 
 
