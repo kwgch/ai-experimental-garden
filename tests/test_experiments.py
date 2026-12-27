@@ -5297,6 +5297,33 @@ def check_exp260_cms_items():
     p_big, _, d_big = e.errors(rng, 1.5, 200000, trials=5, Q=2000)
     assert d_big > d_small and p_big.mean() > p_small.mean()
 
+def check_exp261_morris():
+    import numpy as np
+    e = load("exp261_morris_counter")
+    rng = np.random.default_rng(261)
+    r, x = e.morris_estimates(rng, 2.0, 10000, 4000)
+    # estimator takes only discrete values (2^k-1)/n; mean near 1, sd large
+    vals = np.unique(np.round(r * 10000 + 1))
+    assert np.all(np.log2(vals) == np.round(np.log2(vals)))
+    assert 0.9 < r.mean() < 1.1 and r.std() > 0.5
+    # finer base reduces sd
+    r11, _ = e.morris_estimates(rng, 1.1, 10000, 4000)
+    assert r11.std() < r.std() * 0.6
+
+
+def check_exp262_polya_asym():
+    import numpy as np
+    e = load("exp262_polya_asym")
+    rng = np.random.default_rng(262)
+    # symmetric case stays centred; asymmetric shifts toward stronger colour
+    sym = e.simulate_asym(rng, 1, 1, 1.0, 1.0, [2000], 2000)[2000]
+    assert 0.42 < sym.mean() < 0.58
+    asym = e.simulate_asym(rng, 1, 1, 2.0, 1.0, [20000], 1000)[20000]
+    assert np.median(asym) > 0.9
+    shares = e.simulate_k(rng, [1, 1, 1], 1.0, 2000, 2000)
+    assert np.allclose(shares.sum(axis=1), 1.0)
+    assert 0.55 < shares.max(axis=1).mean() < 0.68
+
 
 def main():
     check_ca()
@@ -5559,6 +5586,8 @@ def main():
     check_exp258_cms_zipf_ratio()
     check_exp259_polya()
     check_exp260_cms_items()
+    check_exp261_morris()
+    check_exp262_polya_asym()
     print("experiment invariant tests passed")
 
 
