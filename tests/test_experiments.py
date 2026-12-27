@@ -9,6 +9,7 @@ instances, and structural invariants. Run before trusting a result:
 import importlib.util
 import math
 import random
+import statistics
 import sys
 from pathlib import Path
 
@@ -5762,6 +5763,47 @@ def check_exp284_ess_bias():
     assert abs(ess-1.0) < 1e-9
 
 
+def check_exp285_consistent_hashing():
+    e = load("exp285_consistent_hashing")
+    rng = random.Random(3)
+    # shares sum to 1 and each in [0,1]
+    shares = e.ring_shares(rng, 20, 5)
+    assert abs(sum(shares) - 1.0) < 1e-9
+    assert all(0.0 <= s <= 1.0 for s in shares)
+    # beta CV closed form: v=1, n=100 -> sqrt(99/101)
+    assert abs(e.beta_cv(100, 1) - math.sqrt(99 / 101)) < 1e-12
+    # empirical CV near beta formula at moderate scale
+    cvs = [e.cv_max(e.ring_shares(rng, 50, 10))[0] for _ in range(300)]
+    assert abs(statistics.mean(cvs) - e.beta_cv(50, 10)) < 0.03
+    # HRW counts sum to K
+    counts = e.hrw_counts(rng, 10, 1000)
+    assert sum(counts) == 1000
+    # Zipf loads sum to 1
+    loads = e.zipf_loads(rng, 10, 20, 5000)
+    assert abs(sum(loads) - 1.0) < 1e-9
+
+
+def check_exp286_pagerank_lambda2():
+    e = load("exp286_pagerank_lambda2")
+    rng = random.Random(4)
+    # random regular: exact degree and symmetry (catches matching-count bug)
+    reg = e.random_regular(200, 6, rng)
+    assert all(len(a) == 6 for a in reg)
+    assert all(i in reg[j] for j in range(200) for i in reg[j])
+    # Lanczos known answer: cycle lambda2 = cos(2pi/n)
+    n = 200
+    cyc = [[(i - 1) % n, (i + 1) % n] for i in range(n)]
+    est = e.lambda2_estimate(cyc, 2, rng)
+    assert abs(est - math.cos(2 * math.pi / n)) < 0.01
+    # chain stationary is a distribution; L1 ratio never exceeds d
+    xs = e.chain_stationary(100, 0.85)
+    assert abs(sum(xs) - 1.0) < 1e-9
+    adj_in, outdeg = e.shift_chain(100)
+    r = e.pagerank(adj_in, outdeg, 0.85, [1.0] + [0.0] * 99,
+                   [1 / 100] * 100, xs)
+    assert r["iters"] is not None and r["max_l1_ratio"] <= 0.85 + 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -6047,6 +6089,8 @@ def main():
     check_exp282_bin_packing_bf_ffd()
     check_exp283_pagerank()
     check_exp284_ess_bias()
+    check_exp285_consistent_hashing()
+    check_exp286_pagerank_lambda2()
     print("experiment invariant tests passed")
 
 
