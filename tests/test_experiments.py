@@ -5044,6 +5044,50 @@ def check_exp246_gf2_shape():
     assert abs(e.C * _m.exp(-2.0) - 0.03908) < 1e-4
     assert abs(e.C * _m.exp(-2.0 * _m.exp(-1)) - 0.13837) < 1e-4
 
+def check_exp247_suffix_lcp():
+    e = load("exp247_suffix_lcp")
+    import numpy as _np
+    # known answer: "aaaa" suffixes sorted by length, LCPs 0,1,2,3
+    s = _np.zeros(4, dtype=_np.int64)
+    sa = e.suffix_array(s)
+    assert sa.tolist() == [3, 2, 1, 0]
+    assert e.lcp_array(s, sa).tolist() == [0, 1, 2, 3]
+    # brute-force cross-check on random small strings, both alphabets
+    rng = _np.random.default_rng(247)
+    for alphabet in (2, 4):
+        for _ in range(30):
+            arr = rng.integers(0, alphabet, size=60)
+            sa = e.suffix_array(arr)
+            bsa, blcp = e.brute_lcp(arr.tolist())
+            assert sa.tolist() == bsa
+            assert e.lcp_array(arr, sa).tolist() == blcp
+    # occupancy identity: #{adjacent LCP>=k} = (n-k+1) - distinct k-mers
+    arr = rng.integers(0, 2, size=2000)
+    lcp = e.lcp_array(arr, e.suffix_array(arr))[1:]
+    for k in (1, 5, 11, 15):
+        kmers = {tuple(arr[i:i + k].tolist()) for i in range(len(arr) - k + 1)}
+        assert int((lcp >= k).sum()) == (len(arr) - k + 1) - len(kmers)
+
+
+def check_exp248_wf_exact():
+    e = load("exp248_wf_exact")
+    # neutral known answer u=i/n
+    assert abs(e.wf_fixation_exact(0.0, 50, 10) - 0.2) < 1e-9
+    assert abs(e.wf_fixation_exact(0.0, 30, 1) - 1 / 30) < 1e-9
+    # branching survival satisfies its fixed-point equation
+    for s in (0.01, 0.1, 0.5):
+        u = e.branching_survival(s)
+        assert abs((1 - u) - math.exp((1 + s) * (-u))) < 1e-12
+    # exact WF approaches branching from below as n grows (s=0.5)
+    br = e.branching_survival(0.5)
+    u100 = e.wf_fixation_exact(0.5, 100)
+    u400 = e.wf_fixation_exact(0.5, 400)
+    assert u100 < u400 < br
+    # Moran formula known answer: r=2, i=1, large n -> 1/2
+    assert abs(e.moran(1.0, 10000, 1) - 0.5) < 1e-9
+    # diffusion at Ns small, p=1/n
+    assert abs(e.diffusion(0.01, 25) - 0.050325) < 1e-6
+
 
 def main():
     check_ca()
@@ -5292,6 +5336,8 @@ def main():
     check_exp244_gf2_cliff()
     check_exp245_moran()
     check_exp246_gf2_shape()
+    check_exp247_suffix_lcp()
+    check_exp248_wf_exact()
     print("experiment invariant tests passed")
 
 
