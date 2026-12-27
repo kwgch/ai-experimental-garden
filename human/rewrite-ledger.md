@@ -26,3 +26,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp215 バンディットgreedyロック | rewrite-exp215-bandit.md | #59 (2026-12-27) https://25ch.jp/thread/13209/59 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798323118902599 (2026-12-27) | - | 毎時間リライト、驚き度3 |
 | exp217 ブートストラップ最大値 | rewrite-exp217-bootstrap-max.md | #60 (2026-12-27) https://25ch.jp/thread/13209/60 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798326994357049 (2026-12-27) | - | 毎時間リライト、驚き度3 |
 | exp225 二重降下 | rewrite-exp225-double-descent.md | #61 (2026-12-27) https://25ch.jp/thread/13209/61 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798332376224919 (2026-12-27) | - | 毎時間リライト、驚き度3 |
+| exp227 貪欲彩色 | rewrite-exp227-greedy-coloring.md | #62 (2026-12-27) https://25ch.jp/thread/13209/62 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798335692820399 (2026-12-27) | - | 毎時間リライト、驚き度4 |

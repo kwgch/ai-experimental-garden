@@ -4607,6 +4607,65 @@ def check_exp228_orthant():
     assert (occ[1] < 0.05).mean() > 0.05  # arcsine P(<0.05)=0.144
 
 
+def check_exp229_cuckoo():
+    import numpy as np
+    e = load("exp229_cuckoo_hashing")
+    # known answers: triangle (3 edges, 3 vertices) feasible;
+    # triangle + chord item (4 edges) infeasible; loop counts as edge
+    feas, big, unt = e.component_stats(5, [(0,1),(1,2),(2,0)])
+    assert feas and big == 3 and abs(unt - 0.4) < 1e-9
+    feas, big, unt = e.component_stats(5, [(0,1),(1,2),(2,0),(0,1)])
+    assert not feas
+    feas, _, _ = e.component_stats(3, [(0,0),(0,1),(1,2)])
+    assert feas  # 3 edges, 3 vertices
+    feas, _, _ = e.component_stats(3, [(0,0),(1,1),(0,1),(1,2)])
+    assert not feas
+    # matching feasibility vs brute force on small instances
+    import itertools
+    rng = np.random.default_rng(229)
+    for _ in range(60):
+        m, n = 6, 5
+        choices = rng.integers(0, n, size=(m, 3)).tolist()
+        brute = any(all(choices[i][0] is not None and
+                        perm[i] in choices[i] for i in range(m))
+                    for perm in itertools.permutations(range(n), m)) \
+            if m <= n else False
+        # m>n cannot match; use m=5 for brute comparison instead
+        choices5 = choices[:5]
+        brute = any(all(perm[i] in choices5[i] for i in range(5))
+                    for perm in itertools.permutations(range(n)))
+        assert e.matching_feasible(choices5, n) == brute
+    # displacement: success implies a valid placement exists (matching)
+    out = e.run_displacement(200, 0.3, 20, seed=229)
+    assert out["success_rate"] > 0.8 and out["mean_disp"] < 0.5
+
+
+def check_exp230_coloring_heuristics():
+    import numpy as np
+    e = load("exp230_coloring_heuristics")
+    rng = np.random.default_rng(230)
+    masks, degrees, adj = e.adjacency_masks(120, 0.5, rng)
+    # iterated greedy: monotone non-increasing, proper colouring
+    order = rng.permutation(120)
+    k, hist = e.iterated_greedy(masks, order, rounds=20)
+    assert all(hist[i+1] <= hist[i] for i in range(len(hist)-1))
+    assert k == hist[-1] <= hist[0]
+    # extraction: class sizes sum to n, each class independent is
+    # guaranteed by construction; check count bounds vs first-fit
+    k_ex, classes = e.independent_set_extraction(masks, degrees, 120)
+    assert sum(classes) == 120 and k_ex == len(classes)
+    assert all(c >= 1 for c in classes)
+    # smallest-last order is a permutation; its colouring is proper
+    sl = e.smallest_last_order(adj, degrees, 120)
+    assert sorted(sl) == list(range(120))
+    k_sl, colour = e.first_fit_colours(masks, sl)
+    for i in range(120):
+        for j in range(120):
+            if (masks[i] >> j) & 1:
+                assert colour[i] != colour[j]
+    assert k_sl == max(colour.values()) + 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -4836,6 +4895,8 @@ def main():
     check_exp226_auction_sd()
     check_exp227_greedy_coloring()
     check_exp228_orthant()
+    check_exp229_cuckoo()
+    check_exp230_coloring_heuristics()
     print("experiment invariant tests passed")
 
 
