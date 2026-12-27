@@ -5164,6 +5164,43 @@ def check_exp252_lcp_max_scaling():
     assert max(lcp) == 7
 
 
+def check_exp253_hyperloglog():
+    e = load("exp253_hyperloglog")
+    # known answer: hand-built registers
+    reg = e.registers_from_hashes([0, 0, 1, 3], [1, 5, 2, 3], 4)
+    assert reg == [5, 2, 0, 3]
+    raw, arith, linear, mx = e.estimators(reg, 4)
+    assert mx == 5 and arith == 4 * (32 + 4 + 1 + 8) / 4
+    assert abs(linear - 4 * math.log(4)) < 1e-12
+    # duplicate invariance (idempotent max update)
+    idx, rho = [0, 1, 1, 2], [3, 1, 7, 2]
+    assert (e.registers_from_hashes(idx, rho, 4)
+            == e.registers_from_hashes(idx * 10, rho * 10, 4))
+    # alpha constants
+    assert e.alpha(64) == 0.709
+    assert abs(e.alpha(1024) - 0.7205) < 0.001
+    # vectorized simulate agrees in distribution scale on a tiny case:
+    # n=100, m=1024 raw ratio is ~7.87, linear counting ~1
+    import numpy as np
+    raw_s, _, lin_s, _ = e.simulate(np.random.default_rng(253), 200, 100, 1024)
+    assert 7.5 < sum(raw_s) / len(raw_s) < 8.2
+    assert 0.9 < sum(lin_s) / len(lin_s) < 1.1
+
+
+def check_exp254_lcs_bias_limit():
+    e = load("exp254_lcs_bias_limit")
+    assert e.lcs_len([1, 1, 0, 1], [0, 1, 1, 1]) == 3
+    assert e.majority_baseline([1, 1, 0], [1, 0, 0]) == 1
+    rng = random.Random(254)
+    for p in (0.5, 0.9, 0.99):
+        for _ in range(100):
+            a = [1 if rng.random() < p else 0 for _ in range(30)]
+            b = [1 if rng.random() < p else 0 for _ in range(30)]
+            assert e.lcs_len(a, b) == e.lcs_dp(a, b)
+            assert e.majority_baseline(a, b) <= e.lcs_len(a, b)
+            assert e.greedy_len(a, b) <= e.lcs_len(a, b)
+
+
 def main():
     check_ca()
     check_majority()
@@ -5417,6 +5454,8 @@ def main():
     check_exp250_suffix_bias()
     check_exp251_lcs()
     check_exp252_lcp_max_scaling()
+    check_exp253_hyperloglog()
+    check_exp254_lcs_bias_limit()
     print("experiment invariant tests passed")
 
 
