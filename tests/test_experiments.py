@@ -5975,6 +5975,49 @@ def check_exp296_hedge_alpha():
         statistics.fmean(res["restart1200_eta"]) - 100
 
 
+def check_exp297_kmeans():
+    e = load("exp297_kmeans")
+    # known answer: two obvious 1D clusters, Lloyd from true centres is exact
+    pts = [[0.0], [0.1], [-0.1], [10.0], [10.1], [9.9]]
+    centers, labels, inertia = e.lloyd(pts, [[0.0], [10.0]])
+    assert e.accuracy(labels, [0, 0, 0, 1, 1, 1], 2) == 1.0
+    assert abs(inertia - 0.04) < 1e-9
+    # exact DP vs brute force over all cut pairs (independent implementation)
+    rng = random.Random(297)
+    xs = sorted(rng.gauss(0, 3) for _ in range(30))
+    opt, cuts = e.dp_optimal_1d(xs, 3)
+    def seg_cost(seg):
+        mu = statistics.fmean(seg)
+        return sum((x - mu) ** 2 for x in seg)
+    brute = min(seg_cost(xs[:i]) + seg_cost(xs[i:j]) + seg_cost(xs[j:])
+                for i in range(1, 29) for j in range(i + 1, 30))
+    assert abs(opt - brute) < 1e-9
+    # unequal-variance objective mismatch direction (seeded, structural)
+    rng = random.Random(29704)
+    points, truth = e.gen_unequal(rng)
+    ti = e.true_inertia(points, truth)
+    best = min(e.lloyd(points, e.kmeanspp(points, 3, rng))[2] for _ in range(8))
+    assert best / ti < 0.75
+
+
+def check_exp298_grover_phase():
+    e = load("exp298_grover_phase")
+    pi = math.pi
+    # Lorentz envelope at eps=0.1 (known value from exp295)
+    p, k, hp, hk = e.pmax_kstar(4096, 1, pi - 0.1, pi)
+    assert abs(p - e.lorentz(0.1, 4096, 1)) < 0.002 and 20 <= k <= 32
+    # phase matching recovers near-1 at phi=pi/2 with k ~ 50/sin(pi/4)
+    p2, k2, _, _ = e.pmax_kstar(4096, 1, pi / 2, pi / 2, kmax=4000)
+    assert p2 > 0.99 and 65 <= k2 <= 77
+    # diffusion-only error equals oracle-only error (symmetry invariant)
+    pa, ka, _, _ = e.pmax_kstar(4096, 1, pi - 0.1, pi)
+    pb, kb, _, _ = e.pmax_kstar(4096, 1, pi, pi - 0.1)
+    assert abs(pa - pb) < 1e-12 and ka == kb
+    # no phase error recovers standard Grover optimum k=50
+    p0, k0, _, _ = e.pmax_kstar(4096, 1, pi, pi)
+    assert k0 == 50 and p0 > 0.999
+
+
 def main():
     check_ca()
     check_majority()
@@ -6272,6 +6315,8 @@ def main():
     check_exp294_hedge_adapt()
     check_exp295_grover()
     check_exp296_hedge_alpha()
+    check_exp297_kmeans()
+    check_exp298_grover_phase()
     print("experiment invariant tests passed")
 
 
