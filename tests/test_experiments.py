@@ -6017,6 +6017,38 @@ def check_exp298_grover_phase():
     p0, k0, _, _ = e.pmax_kstar(4096, 1, pi, pi)
     assert k0 == 50 and p0 > 0.999
 
+def check_exp299_conjugate_gradient():
+    e = load("exp299_conjugate_gradient")
+    rng = random.Random(29999)
+    # exact 5 distinct eigenvalues: CG finishes in <=5 iterations (known answer)
+    lam = [c for c in (1.0, 3.16227766, 10.0, 31.6227766, 100.0) for _ in range(40)]
+    b = [rng.gauss(0, 1) for _ in range(200)]
+    it, _ = e.cg_diag(lam, b)
+    assert it <= 5, it
+    # kappa=1 (identity): 1 iteration
+    it1, _ = e.cg_diag([1.0] * 50, [rng.gauss(0, 1) for _ in range(50)])
+    assert it1 == 1
+    # clustered spectrum beats log-spaced at same kappa; SD much slower than CG
+    spec = e.spectra(random.Random(1))
+    b2 = [rng.gauss(0, 1) for _ in range(200)]
+    assert e.cg_diag(spec["clustered5"], b2)[0] < e.cg_diag(spec["logspaced"], b2)[0]
+    assert e.sd_diag(spec["logspaced"], b2) > 5 * e.cg_diag(spec["logspaced"], b2)[0]
+
+
+def check_exp300_kmeans_boundary():
+    e = load("exp300_kmeans_boundary")
+    rng = random.Random(30099)
+    # well-separated: Lloyd from true centres gives inertia near n*d*sigma^2
+    pts = e.gen(rng, 10.0, [125] * 4)
+    inertia = e.lloyd(pts, [[0, 0], [10, 0], [0, 10], [10, 10]])
+    assert 0.8 * 1000 < inertia < 1.25 * 1000, inertia
+    # kmeans++ returns K centres drawn from the points
+    centers = e.kmeanspp(pts, 4, rng)
+    assert len(centers) == 4 and all(tuple(c) in set(pts) for c in centers)
+    # Lloyd never increases inertia vs a split-merge style bad init on separated data
+    bad = e.lloyd(pts, [[0, 0], [1, 0], [0, 10], [10, 10]])
+    assert bad >= inertia - 1e-9
+
 
 def main():
     check_ca()
@@ -6317,6 +6349,8 @@ def main():
     check_exp296_hedge_alpha()
     check_exp297_kmeans()
     check_exp298_grover_phase()
+    check_exp299_conjugate_gradient()
+    check_exp300_kmeans_boundary()
     print("experiment invariant tests passed")
 
 
