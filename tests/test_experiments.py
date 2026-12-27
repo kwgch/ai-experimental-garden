@@ -5324,6 +5324,36 @@ def check_exp262_polya_asym():
     assert np.allclose(shares.sum(axis=1), 1.0)
     assert 0.55 < shares.max(axis=1).mean() < 0.68
 
+def check_exp263_karger():
+    import numpy as np
+    e = load("exp263_karger_mincut")
+    rng = np.random.default_rng(263)
+    # known answers: any contraction of a cycle leaves cut 2; of a tree, cut 1
+    for _ in range(200):
+        cut, small = e.karger_once(rng, e.cycle_edges(30), 30)
+        assert cut == 2 and 1 <= small <= 15
+        cut, _ = e.karger_once(rng, [(i, i + 1) for i in range(29)], 30)
+        assert cut == 1
+    # barbell: dense cliques contract first, bridge usually survives
+    edges, n = e.barbell_edges(30, 1)
+    succ = np.mean([e.karger_once(rng, edges, n)[0] == 1 for _ in range(500)])
+    assert succ > 0.75
+    # heavy bridge is contracted early: success collapses
+    edges_w, n_w = e.barbell_edges(30, 100)
+    succ_w = np.mean([e.karger_once(rng, edges_w, n_w)[0] == 100 for _ in range(500)])
+    assert succ_w < 0.05
+
+
+def check_exp264_polya_eps():
+    import numpy as np
+    e = load("exp264_polya_eps_scaling")
+    rng = np.random.default_rng(264)
+    # symmetric control centred; small eps shifts median up but not to 1
+    sym = e.simulate(rng, 1, 1, 1.0, 1.0, [20000], 2000)[20000]
+    assert 0.42 < np.median(sym) < 0.58 and sym.std() > 0.2
+    mild = e.simulate(rng, 1, 1, 1.1, 1.0, [100000], 2000)[100000]
+    assert 0.62 < np.median(mild) < 0.85
+
 
 def main():
     check_ca()
@@ -5588,6 +5618,8 @@ def main():
     check_exp260_cms_items()
     check_exp261_morris()
     check_exp262_polya_asym()
+    check_exp263_karger()
+    check_exp264_polya_eps()
     print("experiment invariant tests passed")
 
 
