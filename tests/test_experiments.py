@@ -6201,6 +6201,34 @@ def check_exp310_pf_ess_tempering():
     assert uniq_exact > 0.95 and uniq_anc < uniq_exact
     assert 0.3 < var_x1 < 0.7
 
+def check_exp311_annealing_partition():
+    e = load("exp311_annealing_partition")
+    # known answer: perfect partition exists
+    assert e.kk([1.0, 2.0, 3.0]) == 0.0
+    assert e.hill([1.0, 2.0, 3.0], [1, 1, 1], swap=True) == 0.0
+    # brute-force cross-check on small instance: hill/KK never below optimum
+    rng = random.Random(11)
+    a = [rng.random() for _ in range(16)]
+    opt = min(abs(sum((1 if (m >> i) & 1 else -1) * a[i] for i in range(16)))
+              for m in range(2**15))
+    assert e.hill(a, [1]*16, swap=True) >= opt - 1e-12
+    assert e.kk(a) >= opt - 1e-12
+    # swap hill never worse than flip hill on same start
+    a = [rng.random() for _ in range(60)]
+    s = [1 if rng.random() < 0.5 else -1 for _ in range(60)]
+    assert e.hill(a, s, swap=True) <= e.hill(a, s, swap=False) + 1e-12
+
+
+def check_exp312_analytic_gaussian():
+    e = load("exp312_analytic_gaussian")
+    s = e.sigma_min(1.0, 1e-5)
+    assert abs(e.delta_of(s, 1.0) - 1e-5) < 1e-9
+    assert 3.5 < s < 3.9  # below classical 4.845, MAE still > Laplace
+    assert s * math.sqrt(2/math.pi) > 1.0
+    # sensitivity scales linearly; stricter delta needs larger sigma
+    assert abs(e.sigma_min(1.0, 1e-5, 2.0) / s - 2.0) < 1e-6
+    assert e.sigma_min(1.0, 1e-8) > s > e.sigma_min(1.0, 1e-3)
+
 
 def main():
     check_ca()
@@ -6513,6 +6541,8 @@ def main():
     check_exp308_yoshida()
     check_exp309_differential_privacy()
     check_exp310_pf_ess_tempering()
+    check_exp311_annealing_partition()
+    check_exp312_analytic_gaussian()
     print("experiment invariant tests passed")
 
 
