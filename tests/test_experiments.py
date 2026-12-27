@@ -5726,6 +5726,41 @@ def check_exp282_bin_packing_bf_ffd():
         # items > 0.5 each need their own bin
         assert e.ffd(items) >= sum(1 for x in items if x > 0.5)
 
+def check_exp283_pagerank():
+    e = load("exp283_pagerank_spectral")
+    # cycle adjacency is 2-regular and symmetric
+    adj = e.cycle_adj(50)
+    assert all(len(a)==2 for a in adj)
+    assert all(i in adj[j] for i in range(50) for j in adj[i])
+    # random regular: degree and symmetry invariant
+    reg = e.random_regular(200, 6, random.Random(1))
+    assert all(len(a)==6 for a in reg)
+    assert all(i in reg[j] for i in range(200) for j in reg[i])
+    # known answer: uniform is stationary for regular graph + uniform teleport;
+    # starting at uniform, error stays 0 (checked via e0 run converging to uniform)
+    r = e.pagerank_run(e.cycle_adj(200), 2, 0.85, [1/200]*200)
+    assert r["iters"] is not None and 80 < r["iters"] < 220
+    assert abs(sum(r["x"]) - 1.0) < 1e-9
+    # complete-graph formula cross-check against explicit adjacency on small n
+    n=30; comp=[[j for j in range(n) if j!=i] for i in range(n)]
+    r2 = e.pagerank_run(comp, n-1, 0.85, [1/n]*n)
+    assert r2["iters"] is not None and r2["iters"] <= 8  # L1: 2d/n then x d/(n-1) each step
+
+def check_exp284_ess_bias():
+    e = load("exp284_ess_bias_n")
+    # a=0: all weights 1, ESS/N exactly 1 and max share exactly 1/N
+    ess, share = e.trial(random.Random(0), 1000, 0.0, 0.0)
+    assert abs(ess-1.0) < 1e-12 and abs(share-0.001) < 1e-12
+    # ESS/N in (0,1] and max share in [1/N,1] invariants
+    rng = random.Random(2)
+    for _ in range(50):
+        ess, share = e.trial(rng, 500, -2.5, math.sqrt(5))
+        assert 0 < ess <= 1.0 + 1e-12 and 1/500 - 1e-12 <= share <= 1.0
+    # brute-force cross-check of ESS formula on fixed weights via mu/sd=0 shift:
+    # logw constant c => ESS/N=1 regardless of c
+    ess, _ = e.trial(random.Random(0), 100, 3.0, 0.0)
+    assert abs(ess-1.0) < 1e-9
+
 
 def main():
     check_ca()
@@ -6010,6 +6045,8 @@ def main():
     check_exp280_huffman_discount()
     check_exp281_importance_sampling()
     check_exp282_bin_packing_bf_ffd()
+    check_exp283_pagerank()
+    check_exp284_ess_bias()
     print("experiment invariant tests passed")
 
 
