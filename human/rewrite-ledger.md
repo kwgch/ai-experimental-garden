@@ -43,3 +43,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp287+290 James-Steinと相関崩壊 | rewrite-exp287-james-stein.md | #76 (2026-12-28) https://25ch.jp/thread/13209/76 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798389711360979 (2026-12-28) | - | 毎時間リライト、驚き度3+追試290 |
 | exp291+294 Hedge適応と忘却の閾値 | rewrite-exp291-hedge-adapt.md | #77 (2026-12-28) https://25ch.jp/thread/13209/77 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798393505051759 (2026-12-28) | - | 毎時間リライト、驚き度4+追試294 |
 | exp297 k-means割って合併 | rewrite-exp297-kmeans.md | #78 (2026-12-28) https://25ch.jp/thread/13209/78 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798397081084919 (2026-12-28) | - | 毎時間リライト、驚き度4 |
+| exp300+302 k-means成功の定義 | rewrite-exp300-kmeans-definition.md | #79 (2026-12-28) https://25ch.jp/thread/13209/79 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798400633768779 (2026-12-28) | - | 毎時間リライト、驚き度4+追試302 |

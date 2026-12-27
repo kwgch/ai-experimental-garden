@@ -6050,6 +6050,38 @@ def check_exp300_kmeans_boundary():
     assert bad >= inertia - 1e-9
 
 
+def check_exp301_rk4_order_stability():
+    e = load("exp301_rk4_order_stability")
+    # RK4 quadrature = Simpson: exact for cubics, known answer for exp
+    assert abs(e.rk4_quad(lambda t: t ** 3, 0.0, 1.0, 2) - 0.25) < 1e-12
+    assert abs(e.rk4_quad(math.exp, 0.0, 1.0, 256) - (math.e - 1)) < 1e-9
+    # kink on step boundary (any even N) is exact; odd N puts the kink
+    # mid-step and the single-panel error is h^2/12
+    kink = lambda t: abs(t - 0.5)
+    assert abs(e.rk4_quad(kink, 0.0, 1.0, 64) - 0.25) < 1e-12
+    assert abs(e.rk4_quad(kink, 0.0, 1.0, 102) - 0.25) < 1e-12
+    err = abs(e.rk4_quad(kink, 0.0, 1.0, 101) - 0.25)
+    assert abs(err - (1 / 101) ** 2 / 12) < 1e-9, err
+    # stiff stability: Euler blows up past h=2/|lam|, RK4 stable there
+    assert e.stiff("euler", -100.0, 0.025) > 1.0
+    assert e.stiff("euler", -100.0, 0.01) < 0.05
+    assert e.stiff("rk4", -100.0, 0.025) < 5e-3
+    assert e.stiff("rk4", -100.0, 0.04) > 1.0
+
+
+def check_exp302_kmeans_accuracy():
+    e = load("exp302_kmeans_accuracy")
+    # agreement is permutation-invariant and exact on identical labels
+    assert e.agreement([1, 0, 3, 2], [0, 1, 2, 3]) == 1.0
+    assert e.agreement([0, 0, 0, 0], [0, 1, 2, 3]) == 0.25
+    # well-separated: oracle agreement near 1, Lloyd from truth matches it
+    rng = random.Random(30299)
+    pts, truth, centers = e.gen(rng, 10.0, [125] * 4)
+    assert e.oracle_agreement(pts, truth, centers) > 0.99
+    _, labels = e.lloyd(pts, [list(c) for c in centers])
+    assert e.agreement(labels, truth) > 0.99
+
+
 def main():
     check_ca()
     check_majority()
@@ -6351,6 +6383,8 @@ def main():
     check_exp298_grover_phase()
     check_exp299_conjugate_gradient()
     check_exp300_kmeans_boundary()
+    check_exp301_rk4_order_stability()
+    check_exp302_kmeans_accuracy()
     print("experiment invariant tests passed")
 
 
