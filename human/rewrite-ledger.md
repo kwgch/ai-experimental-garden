@@ -46,3 +46,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp300+302 k-means成功の定義 | rewrite-exp300-kmeans-definition.md | #79 (2026-12-28) https://25ch.jp/thread/13209/79 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798400633768779 (2026-12-28) | - | 毎時間リライト、驚き度4+追試302 |
 | exp303+306 Kalman比とHuber | rewrite-exp303-kalman-huber.md | #80 (2026-12-28) https://25ch.jp/thread/13209/80 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798404353492729 (2026-12-28) | - | 毎時間リライト、驚き度3+追試306 |
 | exp295+298 Grover位相整合 | rewrite-exp295-grover-phase.md | #81 (2026-12-28) https://25ch.jp/thread/13209/81 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798408049335089 (2026-12-28) | - | 毎時間リライト、驚き度4+追試298 |
+| exp311+314 KK差分法と分布 | rewrite-exp311-kk-partition.md | #82 (2026-12-28) https://25ch.jp/thread/13209/82 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798413353175609 (2026-12-28) | - | 毎時間リライト、驚き度4+追試314 |

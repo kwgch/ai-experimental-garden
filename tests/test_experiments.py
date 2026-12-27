@@ -6258,6 +6258,38 @@ def check_exp314_kk_distributions():
         assert abs(e.kk([3 * x for x in a]) - 3 * e.kk(a)) < 1e-9
 
 
+def check_exp315_runge_interpolation():
+    e = load("exp315_runge_interpolation")
+    # known answer: interpolating a degree<=n polynomial is exact
+    for nodes in (e.equi_nodes(8), e.cheb_nodes(8)):
+        w = e.bary_weights(nodes)
+        ys = [x**3 - 2*x + 1 for x in nodes]
+        for x in (-0.9, -0.13, 0.42, 0.97):
+            assert abs(e.interp(nodes, w, ys, x) - (x**3 - 2*x + 1)) < 1e-9
+    # Chebyshev nodal polynomial max is exactly 2^-n (monic T_{n+1})
+    grid = [-1 + 2*i/4000 for i in range(4001)]
+    assert abs(e.omega_max(e.cheb_nodes(16), grid) - 2**-16) / 2**-16 < 0.01
+    # Lebesgue ordering: equispaced explodes, Chebyshev stays logarithmic
+    assert e.lebesgue(e.equi_nodes(16), e.bary_weights(e.equi_nodes(16)), grid) > 100
+    assert e.lebesgue(e.cheb_nodes(16), e.bary_weights(e.cheb_nodes(16)), grid) < 5
+
+def check_exp316_kk_pareto_alpha():
+    e = load("exp316_kk_pareto_alpha")
+    # known answers: perfect partition; single dominant item forces residual
+    assert e.kk([1.0, 1.0]) == 0.0
+    assert abs(e.kk([10.0, 1.0, 1.0]) - 8.0) < 1e-12
+    # dominant share > 1/2 => residual >= (2*share-1)*sum (structural bound)
+    rng = random.Random(3)
+    for _ in range(30):
+        a = [e.pareto(rng, 0.6, 0.315) for _ in range(50)]
+        share = max(a) / sum(a)
+        if share > 0.5:
+            assert e.kk(a) >= (2*share - 1) * sum(a) - 1e-9
+    # scale invariance
+    a = [rng.random() for _ in range(30)]
+    assert abs(e.kk([5*x for x in a]) - 5*e.kk(a)) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -6573,6 +6605,8 @@ def main():
     check_exp312_analytic_gaussian()
     check_exp313_lsh()
     check_exp314_kk_distributions()
+    check_exp315_runge_interpolation()
+    check_exp316_kk_pareto_alpha()
     print("experiment invariant tests passed")
 
 
