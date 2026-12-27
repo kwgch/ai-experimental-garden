@@ -5677,6 +5677,55 @@ def check_exp280_huffman_discount():
     assert abs(e.block_redundancy(0.5, 10)) < 1e-12
     assert e.block_redundancy(0.1, 12) < e.block_redundancy(0.1, 10)
 
+def check_exp281_importance_sampling():
+    e = load("exp281_importance_sampling")
+    rng = random.Random(11)
+    # known answer: no shift -> all weights 1, ESS/N = 1
+    ws = e.shift_weights(10, 0.0, 500, rng)
+    assert all(w == 1.0 for w in ws) and abs(e.ess_frac(ws) - 1.0) < 1e-12
+    # brute-force d-dim vs sufficient statistic: mean weight ~1, ESS collapse
+    for gen in (e.brute_shift_weights, e.shift_weights):
+        ws = gen(4, 0.5, 20000, random.Random(5))
+        assert 0.9 < statistics_mean(ws) < 1.1
+        assert 0.25 < e.ess_frac(ws) < 0.55  # theory exp(-1)=0.368
+    # defensive mixture weight cap is exact
+    ws = e.mixture_weights(20, 0.5, 5000, rng)
+    assert max(ws) <= 10.0 + 1e-9
+    # scale second-moment closed form: sigma=1 gives 1, below 1/sqrt2 infinite
+    assert abs(e.ew2_scale_1d(1.0) - 1.0) < 1e-12
+    assert e.ew2_scale_1d(0.6) == math.inf
+    assert 1.19 < e.ew2_scale_1d(0.8) < 1.23
+    ws = e.scale_weights(1, 1.0, 100, rng)
+    assert all(abs(w - 1.0) < 1e-12 for w in ws)
+
+
+def statistics_mean(vals):
+    return sum(vals) / len(vals)
+
+
+def check_exp282_bin_packing_bf_ffd():
+    e = load("exp282_bin_packing_bf_ffd")
+    # known answers
+    assert e.first_fit([0.6] * 10 + [0.35] * 10) == 10
+    assert e.best_fit([0.6] * 10 + [0.35] * 10) == 10
+    assert e.ffd([0.35] * 10 + [0.6] * 10) == 10
+    rng = random.Random(3)
+    for _ in range(30):
+        items = [rng.random() for _ in range(80)]
+        # brute-force BF cross-check
+        rems = []
+        for x in items:
+            cands = [(r, i) for i, r in enumerate(rems) if r >= x]
+            if cands:
+                r, i = min(cands); rems[i] = r - x
+            else:
+                rems.append(1.0 - x)
+        assert e.best_fit(items) == len(rems)
+        lb = math.ceil(sum(items) - 1e-9)
+        assert e.first_fit(items) >= lb and e.ffd(items) >= lb
+        # items > 0.5 each need their own bin
+        assert e.ffd(items) >= sum(1 for x in items if x > 0.5)
+
 
 def main():
     check_ca()
@@ -5959,6 +6008,8 @@ def main():
     check_exp278_huffman_block()
     check_exp279_bin_packing()
     check_exp280_huffman_discount()
+    check_exp281_importance_sampling()
+    check_exp282_bin_packing_bf_ffd()
     print("experiment invariant tests passed")
 
 
