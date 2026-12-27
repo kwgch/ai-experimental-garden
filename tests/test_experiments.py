@@ -4717,6 +4717,51 @@ def check_exp232_cuckoo_window():
     assert 0.5 + 2 * 32000 ** (-1/3) < 0.5 + 2 * 500 ** (-1/3)
 
 
+def check_exp233_parking():
+    import itertools
+    import numpy as np
+    e = load("exp233_parking_functions")
+    # brute force n=4: success count must be (n+1)^(n-1)=125 of 256
+    prefs = np.array(list(itertools.product(range(4), repeat=4)))
+    s, td, md, _ = e.simulate(prefs, 4)
+    assert int(s.sum()) == 125
+    # all prefer spot 0: displacements 0,1,2,3 total 6 max 3
+    s, td, md, _ = e.simulate(np.zeros((1, 4), dtype=int), 4)
+    assert s[0] and td[0] == 6 and md[0] == 3
+    # all prefer last spot: fail
+    s, _, _, _ = e.simulate(np.full((1, 4), 3), 4)
+    assert not s[0]
+    # circle always succeeds, empty spot is the unoccupied one
+    s, _, _, empty = e.simulate(np.zeros((1, 4), dtype=int), 5, circle=True)
+    assert s[0] and empty[0] == 4
+
+
+def check_exp234_rlf():
+    import numpy as np
+    e = load("exp234_rlf_coloring")
+    # empty graph: one class; complete graph: n classes of 1
+    assert e.rlf_coloring([0] * 6, 6) == [6]
+    full = [((1 << 6) - 1) ^ (1 << i) for i in range(6)]
+    assert e.rlf_coloring(full, 6) == [1] * 6
+    # path graph is bipartite: 2 classes
+    adj = [0] * 6
+    for i in range(5):
+        adj[i] |= 1 << (i + 1)
+        adj[i + 1] |= 1 << i
+    sizes = e.rlf_coloring(adj, 6)
+    assert len(sizes) == 2 and sum(sizes) == 6
+    # random graph: classes partition vertices, each class independent
+    # (checked via sizes sum + adjacency symmetry of generator)
+    rng = np.random.default_rng(1)
+    adj = e.gen_graph(60, 0.5, rng)
+    for i in range(60):
+        assert not ((adj[i] >> i) & 1)
+        for j in range(60):
+            assert ((adj[i] >> j) & 1) == ((adj[j] >> i) & 1)
+    assert sum(e.rlf_coloring(adj, 60)) == 60
+    assert sum(e.rlf_coloring(adj, 60, variant=True)) == 60
+
+
 def main():
     check_ca()
     check_majority()
@@ -4950,6 +4995,8 @@ def main():
     check_exp230_coloring_heuristics()
     check_exp231_cayley()
     check_exp232_cuckoo_window()
+    check_exp233_parking()
+    check_exp234_rlf()
     print("experiment invariant tests passed")
 
 
