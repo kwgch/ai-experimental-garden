@@ -4508,6 +4508,47 @@ def check_exp224_efron():
     assert 0.0 <= o2["miss_nm1"] <= 1.0 and abs(o2["diff"]) < 0.02
 
 
+def check_exp225_double_descent():
+    import numpy as np
+    e = load("exp225_double_descent")
+    # known answer: OLS risk formula at gamma=0.5, n=120
+    assert abs(e.theory_risk(120, 60) - 0.25 * 60 / 59) < 1e-12
+    # small-n simulation near theory (gamma=0.5)
+    d = e.run_condition(40, 20, 300, np.random.default_rng(31))
+    assert abs(d["risk"].mean() - e.theory_risk(40, 20)) < 0.08
+    assert (d["bias2"] < 1e-20).all()  # OLS unbiased: no bias component
+    # min-norm: bias (null space) and variance (row space) are orthogonal,
+    # so per-trial risk = bias2 + var2 exactly
+    d2 = e.run_condition(40, 80, 60, np.random.default_rng(32))
+    assert np.allclose(d2["risk"], d2["bias2"] + d2["var2"], atol=1e-9)
+    assert abs(d2["bias2"].mean() - 0.5) < 0.12  # 1 - n/p
+    # huge ridge -> estimator ~ 0 -> risk ~ ||beta||^2 = 1
+    d3 = e.run_condition(40, 40, 30, np.random.default_rng(33),
+                         ridge_alpha=1e12)
+    assert abs(d3["risk"].mean() - 1.0) < 0.01
+    # anisotropic spectrum keeps trace = p
+    assert abs(e.aniso_lambdas(500).sum() - 500) < 1e-9
+
+
+def check_exp226_auction_sd():
+    import numpy as np
+    e = load("exp226_auction_sd_scaling")
+    # known answers: AP sd -> 1/sqrt(2); FP coeff at alpha=1 is (n-1)/n
+    assert abs(e.theory_ap_sd(10000) - 1 / np.sqrt(2)) < 0.001
+    assert e.fp_coeff(5, 1.0) == 0.8
+    assert e.fp_coeff(5, 0.5) > e.fp_coeff(5, 1.0) > e.fp_coeff(5, 2.0)
+    # simulation vs theory at n=20: means equal, sd ratio large
+    d = e.run_uniform(20, 60000, np.random.default_rng(34))
+    for k in ("fp", "sp", "ap"):
+        assert abs(d[k].mean() - 19 / 21) < 0.01, k
+    assert abs(d["ap"].std() - e.theory_ap_sd(20)) < 0.02
+    assert abs(d["fp"].std() - e.theory_fp_sd(20)) < 0.004
+    assert d["ap"].std() / d["fp"].std() > 10
+    # risk aversion breaks equivalence upward
+    d2 = e.run_risk_alpha(5, 0.5, 60000, np.random.default_rng(35))
+    assert d2["fp"].mean() > d2["sp"].mean() + 0.04
+
+
 def main():
     check_ca()
     check_majority()
@@ -4733,6 +4774,8 @@ def main():
     check_exp222_arcsine_bridge()
     check_exp223_auction()
     check_exp224_efron()
+    check_exp225_double_descent()
+    check_exp226_auction_sd()
     print("experiment invariant tests passed")
 
 
