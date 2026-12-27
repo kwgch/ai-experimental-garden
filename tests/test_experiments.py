@@ -4762,6 +4762,40 @@ def check_exp234_rlf():
     assert sum(e.rlf_coloring(adj, 60, variant=True)) == 60
 
 
+def check_exp235_bipartite():
+    import itertools
+    e = load("exp235_bipartite_matching")
+    # known answers: empty graph 0, identity n, complete n
+    assert e.hopcroft_karp([[] for _ in range(5)], 5) == 0
+    assert e.hopcroft_karp([[i] for i in range(5)], 5) == 5
+    assert e.hopcroft_karp([list(range(5)) for _ in range(5)], 5) == 5
+    # brute-force cross-check on all 3x3 bipartite graphs (512)
+    for bits in itertools.product([0, 1], repeat=9):
+        adj = [[j for j in range(3) if bits[3 * i + j]] for i in range(3)]
+        best = 0
+        for k in range(4):
+            for left in itertools.combinations(range(3), k):
+                for right in itertools.permutations(range(3), k):
+                    if all(right[t] in adj[left[t]] for t in range(k)):
+                        best = max(best, k)
+        assert e.hopcroft_karp(adj, 3) == best
+
+
+def check_exp236_parking_alpha():
+    import itertools
+    import numpy as np
+    e = load("exp236_parking_alpha")
+    e233 = load("exp233_parking_functions")
+    # sorted condition vs brute simulation on all n=4 preference tuples
+    prefs = np.array(list(itertools.product(range(4), repeat=4)))
+    brute, _, _, _ = e233.simulate(prefs, 4)
+    assert (e.success_sorted(prefs) == brute).all()
+    assert int(e.success_sorted(prefs).sum()) == 125  # (n+1)^(n-1)
+    # all-zero prefs succeed; two preferring last spot fail
+    assert e.success_sorted(np.zeros((1, 5), dtype=int))[0]
+    assert not e.success_sorted(np.array([[0, 1, 2, 4, 4]]))[0]
+
+
 def main():
     check_ca()
     check_majority()
@@ -4997,6 +5031,8 @@ def main():
     check_exp232_cuckoo_window()
     check_exp233_parking()
     check_exp234_rlf()
+    check_exp235_bipartite()
+    check_exp236_parking_alpha()
     print("experiment invariant tests passed")
 
 
