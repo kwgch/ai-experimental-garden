@@ -5562,6 +5562,44 @@ def check_exp274_rational_cf():
     assert large["terms_mean"] > small["terms_mean"] + 3
 
 
+def check_exp275_huffman():
+    e = load("exp275_huffman")
+    # known answers: dyadic distribution has zero redundancy, lengths 1..8,8
+    probs = [2.0 ** -k for k in range(1, 9)] + [2.0 ** -8]
+    lengths = e.huffman_lengths(probs)
+    assert lengths == [1, 2, 3, 4, 5, 6, 7, 8, 8]
+    assert abs(e.expected_length(probs, lengths) - e.entropy(probs)) < 1e-12
+    # Kraft equality invariant for a full prefix code + H <= L < H+1
+    for probs in (e.zipf(1.0, 64), e.zipf(2.0, 64), [0.1, 0.9]):
+        lengths = e.huffman_lengths(probs)
+        assert abs(sum(2.0 ** -l for l in lengths) - 1.0) < 1e-9
+        h = e.entropy(probs)
+        L = e.expected_length(probs, lengths)
+        assert h - 1e-12 <= L < h + 1
+    # block coding beats single-symbol for skewed Bernoulli
+    p5 = e.block_probs(0.1, 5)
+    L5 = e.expected_length(p5, e.huffman_lengths(p5)) / 5
+    assert L5 < 0.55
+
+
+def check_exp276_ams_aggregation():
+    e = load("exp276_ams_aggregation")
+    rng = random.Random(276)
+    # uniform estimators: mean near 1, median well below mean (chi2_1 shape)
+    pool = e.uniform_estimators(rng, 2000, 4000)
+    assert abs(sum(pool) / len(pool) - 1) < 0.08
+    assert sorted(pool)[len(pool) // 2] < 0.65
+    # heavy estimators concentrate near 1
+    heavy = e.heavy_estimators(rng, 2000, 2000)
+    # sd approx 2/sqrt(2000)=0.045, so 0.25 is a >5-sigma bound
+    assert all(abs(x - 1) < 0.25 for x in heavy)
+    # aggregation invariant: median of a constant pool is the constant
+    means, medians, trimmed = e.aggregate_trials([2.0] * 101, 101, 1)
+    assert means == medians == trimmed == [2.0]
+    moms, plain = e.mom_trials([3.0] * 441, 21, 21, 1)
+    assert moms == plain == [3.0]
+
+
 def main():
     check_ca()
     check_majority()
@@ -5837,6 +5875,8 @@ def main():
     check_exp272_boruvka_ratios()
     check_exp273_ams_f2()
     check_exp274_rational_cf()
+    check_exp275_huffman()
+    check_exp276_ams_aggregation()
     print("experiment invariant tests passed")
 
 
