@@ -5089,6 +5089,50 @@ def check_exp248_wf_exact():
     assert abs(e.diffusion(0.01, 25) - 0.050325) < 1e-6
 
 
+def check_exp249_sbm_ks():
+    e = load("exp249_sbm_ks")
+    import numpy as _np
+    # snr_to_ab known answers: a+b=2d, (a-b)^2=4 d snr
+    for d, snr in [(10.0, 0.5), (10.0, 2.0), (5.0, 2.0)]:
+        a, b = e.snr_to_ab(d, snr)
+        assert abs(a + b - 2 * d) < 1e-12
+        assert abs((a - b) ** 2 - 4 * d * snr) < 1e-9
+    # known answer: two cliques with weak (0.01) between-weight are
+    # recovered perfectly (fully disconnected cliques are degenerate:
+    # the BH eigenspace basis is an arbitrary rotation)
+    n0 = 30
+    labels = _np.array([0] * n0 + [1] * n0)
+    A = _np.full((2 * n0, 2 * n0), 0.01)
+    A[:n0, :n0] = 1.0
+    A[n0:, n0:] = 1.0
+    _np.fill_diagonal(A, 0.0)
+    out = e.classify(A, labels, float(A.sum() / (2 * n0)))
+    assert out["bh"] == 1.0 and out["adj"] == 1.0 and out["oracle"] == 1.0
+    # sign_accuracy invariant: aligned accuracy in [0.5, 1]
+    rng = _np.random.default_rng(249)
+    for _ in range(20):
+        scores = rng.normal(size=100)
+        lab = rng.integers(0, 2, size=100)
+        assert 0.5 <= e.sign_accuracy(scores, lab) <= 1.0
+
+
+def check_exp250_suffix_bias():
+    e = load("exp250_suffix_bias")
+    # occupancy prediction known values (n=65536), computed independently
+    assert abs(e.occupancy_mean(65536, 0.5) - 14.890) < 0.01
+    assert abs(e.occupancy_mean(65536, 0.7) - 17.165) < 0.01
+    assert abs(e.occupancy_mean(65536, 0.9) - 34.372) < 0.02
+    # offset changes sign between p=0.5 and p=0.9
+    off = lambda p: e.occupancy_mean(65536, p) - math.log(65536) / e.entropy_nats(p)
+    assert off(0.5) < -1.0 < off(0.9)
+    assert off(0.9) > 0.0
+    # pair threshold known answer: p=0.5 gives log2 C(n,2) ~ 31.0
+    assert abs(e.pair_threshold(65536, 0.5) - 31.0) < 0.05
+    # brute-force LCP cross-check via re-exported implementation
+    sa, lcp = e.brute_lcp([0, 0, 0, 0])
+    assert sa == [3, 2, 1, 0] and lcp == [0, 1, 2, 3]
+
+
 def main():
     check_ca()
     check_majority()
@@ -5338,6 +5382,8 @@ def main():
     check_exp246_gf2_shape()
     check_exp247_suffix_lcp()
     check_exp248_wf_exact()
+    check_exp249_sbm_ks()
+    check_exp250_suffix_bias()
     print("experiment invariant tests passed")
 
 

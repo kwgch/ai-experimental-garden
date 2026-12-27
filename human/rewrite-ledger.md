@@ -31,3 +31,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp229+232 カッコウ臨界窓 | rewrite-exp229-cuckoo.md | #64 (2026-12-27) https://25ch.jp/thread/13209/64 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798343326792419 (2026-12-27) | - | 毎時間リライト、驚き度4+追試232 |
 | exp240 キャッシュ非定常 | rewrite-exp240-cache.md | #65 (2026-12-27) https://25ch.jp/thread/13209/65 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798346695183499 (2026-12-27) | - | 毎時間リライト、驚き度4 |
 | exp241+244+246 GF(2)行列 | rewrite-exp241-gf2.md | #66 (2026-12-27) https://25ch.jp/thread/13209/66 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798350236274929 (2026-12-27) | - | 毎時間リライト、驚き度4+追試244/246 |
+| exp249 SBM検出限界 | rewrite-exp249-sbm.md | #67 (2026-12-27) https://25ch.jp/thread/13209/67 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798354429646769 (2026-12-27) | - | 毎時間リライト、驚き度4 |
