@@ -4889,6 +4889,57 @@ def check_exp240_cache_nonstationary():
         e.exp237.run_lfu(req3, 10, 5000, 20)
 
 
+def check_exp241_gf2_matrix():
+    import random
+    e = load("exp241_gf2_matrix")
+    # known answers: identity full rank, zero rank 0, dependent rows
+    assert e.rank_of([0b001, 0b010, 0b100]) == 3
+    assert e.rank_of([0, 0, 0]) == 0
+    assert e.rank_of([0b101, 0b010, 0b111]) == 2  # third = xor of first two
+    # independent brute-force elimination on lists vs bitmask basis
+    def brute(rows, n):
+        mat = [[(r >> j) & 1 for j in range(n)] for r in rows]
+        rank = 0
+        for col in range(n):
+            piv = next((i for i in range(rank, len(mat)) if mat[i][col]), None)
+            if piv is None:
+                continue
+            mat[rank], mat[piv] = mat[piv], mat[rank]
+            for i in range(len(mat)):
+                if i != rank and mat[i][col]:
+                    mat[i] = [a ^ b for a, b in zip(mat[i], mat[rank])]
+            rank += 1
+        return rank
+    rng = random.Random(5)
+    for _ in range(200):
+        rows = [rng.getrandbits(6) for _ in range(7)]
+        assert e.rank_of(rows) == brute(rows, 6)
+    # theory product limit and small-n rate near it
+    assert abs(e.theory_prod() - 0.2887880951) < 1e-9
+    r = e.condition(16, 16, 3000, seed=3)
+    assert abs(r["full_rate"] - 0.2888) < 0.04
+    assert abs(sum(r["corank_dist"].values()) - 1.0) < 0.01
+
+
+def check_exp242_skip_list_scaling():
+    import math
+    import numpy as np
+    e = load("exp242_skip_list_scaling")
+    # all levels 0: cost = target index; one tower known answer
+    tot, ml = e.search_costs(np.zeros(100, dtype=int), np.array([0, 50, 99]))
+    assert ml == 0 and list(tot) == [0, 50, 99]
+    levels = np.zeros(100, dtype=int); levels[50] = 3
+    tot, ml = e.search_costs(levels, np.array([60]))
+    assert ml == 3 and tot[0] == 13
+    # coefficient equality p=1/2 vs 1/4 and offset identity
+    r = e.condition(4096, 0.5, nlists=4, searches=300, seed=4)
+    assert abs(r["coef_theory"] - 2 / math.log(2)) < 1e-12
+    assert abs(r["offset"] - (r["mean"] - r["coef_theory"] * math.log(4096))) < 1e-9
+    r2 = e.condition(4096, 0.25, nlists=4, searches=300, seed=4)
+    assert abs(r2["coef_theory"] - r["coef_theory"]) < 1e-12
+    assert r["mean"] > r2["mean"]  # equal coef, different constant
+
+
 def main():
     check_ca()
     check_majority()
@@ -5130,6 +5181,8 @@ def main():
     check_exp238_bipartite_excess()
     check_exp239_skip_list()
     check_exp240_cache_nonstationary()
+    check_exp241_gf2_matrix()
+    check_exp242_skip_list_scaling()
     print("experiment invariant tests passed")
 
 
