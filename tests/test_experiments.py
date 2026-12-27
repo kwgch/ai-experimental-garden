@@ -5268,6 +5268,36 @@ def check_exp258_cms_zipf_ratio():
     assert 0 < cu <= std
 
 
+def check_exp259_polya():
+    import numpy as np
+    e = load("exp259_polya_urn")
+    rng = np.random.default_rng(259)
+    # c=0 (no reinforcement) is iid binomial: sd ~ 0.5/sqrt(n)
+    f, _ = e.simulate(rng, 1, 1, 0.0, 10000, 4000)
+    assert abs(f.mean() - 0.5) < 0.01 and f.std(ddof=1) < 0.01
+    # c=1: fraction stays spread (uniform limit), sd near 1/sqrt(12)
+    f, first = e.simulate(rng, 1, 1, 1.0, 2000, 4000)
+    assert abs(f.std(ddof=1) - 1 / 12 ** 0.5) < 0.03
+    assert abs(f[first].mean() - 2 / 3) < 0.04
+    # beta_sd known answer
+    assert abs(e.beta_sd(1, 1) - 1 / 12 ** 0.5) < 1e-12
+
+
+def check_exp260_cms_items():
+    import numpy as np
+    e = load("exp260_cms_items")
+    rng = np.random.default_rng(260)
+    # stream respects truncation and length
+    s = e.zipf_stream(rng, 1.5, 100, 5000)
+    assert len(s) == 5000 and s.min() >= 0 and s.max() < 100
+    # alpha=2 error near zero; more items does not reduce alpha1.5 error much
+    pooled, tm, dist = e.errors(rng, 2.0, 20000, trials=3, Q=1000)
+    assert pooled.mean() < 0.1 and np.median(pooled) == 0
+    p_small, _, d_small = e.errors(rng, 1.5, 2000, trials=5, Q=2000)
+    p_big, _, d_big = e.errors(rng, 1.5, 200000, trials=5, Q=2000)
+    assert d_big > d_small and p_big.mean() > p_small.mean()
+
+
 def main():
     check_ca()
     check_majority()
@@ -5527,6 +5557,8 @@ def main():
     check_exp256_hll_tail_linear()
     check_exp257_minhash()
     check_exp258_cms_zipf_ratio()
+    check_exp259_polya()
+    check_exp260_cms_items()
     print("experiment invariant tests passed")
 
 
