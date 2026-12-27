@@ -5634,6 +5634,50 @@ def check_exp278_huffman_block():
     assert lens==[1,2,3,3]
 
 
+def check_exp279_bin_packing():
+    e = load("exp279_bin_packing")
+    # known answers: exact fits and block order
+    assert e.next_fit([0.5, 0.5, 0.5, 0.5]) == 2
+    assert e.first_fit([0.6] * 10 + [0.35] * 10) == 10
+    assert e.next_fit([0.6] * 10 + [0.35] * 10) == 15
+    assert e.best_fit([0.6] * 10 + [0.35] * 10) == 10
+    # brute-force FF cross-check on random small instances
+    rng = random.Random(3)
+    for _ in range(50):
+        items = [rng.random() for _ in range(60)]
+        rems = []
+        for x in items:
+            for i, r in enumerate(rems):
+                if r >= x:
+                    rems[i] = r - x
+                    break
+            else:
+                rems.append(1.0 - x)
+        assert e.first_fit(items) == len(rems)
+        # invariants: bins >= ceil(total), FFD no worse than NF here is not
+        # guaranteed in general, so only check lower bound for all
+        import math
+        lb = math.ceil(sum(items) - 1e-9)
+        assert e.next_fit(items) >= lb and e.best_fit(items) >= lb
+        assert e.first_fit_decreasing(items) >= lb
+
+
+def check_exp280_huffman_discount():
+    e = load("exp280_huffman_discount")
+    # matched design: D = -redundancy <= 0; uniform design on 16: D = 0
+    assert -0.08 < e.discount(16, 1.0)["D"] <= 0
+    assert abs(e.discount(16, 0.0)["D"]) < 1e-12
+    # comb limit at extreme design alpha
+    r = e.discount(16, 10.0)
+    assert abs(r["L"] - 4.7142) < 0.01 and r["maxlen"] == 15
+    # Kraft equality
+    lens = e.huffman_lengths(e.zipf(3.0, 64))
+    assert abs(sum(2.0 ** -l for l in lens) - 1.0) < 1e-12
+    # block redundancy: dyadic p=0.5 gives 0, p=0.1 B=12 is a local valley
+    assert abs(e.block_redundancy(0.5, 10)) < 1e-12
+    assert e.block_redundancy(0.1, 12) < e.block_redundancy(0.1, 10)
+
+
 def main():
     check_ca()
     check_majority()
@@ -5913,6 +5957,8 @@ def main():
     check_exp276_ams_aggregation()
     check_exp277_skip_list()
     check_exp278_huffman_block()
+    check_exp279_bin_packing()
+    check_exp280_huffman_discount()
     print("experiment invariant tests passed")
 
 
