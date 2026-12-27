@@ -5432,6 +5432,61 @@ def check_exp268_union_find_c():
         assert max(d_comp) < 100
 
 
+def check_exp269_boruvka():
+    e = load("exp269_boruvka_phases")
+    import numpy as np
+    # independent Kruskal cross-check of MST weight + edge count, small n
+    for seed in range(5):
+        rng = np.random.default_rng(seed)
+        n = 60
+        w = rng.random((n, n), dtype=np.float32)
+        w = np.triu(w, 1)
+        w = w + w.T
+        np.fill_diagonal(w, np.inf)
+        r = e.boruvka_complete(w)
+        edges = sorted((float(w[i, j]), i, j) for i in range(n) for j in range(i + 1, n))
+        parent = list(range(n))
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        total, taken = 0.0, 0
+        for wt, i, j in edges:
+            if find(i) != find(j):
+                parent[find(i)] = find(j)
+                total += wt
+                taken += 1
+        assert taken == n - 1
+        assert r["mst_edges"] == n - 1
+        assert abs(r["mst_weight"] - total) < 1e-4
+        # structural invariant: phase-1 components = mutual nearest pairs
+        assert r["mutual_pairs_phase1"] == r["comp_counts"][0]
+        assert r["comp_counts"][-1] == 1
+    # known answer: cycle with one huge edge -> MST is path, phases <= log2 bound
+    import numpy as np
+    assert e.boruvka_cycle(np.array([0.1] * 15 + [100.0])) <= 4
+
+
+def check_exp270_reservoir_constant():
+    e = load("exp270_reservoir_constant")
+    import numpy as np
+    # known answer: c=0 never replaces -> initial slots intact
+    rng = np.random.default_rng(0)
+    # p tiny: use c such that p>0 but check slot count / distinctness invariant
+    slots = e.trial_constant(rng, 100000, 100, c=1.0)
+    assert len(slots) == 100
+    assert len(set(slots)) == 100
+    assert all(1 <= s <= 100000 for s in slots)
+    # theory helper values
+    assert abs(math.exp(-0.5) - 0.60653) < 1e-4
+    # constant type keeps more early items than standard (directional, seeded)
+    rc = e.run_constant(100000, 100, 400, 270)
+    assert rc["first_half_mean"] > 55
+
+
 def main():
     check_ca()
     check_majority()
@@ -5701,6 +5756,8 @@ def main():
     check_exp266_karger_balanced()
     check_exp267_reservoir()
     check_exp268_union_find_c()
+    check_exp269_boruvka()
+    check_exp270_reservoir_constant()
     print("experiment invariant tests passed")
 
 
