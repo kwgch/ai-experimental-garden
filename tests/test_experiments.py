@@ -5132,6 +5132,37 @@ def check_exp250_suffix_bias():
     sa, lcp = e.brute_lcp([0, 0, 0, 0])
     assert sa == [3, 2, 1, 0] and lcp == [0, 1, 2, 3]
 
+def check_exp251_lcs():
+    e = load("exp251_lcs")
+    # known answers
+    assert e.lcs_len([0, 1, 0, 1], [1, 0, 1, 0]) == 3
+    assert e.lcs_len([0, 0, 0], [1, 1, 1]) == 0
+    assert e.lcs_len([1, 1, 1], [1, 1]) == 2
+    assert e.lcs_len([], [1, 0]) == 0
+    # bit-parallel vs independent DP on random small strings, 2 and 4 letters
+    rng = random.Random(251)
+    for alphabet in (2, 4):
+        for _ in range(200):
+            a = [rng.randrange(alphabet) for _ in range(rng.randrange(0, 25))]
+            b = [rng.randrange(alphabet) for _ in range(rng.randrange(0, 25))]
+            assert e.lcs_len(a, b) == e.lcs_dp(a, b)
+            # structural invariants: controls never beat the optimum
+            assert e.greedy_len(a, b) <= e.lcs_len(a, b)
+            assert e.majority_baseline(a, b) <= e.lcs_len(a, b)
+
+
+def check_exp252_lcp_max_scaling():
+    e = load("exp252_lcp_max_scaling")
+    # pair threshold known answers: p=0.9, q=0.82, -ln q = 0.19845
+    assert abs(e.pair_threshold(65536, 0.9) - 108.28) < 0.05
+    assert abs(e.pair_threshold(262144, 0.9) - 122.25) < 0.05
+    # 4x step in n adds ln16/(-ln0.82) = 13.97 to the threshold
+    step = e.pair_threshold(262144, 0.9) - e.pair_threshold(65536, 0.9)
+    assert abs(step - 13.97) < 0.05
+    # all-ones string: max adjacent LCP is n-1 (brute force cross-check)
+    sa, lcp = e._e247.brute_lcp([1] * 8)
+    assert max(lcp) == 7
+
 
 def main():
     check_ca()
@@ -5384,6 +5415,8 @@ def main():
     check_exp248_wf_exact()
     check_exp249_sbm_ks()
     check_exp250_suffix_bias()
+    check_exp251_lcs()
+    check_exp252_lcp_max_scaling()
     print("experiment invariant tests passed")
 
 
