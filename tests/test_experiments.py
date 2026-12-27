@@ -4853,6 +4853,42 @@ def check_exp238_bipartite_excess():
     assert left2.max() > 150 and left2.min() < 50
 
 
+def check_exp239_skip_list():
+    import numpy as np
+    e = load("exp239_skip_list")
+    # all levels 0: forward = target index, drops = 0
+    levels = np.zeros(100, dtype=int)
+    tot, fwd, ml = e.search_costs(levels, np.array([0, 1, 50, 99]))
+    assert ml == 0 and list(tot) == [0, 1, 50, 99] and list(fwd) == [0, 1, 50, 99]
+    # one tower at index 50 level 3: searching 60 steps onto it then walks level 0
+    levels = np.zeros(100, dtype=int); levels[50] = 3
+    tot, fwd, ml = e.search_costs(levels, np.array([60]))
+    assert ml == 3 and fwd[0] == 1 + 9 and tot[0] == 13
+    # pointer mean near 1/(1-p); cost grows with n
+    r1 = e.condition(2000, 0.5, nlists=5, searches=300, seed=4)
+    r2 = e.condition(200, 0.5, nlists=5, searches=300, seed=4)
+    assert abs(r1["ptr"] - 2.0) < 0.1 and r1["mean"] > r2["mean"]
+
+
+def check_exp240_cache_nonstationary():
+    import numpy as np
+    e = load("exp240_cache_nonstationary")
+    # stationary stream is a permutation-free rank stream; reshuffle permutes items
+    req = e.make_stream(n=100, t=1000, shuffle_every=None, seed=1)
+    assert req.min() >= 0 and req.max() < 100
+    # aging LFU: single repeated item hits after warmup; OPT bounds aging
+    req1 = np.zeros(1000, dtype=int)
+    assert e.run_lfu_aging(req1, 5, 10, 10) == 1.0
+    rng = np.random.default_rng(3)
+    req2 = rng.integers(0, 50, size=5000)
+    assert e.exp237.run_opt(req2, 10, 500, 50) >= e.run_lfu_aging(req2, 10, 500, 50) - 1e-12
+    # after a hard popularity swap, aging recovers better than plain LFU
+    req3 = np.concatenate([np.tile(np.arange(10), 500),
+                           np.tile(np.arange(10, 20), 500)])
+    assert e.run_lfu_aging(req3, 10, 5000, 20, halve_every=1000) > \
+        e.exp237.run_lfu(req3, 10, 5000, 20)
+
+
 def main():
     check_ca()
     check_majority()
@@ -5092,6 +5128,8 @@ def main():
     check_exp236_parking_alpha()
     check_exp237_cache()
     check_exp238_bipartite_excess()
+    check_exp239_skip_list()
+    check_exp240_cache_nonstationary()
     print("experiment invariant tests passed")
 
 
