@@ -5355,6 +5355,52 @@ def check_exp264_polya_eps():
     assert 0.62 < np.median(mild) < 0.85
 
 
+def check_exp265_union_find():
+    e = load("exp265_union_find")
+    rng = random.Random(265)
+    # fast naive builder must produce the identical tree as naive find-walk
+    for n in (10, 200, 2000):
+        pairs = [(rng.randrange(n), rng.randrange(n)) for _ in range(3 * n)]
+        assert e.build(n, pairs, "naive") == e.build_naive_fast(n, pairs)
+    # known answer: sequential unions under rank give a star (max depth 1)
+    parent = e.build(100, [(0, i) for i in range(1, 100)], "rank")
+    assert max(e.depths(parent)) == 1
+    # invariant: compression sweep leaves depth <= 1 and mean = 1 - comp_frac
+    n = 4096
+    pairs = [(rng.randrange(n), rng.randrange(n)) for _ in range(n)]
+    parent = e.build(n, pairs, "rank")
+    comps = sum(1 for x in range(n) if parent[x] == x)
+    dep = e.depths(e.compress_sweep(parent, list(range(n))))
+    assert max(dep) <= 1
+    assert abs(sum(dep) / n - (1 - comps / n)) < 1e-12
+    # rank depth bound: max depth <= log2(n)
+    assert max(e.depths(parent)) <= 12
+
+
+def check_exp266_karger_balanced():
+    e = load("exp266_karger_balanced")
+    rng = random.Random(266)
+    # known answers: cycle always cut 2, tree always cut 1
+    for _ in range(200):
+        cut, small = e.karger_cut(30, e.cycle_edges(0, 30), rng)
+        assert cut == 2 and 1 <= small <= 15
+        cut, _ = e.karger_cut(30, [(i, i + 1) for i in range(29)], rng)
+        assert cut == 1
+    # circulant degrees are exact (wrap edges present)
+    n, edges = e.two_circulant(50, [1, 2], 2)
+    deg = [0] * n
+    for a, b in edges:
+        deg[a] += 1; deg[b] += 1
+    assert sorted(deg)[:96] == [4] * 96 and max(deg) == 5
+    # balanced sparse bridge is rarely found; bridge2 reference is common
+    n, edges = e.two_cycles(50, 1)
+    succ1 = sum(e.karger_cut(n, edges, rng)[0] == 1 for _ in range(2000)) / 2000
+    assert succ1 < 0.08
+    n, edges = e.two_cycles(50, 2)
+    succ2 = sum(e.karger_cut(n, edges, rng)[0] == 2 for _ in range(2000)) / 2000
+    assert succ2 > 0.7
+
+
 def main():
     check_ca()
     check_majority()
@@ -5620,6 +5666,8 @@ def main():
     check_exp262_polya_asym()
     check_exp263_karger()
     check_exp264_polya_eps()
+    check_exp265_union_find()
+    check_exp266_karger_balanced()
     print("experiment invariant tests passed")
 
 
