@@ -28,3 +28,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp225 二重降下 | rewrite-exp225-double-descent.md | #61 (2026-12-27) https://25ch.jp/thread/13209/61 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798332376224919 (2026-12-27) | - | 毎時間リライト、驚き度3 |
 | exp227 貪欲彩色 | rewrite-exp227-greedy-coloring.md | #62 (2026-12-27) https://25ch.jp/thread/13209/62 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798335692820399 (2026-12-27) | - | 毎時間リライト、驚き度4 |
 | exp233 駐車関数 | rewrite-exp233-parking.md | #63 (2026-12-27) https://25ch.jp/thread/13209/63 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798339482166449 (2026-12-27) | - | 毎時間リライト、驚き度4 |
+| exp229+232 カッコウ臨界窓 | rewrite-exp229-cuckoo.md | #64 (2026-12-27) https://25ch.jp/thread/13209/64 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798343326792419 (2026-12-27) | - | 毎時間リライト、驚き度4+追試232 |

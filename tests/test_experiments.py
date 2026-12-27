@@ -4796,6 +4796,63 @@ def check_exp236_parking_alpha():
     assert not e.success_sorted(np.array([[0, 1, 2, 4, 4]]))[0]
 
 
+def check_exp237_cache():
+    import numpy as np
+    e = load("exp237_cache_policies")
+    # loop scan C+1: LRU/FIFO all miss, OPT misses 1 in C
+    req = np.tile(np.arange(11), 200)
+    assert e.run_lru(req, 10, 110)[0] == 0.0
+    assert e.run_fifo(req, 10, 110) == 0.0
+    assert abs(e.run_opt(req, 10, 110, 11) - 0.9) < 1e-9
+    # single item repeated: every policy hits after warmup
+    req1 = np.zeros(1000, dtype=int)
+    assert e.run_lru(req1, 5, 10)[0] == 1.0
+    assert e.run_lfu(req1, 5, 10, 10) == 1.0
+    assert e.run_opt(req1, 5, 10, 10) == 1.0
+    # OPT >= LRU/FIFO/LFU on a random small stream (Belady optimality)
+    rng = np.random.default_rng(3)
+    req2 = rng.integers(0, 50, size=5000)
+    opt = e.run_opt(req2, 10, 500, 50)
+    assert opt >= e.run_lru(req2, 10, 500)[0] - 1e-12
+    assert opt >= e.run_fifo(req2, 10, 500) - 1e-12
+    assert opt >= e.run_lfu(req2, 10, 500, 50) - 1e-12
+    # Che hit in (0, static) and increasing in C
+    probs = e.zipf_probs(10000, 1.0)
+    assert 0 < e.che_hit(probs, 100) < float(probs[:100].sum())
+    assert e.che_hit(probs, 1000) > e.che_hit(probs, 100)
+
+
+def check_exp238_bipartite_excess():
+    import itertools
+    import numpy as np
+    e = load("exp238_bipartite_excess_scaling")
+    # fast (scipy) vs reference (greedy+Kuhn) vs brute force on 4x4 graphs
+    rng = np.random.default_rng(5)
+    for _ in range(200):
+        left, right = [], []
+        adj = [[] for _ in range(4)]
+        for u in range(4):
+            for v in range(4):
+                if rng.random() < 0.35:
+                    left.append(u); right.append(v); adj[u].append(v)
+        brute = 0
+        for k in range(5):
+            for us in itertools.combinations(range(4), k):
+                for vs in itertools.permutations(range(4), k):
+                    if all(vs[i] in adj[us[i]] for i in range(k)):
+                        brute = max(brute, k)
+        assert e.max_matching_ref(adj, 4) == brute
+        assert e.max_matching_fast(np.array(left), np.array(right), 4) == brute
+    # sample_adj: no duplicate edges, degrees consistent with isolates
+    i_l, i_r, left, right = e.sample_adj(200, 0, np.random.default_rng(1))
+    assert len(set(zip(left.tolist(), right.tolist()))) == len(left)
+    assert i_l == int(np.sum(np.bincount(left, minlength=200) == 0))
+    assert i_r == int(np.sum(np.bincount(right, minlength=200) == 0))
+    # left-side uniformity (regression: sorted-code truncation bias)
+    _, _, left2, _ = e.sample_adj(200, 0, np.random.default_rng(2))
+    assert left2.max() > 150 and left2.min() < 50
+
+
 def main():
     check_ca()
     check_majority()
@@ -5033,6 +5090,8 @@ def main():
     check_exp234_rlf()
     check_exp235_bipartite()
     check_exp236_parking_alpha()
+    check_exp237_cache()
+    check_exp238_bipartite_excess()
     print("experiment invariant tests passed")
 
 
