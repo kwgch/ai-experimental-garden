@@ -5239,6 +5239,34 @@ def check_exp256_hll_tail_linear():
     reg = e.sample_registers_poissonized(np.random.default_rng(256), 2000, 64, 1.0)
     assert abs((reg == 0).mean() - math.exp(-1)) < 0.02
 
+def check_exp257_minhash():
+    import numpy as np
+    e = load("exp257_minhash")
+    rng = np.random.default_rng(257)
+    # known answers: identical sets J=1, disjoint J=0
+    assert (e.minhash_estimates(rng, 100, 100, 16, 5) == 1).all()
+    assert (e.minhash_estimates(rng, 100, 0, 16, 5) == 0).all()
+    assert (e.bottomk_estimates(rng, 100, 100, 16, 5) == 1).all()
+    # brute-force cross-check: explicit permutation min element in intersection
+    est = e.minhash_estimates(np.random.default_rng(3), 15, 5, 128, 2000)
+    assert abs(est.mean() - 1/3) < 0.01
+    assert abs(est.std(ddof=1) - (2/9/128) ** 0.5) < 0.005
+
+
+def check_exp258_cms_zipf_ratio():
+    import numpy as np
+    e = load("exp258_cms_zipf_ratio")
+    rng = np.random.default_rng(258)
+    # no heavies: error mean near Poisson-min scale, median close to mean
+    pooled, tm = e.heavy_errors(rng, 0, trials=20, Q=500)
+    assert 5 < pooled.mean() < 9
+    # alpha=2 median collapses to 0 while counter mean is N/w
+    pooled, tm = e.zipf_errors(rng, 2.0, 20000, 200000, 2048, 5, Q=1000)
+    assert np.median(pooled) == 0 and pooled.mean() < 0.1
+    # CU never exceeds standard (asserted inside) and ratio in (0,1]
+    cu, std = e.cu_vs_standard(rng, 0.5, N=5000, w=64, trials=2, Q=200)
+    assert 0 < cu <= std
+
 
 def main():
     check_ca()
@@ -5497,6 +5525,8 @@ def main():
     check_exp254_lcs_bias_limit()
     check_exp255_count_min()
     check_exp256_hll_tail_linear()
+    check_exp257_minhash()
+    check_exp258_cms_zipf_ratio()
     print("experiment invariant tests passed")
 
 

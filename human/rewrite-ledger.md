@@ -33,3 +33,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp241+244+246 GF(2)行列 | rewrite-exp241-gf2.md | #66 (2026-12-27) https://25ch.jp/thread/13209/66 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798350236274929 (2026-12-27) | - | 毎時間リライト、驚き度4+追試244/246 |
 | exp249 SBM検出限界 | rewrite-exp249-sbm.md | #67 (2026-12-27) https://25ch.jp/thread/13209/67 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798354429646769 (2026-12-27) | - | 毎時間リライト、驚き度4 |
 | exp253 HyperLogLog | rewrite-exp253-hyperloglog.md | #68 (2026-12-27) https://25ch.jp/thread/13209/68 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798357704083529 (2026-12-27) | - | 毎時間リライト、驚き度3 |
+| exp255+258 Count-Min Sketch | rewrite-exp255-count-min.md | #69 (2026-12-27) https://25ch.jp/thread/13209/69 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798361268077539 (2026-12-27) | - | 毎時間リライト、驚き度3+追試258 |
