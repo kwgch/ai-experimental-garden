@@ -4549,6 +4549,64 @@ def check_exp226_auction_sd():
     assert d2["fp"].mean() > d2["sp"].mean() + 0.04
 
 
+def check_exp227_greedy_coloring():
+    import numpy as np
+    e = load("exp227_greedy_coloring")
+    rng = np.random.default_rng(227)
+    # masks: symmetric, popcount = degree, no self loops (n>63 exercises
+    # the int64 shift overflow caught in smoke)
+    masks, degrees = e.adjacency_masks(200, 0.5, rng)
+    for i in range(200):
+        assert bin(masks[i]).count("1") == degrees[i]
+        assert not (masks[i] >> i) & 1
+        for j in range(200):
+            assert ((masks[i] >> j) & 1) == ((masks[j] >> i) & 1)
+    # first_fit vs brute-force first-fit on the same masks/order
+    order = rng.permutation(200)
+    k, sizes = e.first_fit(masks, order)
+    colour = [-1] * 200
+    for v in order:
+        v = int(v)
+        used = {colour[u] for u in range(200)
+                if (masks[v] >> u) & 1 and colour[u] >= 0}
+        c = 0
+        while c in used:
+            c += 1
+        colour[v] = c
+    assert k == max(colour) + 1
+    assert sum(sizes) == 200
+    # colouring is proper and class sizes match brute counts
+    for i in range(200):
+        for j in range(200):
+            if (masks[i] >> j) & 1:
+                assert colour[i] != colour[j]
+    assert sizes == [colour.count(c) for c in range(k)]
+    # empty graph: 1 colour; complete graph: n colours
+    empty = [0] * 30
+    assert e.first_fit(empty, list(range(30)))[0] == 1
+    full = [((1 << 30) - 1) ^ (1 << i) for i in range(30)]
+    assert e.first_fit(full, list(range(30)))[0] == 30
+    assert e.dsatur(full, np.full(30, 29), 30) == 30
+    assert e.dsatur(empty, np.zeros(30, dtype=int), 30) == 1
+
+
+def check_exp228_orthant():
+    import numpy as np
+    e = load("exp228_orthant_occupation")
+    occ = e.orthant_occupations(400, 4000, seed=228)
+    # nested prefixes: occupation nonincreasing in d per trial
+    for d in range(1, 8):
+        assert (occ[d + 1] <= occ[d] + 1e-12).all()
+    # means near 2^-d (loose: heavy tail, sd of mean is large)
+    assert abs(occ[1].mean() - 0.5) < 0.06
+    assert abs(occ[3].mean() - 0.125) < 0.04
+    # median crushes with d while mean halves
+    assert np.median(occ[4]) < np.median(occ[2]) / 5
+    # d=1 occupation in [0,1], arcsine: mass near edges
+    assert ((occ[1] >= 0) & (occ[1] <= 1)).all()
+    assert (occ[1] < 0.05).mean() > 0.05  # arcsine P(<0.05)=0.144
+
+
 def main():
     check_ca()
     check_majority()
@@ -4776,6 +4834,8 @@ def main():
     check_exp224_efron()
     check_exp225_double_descent()
     check_exp226_auction_sd()
+    check_exp227_greedy_coloring()
+    check_exp228_orthant()
     print("experiment invariant tests passed")
 
 
