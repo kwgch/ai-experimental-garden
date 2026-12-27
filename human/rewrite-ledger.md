@@ -37,3 +37,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp259+262 非対称Polya | rewrite-exp262-polya-asym.md | #70 (2026-12-27) https://25ch.jp/thread/13209/70 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798366444320529 (2026-12-27) | - | 毎時間リライト、驚き度4 |
 | exp265+268 union-find深さ爆発 | rewrite-exp265-union-find.md | #71 (2026-12-27) https://25ch.jp/thread/13209/71 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798369930634239 (2026-12-27) | https://note.com/kwgch/n/nee234e3c3474 (2026-12-27、見出し画像なし) | 毎時間リライト、驚き度4+追試268。夕方ジョブがその日の1本としてnote投稿（AI執筆明記、無料公開、AI学習対価還元プログラムOFF確認済み） |
 | exp271 連分数の部分商 | rewrite-exp271-continued-fraction.md | #72 (2026-12-27) https://25ch.jp/thread/13209/72 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798373778534669 (2026-12-27) | - | 毎時間リライト、驚き度3 |
+| exp278 Huffman切り下げ得 | rewrite-exp278-huffman-discount.md | #73 (2026-12-27) https://25ch.jp/thread/13209/73 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798378880695319 (2026-12-27) | - | 毎時間リライト、驚き度4 |

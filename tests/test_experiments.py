@@ -5600,6 +5600,40 @@ def check_exp276_ams_aggregation():
     assert moms == plain == [3.0]
 
 
+
+def check_exp277_skip_list():
+    e = load("exp277_skip_list")
+    # known answer: all height1, search target t costs t right moves, no drops
+    head, fwd, maxh = e.build([1]*100)
+    assert maxh == 1 and e.search(head, fwd, maxh, 50) == 50
+    # one tower at 50 height3: to 60 = 1 right (to50) + drop + drop + 9 right (51..59) = 12
+    heights=[1]*100; heights[50]=3
+    head, fwd, maxh = e.build(heights)
+    assert maxh == 3 and e.search(head, fwd, maxh, 60) == 12
+    # pointers per n near 1/(1-p)
+    r = e.run(0.25, 20000, 3, 200, 7)
+    assert abs(r["pointers_per_n"] - 4/3) < 0.05
+    assert 15 < r["steps_mean"] < 45
+
+def check_exp278_huffman_block():
+    e = load("exp278_huffman_block")
+    # grouped Huffman vs brute-force lengths on expanded block distribution
+    for p,B in [(0.1,5),(0.3,4),(0.01,6)]:
+        probs=[]
+        from math import comb
+        for k in range(B+1):
+            probs += [p**k*(1-p)**(B-k)]*comb(B,k)
+        lens=e.huffman_lengths(probs)
+        brute=sum(pr*l for pr,l in zip(probs,lens))
+        assert abs(brute - e.huffman_cost_grouped(e.block_groups(p,B))) < 1e-9
+    # symmetry p <-> 1-p and dyadic zero
+    assert abs(e.redundancy(0.1,10)-e.redundancy(0.9,10)) < 1e-12
+    assert abs(e.redundancy(0.5,10)) < 1e-12
+    # Kraft equality for design lengths
+    lens=e.huffman_lengths([0.5,0.25,0.125,0.125])
+    assert lens==[1,2,3,3]
+
+
 def main():
     check_ca()
     check_majority()
@@ -5877,6 +5911,8 @@ def main():
     check_exp274_rational_cf()
     check_exp275_huffman()
     check_exp276_ams_aggregation()
+    check_exp277_skip_list()
+    check_exp278_huffman_block()
     print("experiment invariant tests passed")
 
 
