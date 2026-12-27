@@ -6082,6 +6082,31 @@ def check_exp302_kmeans_accuracy():
     assert e.agreement(labels, truth) > 0.99
 
 
+def check_exp303_kalman():
+    e = load("exp303_kalman")
+    k, p = e.steady_gain(0.01)
+    # Riccati known answer: P^2 - QP - QR = 0, post var = K*R
+    assert abs(p*p - 0.01*p - 0.01) < 1e-12
+    assert abs(e.err_var(k) - k) < 1e-12
+    # optimal gain minimizes fixed-gain error variance
+    assert e.err_var(k) < e.err_var(k*1.5) < e.err_var(0.618)
+    # Q=0 limit: gain -> 0
+    assert e.steady_gain(1e-12)[0] < 1e-5
+
+
+def check_exp304_rk4_singular():
+    e = load("exp304_rk4_singular")
+    # Simpson exact for cubics, kink panel coeff zero at u=2/3 and -1/3 at u=1
+    assert abs(e.simpson(lambda x: x**3, 10) - 0.25) < 1e-12
+    for u, coeff in [(2/3, 0.0), (1.0, -1/3), (0.0, 0.0)]:
+        exact = u*u/2 + (2-u)**2/2
+        simp = (abs(u) + 4*abs(1-u) + abs(2-u))/3
+        assert abs(simp - exact - coeff) < 1e-12
+    # stability cliff direction
+    assert e.rk4_stiff(0.025) < 1e-6 < e.rk4_stiff(0.04)
+    assert e.implicit_euler(0.1) < 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -6385,6 +6410,8 @@ def main():
     check_exp300_kmeans_boundary()
     check_exp301_rk4_order_stability()
     check_exp302_kmeans_accuracy()
+    check_exp303_kalman()
+    check_exp304_rk4_singular()
     print("experiment invariant tests passed")
 
 
