@@ -6175,6 +6175,33 @@ def check_exp308_yoshida():
     assert r19["blow"] is not None
 
 
+def check_exp309_differential_privacy():
+    e = load("exp309_differential_privacy")
+    rng = random.Random(3)
+    vals = [e.laplace(rng, 1.0) for _ in range(20000)]
+    # known answer: Laplace(1) MAE=1, sd=sqrt2
+    assert abs(statistics.fmean(abs(v) for v in vals) - 1.0) < 0.05
+    assert abs(statistics.pstdev(vals) - math.sqrt(2)) < 0.08
+    # tail ordering vs Gaussian sigma for (1,1e-5)
+    sigma = math.sqrt(2*math.log(1.25/1e-5))
+    assert sigma > 4.8 and math.exp(-10) < 1e-4
+
+def check_exp310_pf_ess_tempering():
+    e = load("exp310_pf_ess_tempering")
+    # ESS invariants: equal weights -> N, single -> 1
+    assert abs(e.ess_from_logw([0.0]*50) - 50) < 1e-9
+    assert e.ess_from_logw([0.0] + [-100.0]*49) < 1.01
+    # ESS estimator bias in collapse region: ratio > 1 at d=80
+    rng = random.Random(5)
+    theory, med, mean, med_ess = e.ess_ratio(rng, 80, 1.0, 20000, 5)
+    assert med > 3 and med_ess >= 1
+    # tempering with moves: exact duplicates vanish, var near posterior 0.5
+    rng = random.Random(6)
+    mean_x1, var_x1, uniq_exact, uniq_anc = e.temper(rng, 20, 1.0, 500, 10, 5, 1.2)
+    assert uniq_exact > 0.95 and uniq_anc < uniq_exact
+    assert 0.3 < var_x1 < 0.7
+
+
 def main():
     check_ca()
     check_majority()
@@ -6484,6 +6511,8 @@ def main():
     check_exp306_kalman_r_huber()
     check_exp307_particle_filter()
     check_exp308_yoshida()
+    check_exp309_differential_privacy()
+    check_exp310_pf_ess_tempering()
     print("experiment invariant tests passed")
 
 
