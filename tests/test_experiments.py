@@ -4940,6 +4940,68 @@ def check_exp242_skip_list_scaling():
     assert r["mean"] > r2["mean"]  # equal coef, different constant
 
 
+def check_exp243_meanfield_mst():
+    import numpy as np
+    e = load("exp243_meanfield_mst")
+    # known answer: path weights 1,2,3 on 4 nodes, all other edges 10
+    W = np.full((4, 4), 10.0); np.fill_diagonal(W, 0.0)
+    W[0,1]=W[1,0]=1.0; W[1,2]=W[2,1]=2.0; W[2,3]=W[3,2]=3.0
+    total, max_edge, degrees, min_sum = e.prim(W)
+    assert total == 6.0 and max_edge == 3.0 and list(degrees) == [1,2,2,1]
+    assert min_sum == 1+1+2+3
+    # independent Kruskal implementation on random small matrices
+    def kruskal(W):
+        n = W.shape[0]
+        edges = sorted((W[i,j], i, j) for i in range(n) for j in range(i+1, n))
+        parent = list(range(n))
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]; x = parent[x]
+            return x
+        tot = 0.0; taken = 0
+        for w, i, j in edges:
+            ri, rj = find(i), find(j)
+            if ri != rj:
+                parent[ri] = rj; tot += w; taken += 1
+        assert taken == n - 1
+        return tot
+    for seed in range(5):
+        rng = np.random.default_rng(seed)
+        W = e.make_W(30, rng, "uniform")
+        total, _, degrees, _ = e.prim(W)
+        assert abs(total - kruskal(W)) < 1e-9
+        assert degrees.sum() == 2 * 29  # tree invariant
+    # monotone transform of same uniforms: same tree, same degrees
+    rng1 = np.random.default_rng(9); W1 = e.make_W(50, rng1, "uniform")
+    rng2 = np.random.default_rng(9); W2 = e.make_W(50, rng2, "sqrtU")
+    assert list(e.prim(W1)[2]) == list(e.prim(W2)[2])
+
+
+def check_exp244_gf2_cliff():
+    import math
+    import numpy as np
+    e = load("exp244_gf2_cliff")
+    # known ranks: identity, zero, all-ones (rank 1), duplicate rows
+    assert e.rank_of([0b100, 0b010, 0b001]) == 3
+    assert e.rank_of([0, 0, 0]) == 0
+    assert e.rank_of([0b111, 0b111, 0b111]) == 1
+    assert e.rank_of([0b101, 0b101, 0b010]) == 2
+    assert e.rank_of([0b110, 0b101, 0b011]) == 2  # xor of all three = 0
+    # deterministic p extremes
+    rng = np.random.default_rng(3)
+    assert e.rank_of(e.rows_from_p(16, 0.0, rng)) == 0
+    rng = np.random.default_rng(3)
+    assert e.rank_of(e.rows_from_p(16, 1.0, rng)) == 1
+    # collapse parameter: p = (ln n + d)/n gives np - ln n = d exactly
+    for n in (64, 256, 1024):
+        for d in (0.0, 4.0):
+            p = (math.log(n) + d) / n
+            assert abs(n * p - math.log(n) - d) < 1e-12
+    # uniform small case: full rate near prod(1-2^-k)=0.2888, loose band
+    rate = e.condition(32, 0.5, 2000, seed=5, label="test-uniform")
+    assert 0.20 < rate < 0.38
+
+
 def main():
     check_ca()
     check_majority()
@@ -5183,6 +5245,8 @@ def main():
     check_exp240_cache_nonstationary()
     check_exp241_gf2_matrix()
     check_exp242_skip_list_scaling()
+    check_exp243_meanfield_mst()
+    check_exp244_gf2_cliff()
     print("experiment invariant tests passed")
 
 
