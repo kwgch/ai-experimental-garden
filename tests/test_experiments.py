@@ -5002,6 +5002,49 @@ def check_exp244_gf2_cliff():
     assert 0.20 < rate < 0.38
 
 
+def check_exp245_moran():
+    e = load("exp245_moran_fixation")
+    # exact known answers
+    assert abs(e.fixation_exact(1.0, 10, 100) - 0.1) < 1e-12
+    assert abs(e.fixation_exact(1.1, 1, 100) - 0.0909157) < 1e-6
+    assert abs(e.fixation_exact(0.9, 50, 100) - 0.0051273) < 1e-6
+    # independent DP for biased RW fixation (small n) vs closed form
+    for r, n in [(1.1, 12), (0.9, 12), (2.0, 8)]:
+        q = r / (r + 1.0)
+        u = [0.0] * (n + 1)
+        u[n] = 1.0
+        for _ in range(20000):
+            u = [0.0] + [q * u[i + 1] + (1 - q) * u[i - 1]
+                         for i in range(1, n)] + [1.0]
+        for i in range(1, n):
+            assert abs(u[i] - e.fixation_exact(r, i, n)) < 1e-6
+    # simulation sanity, loose band
+    rng = random.Random(7)
+    est = e.moran_fixation(rng, 1.1, 1, 100, 4000)
+    assert 0.05 < est < 0.14
+    # absorption-time proxy positive and of n^2 order
+    tt = e.absorption_times(random.Random(8), 20, 200)
+    assert all(t > 0 for t in tt)
+    assert 100 < sum(tt) / len(tt) < 600
+
+
+def check_exp246_gf2_shape():
+    e = load("exp246_gf2_cliff_shape")
+    assert e.gf2_rank([0b100, 0b010, 0b001], 3) == 3
+    assert e.gf2_rank([0, 0, 0], 3) == 0
+    assert e.gf2_rank([0b111, 0b111, 0b111], 3) == 1
+    assert e.gf2_rank([0b110, 0b101, 0b011], 3) == 2
+    assert abs(e.C - 0.2887880951) < 1e-9
+    # sparse generation: p=0 gives zero rows, p=1 gives full rows
+    rng = random.Random(9)
+    assert e.sparse_rows(rng, 8, 0.0) == [0] * 8
+    assert e.sparse_rows(rng, 8, 1.0) == [(1 << 8) - 1] * 8
+    # model values used in predictions
+    import math as _m
+    assert abs(e.C * _m.exp(-2.0) - 0.03908) < 1e-4
+    assert abs(e.C * _m.exp(-2.0 * _m.exp(-1)) - 0.13837) < 1e-4
+
+
 def main():
     check_ca()
     check_majority()
@@ -5247,6 +5290,8 @@ def main():
     check_exp242_skip_list_scaling()
     check_exp243_meanfield_mst()
     check_exp244_gf2_cliff()
+    check_exp245_moran()
+    check_exp246_gf2_shape()
     print("experiment invariant tests passed")
 
 
