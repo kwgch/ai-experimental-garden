@@ -6106,6 +6106,44 @@ def check_exp304_rk4_singular():
     assert e.rk4_stiff(0.025) < 1e-6 < e.rk4_stiff(0.04)
     assert e.implicit_euler(0.1) < 0.05
 
+def check_exp305_symplectic():
+    e = load("exp305_symplectic")
+    # shadow invariant (1-h^2/4)x^2+v^2 conserved by Verlet, not midpoint
+    h = 0.5; b = 1-h*h/4
+    x, v = 1.0, 0.0
+    for _ in range(1000):
+        x, v = e.step("verlet", x, v, h)
+    assert abs(b*x*x + v*v - b) < 1e-12
+    assert x*x + v*v <= 1.0 + 1e-12
+    # one-step energy factors: RK4 1-h^6/72+h^8/576, midpoint 1+h^4/4
+    for method, factor in [("rk4", 1-h**6/72+h**8/576),
+                           ("midpoint", 1+h**4/4), ("euler", 1+h*h)]:
+        xn, vn = e.step(method, 1.0, 0.0, h)
+        # rotate start to generic phase too
+        x2, v2 = e.step(method, 0.6, -0.8, h)
+        assert abs(xn*xn+vn*vn - factor) < 1e-12
+        assert abs(x2*x2+v2*v2 - factor) < 1e-12
+    # Kepler angular momentum: Verlet exact, RK4 drifts
+    assert e.kepler("verlet", 0.05, 2)["lmax_rel_dev"] < 1e-12
+    assert e.kepler("rk4", 0.05, 2)["lmax_rel_dev"] > 1e-6
+
+
+def check_exp306_kalman_r_huber():
+    e = load("exp306_kalman_r_huber")
+    # gain depends only on ratio Qhat/Rhat
+    assert abs(e.steady_gain(0.01, 100.0)[0]
+               - e.steady_gain(0.0001, 1.0)[0]) < 1e-15
+    assert abs(e.steady_gain(1.0, 100.0)[0]
+               - e.steady_gain(0.01, 1.0)[0]) < 1e-15
+    # known-answer theory RMSEs
+    assert abs(e.err_var(e.steady_gain(0.01, 100.0)[0])**0.5
+               - 0.7071) < 1e-3
+    assert abs(e.err_var(e.steady_gain(0.01)[0], r=5.95)**0.5
+               - 0.5851) < 1e-3
+    # Huber bounds the damage of huge outliers at small T
+    assert e.run(3, 20000, eps=0.05, sd_mult=100.0, huber_c=3.0) < 0.5
+    assert e.run(3, 20000, eps=0.05, sd_mult=100.0) > 1.0
+
 
 def main():
     check_ca()
@@ -6412,6 +6450,8 @@ def main():
     check_exp302_kmeans_accuracy()
     check_exp303_kalman()
     check_exp304_rk4_singular()
+    check_exp305_symplectic()
+    check_exp306_kalman_r_huber()
     print("experiment invariant tests passed")
 
 
