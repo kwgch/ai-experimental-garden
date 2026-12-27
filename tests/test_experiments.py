@@ -6230,6 +6230,34 @@ def check_exp312_analytic_gaussian():
     assert e.sigma_min(1.0, 1e-8) > s > e.sigma_min(1.0, 1e-3)
 
 
+def check_exp313_lsh():
+    e = load("exp313_lsh")
+    # known answers: orthogonal p=1/2, identical p=1, antipodal p=0
+    assert abs(e.p_of_cos(0.0) - 0.5) < 1e-12
+    assert abs(e.p_of_cos(1.0) - 1.0) < 1e-12
+    assert abs(e.p_of_cos(-1.0)) < 1e-12
+    # inflation E[p^K]/2^-K: >1, grows with K, shrinks with d
+    i64_12 = e.expected_pK(64, 12) * 2**12
+    assert 1.4 < i64_12 < 1.6
+    assert e.expected_pK(64, 16) * 2**16 > i64_12
+    assert e.expected_pK(8, 12) * 2**12 > 8
+    assert e.expected_pK(256, 12) * 2**12 < i64_12
+
+
+def check_exp314_kk_distributions():
+    e = load("exp314_kk_distributions")
+    # known answers: perfect partition, single dominant item
+    assert e.kk([1.0, 1.0]) == 0.0
+    assert abs(e.kk([10.0, 1.0, 1.0]) - 8.0) < 1e-12
+    assert e.greedy2([10.0, 1.0, 1.0]) == 8.0
+    # KK never worse than greedy on these fixed instances; scale invariance
+    rng = random.Random(1)
+    for _ in range(20):
+        a = [rng.random() for _ in range(30)]
+        assert e.kk(a) <= e.greedy2(a) + 1e-12
+        assert abs(e.kk([3 * x for x in a]) - 3 * e.kk(a)) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -6543,6 +6571,8 @@ def main():
     check_exp310_pf_ess_tempering()
     check_exp311_annealing_partition()
     check_exp312_analytic_gaussian()
+    check_exp313_lsh()
+    check_exp314_kk_distributions()
     print("experiment invariant tests passed")
 
 
