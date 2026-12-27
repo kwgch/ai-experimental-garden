@@ -5940,6 +5940,41 @@ def check_exp294_hedge_adapt():
     assert statistics.fmean(res_sw["fs1e-4"][0]) < 0 < statistics.fmean(res_sw["plain"][0])
 
 
+def check_exp295_grover():
+    e = load("exp295_grover")
+    # known answer: N=4, M=1 -> one iteration succeeds with probability 1
+    assert e.optimal_k(4, 1) == 1
+    assert abs(e.prob(4, 1, 1) - 1.0) < 1e-12
+    # full state vector vs 2D rotation formula (independent implementation)
+    p_sv, norm = e.state_vector_prob(256, {3, 100, 200}, 7)
+    assert abs(p_sv - e.prob(256, 3, 7)) < 1e-12
+    assert abs(norm - 1.0) < 1e-12
+    # phase error zero recovers formula optimum; eps=0.2 collapses it
+    pmax0, k0 = e.phase_error(4096, 1, 0.0)
+    assert k0 == 50 and abs(pmax0 - e.prob(4096, 1, 50)) < 1e-9
+    pmax2, _ = e.phase_error(4096, 1, 0.2)
+    assert pmax2 < 0.2
+    # exponential search expected queries near sqrt(N/M) scale
+    assert 5.0 < e.exponential_search_expected(4096, 64) < 7.0
+    assert 70.0 < e.exponential_search_expected(4096, 1) < 95.0
+
+
+def check_exp296_hedge_alpha():
+    e = load("exp296_hedge_alpha")
+    import numpy as np
+    algos = [e.fs(1e-4), e.fs(6e-3),
+             ("restart1200_eta", "restart", {"period": 1200}),
+             ("restart1200_eta*4", "restart",
+              {"period": 1200, "eta_scale": 4.0})]
+    res = e.run(np.random.default_rng(11), 4, [5000], [0, 1], 0.1, algos)
+    # threshold mechanism: alpha near eta*delta cannot concentrate
+    assert statistics.fmean(res["fs0.006"]) > \
+        statistics.fmean(res["fs0.0001"]) + 200
+    # eta retuning rescues periodic restart
+    assert statistics.fmean(res["restart1200_eta*4"]) < \
+        statistics.fmean(res["restart1200_eta"]) - 100
+
+
 def main():
     check_ca()
     check_majority()
@@ -6235,6 +6270,8 @@ def main():
     check_exp292_jl_extremes()
     check_exp293_sprt()
     check_exp294_hedge_adapt()
+    check_exp295_grover()
+    check_exp296_hedge_alpha()
     print("experiment invariant tests passed")
 
 
