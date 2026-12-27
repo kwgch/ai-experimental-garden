@@ -5487,6 +5487,41 @@ def check_exp270_reservoir_constant():
     assert rc["first_half_mean"] > 55
 
 
+def check_exp271_continued_fraction():
+    e = load("exp271_continued_fraction")
+    import numpy as np
+    # known answers: Gauss-Kuzmin P(a=1), median 2, Khinchin geomean
+    d = e.gauss_digits(np.random.default_rng(271), 500, 2000)
+    s = e.summarize(d)
+    assert abs(s["p1"] - math.log2(4 / 3)) < 0.01
+    assert s["median"] == 2
+    assert abs(s["geomean"] - e.KHINCHIN) < 0.02
+    # structural: digits are positive integers
+    assert np.all(d >= 1) and np.all(d == np.floor(d))
+    # heavy tail direction: arithmetic mean >> geomean, geometric alt finite
+    g = e.geometric_alt(np.random.default_rng(1), 50, 10000)
+    assert g["mean"] < 3 and g["max_median"] < 60
+
+
+def check_exp272_boruvka_ratios():
+    e = load("exp272_boruvka_ratios")
+    import numpy as np
+    # invariant: next component count == mutual-best pair count, every phase
+    rng = np.random.default_rng(272)
+    for _ in range(5):
+        w = e.complete_weights(rng, 120)
+        r = e.boruvka_trace(w)
+        assert r["counts"] == r["mutuals"]
+        assert r["counts"][-1] == 1
+        # monotone transform leaves the trace identical
+        assert e.boruvka_trace(w ** 2)["counts"] == r["counts"]
+        # counts strictly decrease, at least halving-ish (ratio <= 0.5+eps)
+        prev = 120
+        for c in r["counts"]:
+            assert c < prev and c <= prev // 2 + 1
+            prev = c
+
+
 def main():
     check_ca()
     check_majority()
@@ -5758,6 +5793,8 @@ def main():
     check_exp268_union_find_c()
     check_exp269_boruvka()
     check_exp270_reservoir_constant()
+    check_exp271_continued_fraction()
+    check_exp272_boruvka_ratios()
     print("experiment invariant tests passed")
 
 
