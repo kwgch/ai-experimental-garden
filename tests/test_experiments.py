@@ -6836,6 +6836,37 @@ def check_exp350_aes_ftz():
     assert incl > 0.95
     assert abs(e.boundary({1e-4: 0.75, 4e-4: 0.25}) - 2e-4) < 1e-12
 
+def check_exp351_linear_probing():
+    e = load("exp351_linear_probing")
+    import random as _r
+    rng = _r.Random(1); m = 512
+    hashes = [rng.randrange(m) for _ in range(400)]
+    t = e.build_linear(hashes, m); tr = e.build_linear(hashes, m, robin=True)
+    d, dr = e.displacements(t), e.displacements(tr)
+    # occupied set and mean displacement invariant under Robin Hood
+    assert sorted(i for i, v in enumerate(t) if v) == sorted(i for i, v in enumerate(tr) if v)
+    assert abs(sum(d) - sum(dr)) < 1e-9
+    assert max(dr) <= max(d)
+    # empty-ish table: distinct hashes all displacement 0
+    assert e.displacements(e.build_linear([0, 5, 9], 16)) == [0, 0, 0]
+    # chaining known answer
+    assert e.chaining([1, 1, 1], 8) == (2.0, 3/8)
+
+
+def check_exp352_gauss_bias():
+    e = load("exp352_gauss_bias_centres")
+    for R in (1, 5, 12):
+        brute = sum(1 for x in range(-R-1, R+2) for y in range(-R-1, R+2)
+                    if x*x + y*y <= R*R)
+        assert e.count_disk(R) == brute == e.count_shifted(R, 0, 0)
+    # ellipse aspect 1 equals disk (up to boundary float tolerance at axes)
+    assert abs(e.count_ellipse(50, 1) - e.count_disk(50)) <= 4
+    # shifted brute force
+    cx, cy, R = 0.3, 0.4, 11
+    brute = sum(1 for x in range(-R-1, R+2) for y in range(-R-1, R+2)
+                if (x-cx)**2 + (y-cy)**2 <= R*R)
+    assert e.count_shifted(R, cx, cy) == brute
+
 
 def main():
     check_ca()
@@ -7188,6 +7219,8 @@ def main():
     check_exp348_aes_float32()
     check_exp349_gauss_circle()
     check_exp350_aes_ftz()
+    check_exp351_linear_probing()
+    check_exp352_gauss_bias()
     print("experiment invariant tests passed")
 
 
