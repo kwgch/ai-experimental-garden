@@ -7481,6 +7481,53 @@ def check_exp390_pollard_batch():
     assert g in (p, q) and gc128 < gc1
 
 
+def check_exp391_kingman_coalescent():
+    e = load("exp391_kingman_coalescent")
+    # known theory values: n=2 height is Exp(1): mean 1, sd 1, L = 2*T
+    mt, st, ml, sl = e.theory(2)
+    assert abs(mt - 1) < 1e-12 and abs(st - 1) < 1e-12
+    assert abs(ml - 2) < 1e-12 and abs(sl - 2) < 1e-12
+    # n=100 centres used in predictions
+    mt, st, ml, sl = e.theory(100)
+    assert abs(mt - 1.98) < 1e-12 and abs(st - 1.076787) < 1e-6
+    assert abs(ml - 10.354755) < 1e-6 and abs(sl - 2.557252) < 1e-6
+    # structural invariant: L >= 2*T (at least 2 lineages throughout),
+    # share in (0,1); seeded small run mean near theory
+    h, l, sh, tail = e.coalescent(20, 4000, seed=391)
+    assert all(li >= 2 * hi - 1e-9 for hi, li in zip(h, l))
+    assert all(0 < s < 1 for s in sh)
+    assert abs(statistics.mean(h) - 2 * (1 - 1 / 20)) < 0.08
+    # Wright-Fisher ancestry always terminates at >=1 generation
+    wf = e.wright_fisher(50, 10, 200, seed=392)
+    assert all(x >= 1 / 50 for x in wf)
+
+
+def check_exp392_tombstone_simd():
+    e = load("exp392_tombstone_simd")
+    # known case: slots 0,1 live, 2 tombstone, 3 empty -> scan from 0 = 4 probes
+    state = bytearray(64)
+    state[0] = e.LIVE; state[1] = e.LIVE; state[2] = e.TOMB
+    p, l8, l16, tf, ta = e.scan_unsuccessful(state, 64, [0, 3])
+    assert p == [4, 1] and tf == 0.5 and ta == 3
+    # Robin Hood occupancy invariant on random small tables (exact)
+    rng = random.Random(392)
+    for m, n in ((256, 200), (1024, 900)):
+        hashes = [rng.randrange(m) for _ in range(n)]
+        occ, _ = e.build_linear(hashes, m)
+        assert e.build_robin_hood(hashes, m) == occ
+        assert sum(occ) == n
+    # group probing: occupancy count preserved, unsuccessful visits >= 1,
+    # and a table with one full group forces a second group visit
+    hashes = [rng.randrange(256) for _ in range(200)]
+    gocc, ins = e.build_groups(hashes, 256, 16)
+    assert sum(gocc) == 200 and all(v >= 1 for v in ins)
+    full = bytearray(64)
+    for s in range(16):
+        full[s] = e.LIVE
+    assert e.group_unsuccessful(full, 64, 16, [0]) == [2]
+    assert e.group_unsuccessful(full, 64, 16, [16]) == [1]
+
+
 def main():
     check_ca()
     check_majority()
@@ -7872,6 +7919,8 @@ def main():
     check_exp388_cusp_misalign()
     check_exp389_hash_cache_lines()
     check_exp390_pollard_batch()
+    check_exp391_kingman_coalescent()
+    check_exp392_tombstone_simd()
     print("experiment invariant tests passed")
 
 
