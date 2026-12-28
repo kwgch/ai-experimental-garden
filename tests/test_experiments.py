@@ -7257,6 +7257,42 @@ def check_exp376_msd_cutoff():
     assert e.insertion_comp(1) == 0 and e.insertion_comp(5) == 5.0
 
 
+def check_exp377_aimd():
+    e = load("exp377_aimd_rtt")
+    # known answers: sync ratio = (r2/r1)^2, util=(1+beta)/2
+    xs = e.sync_run([1, 4], cycles=500)
+    assert abs(xs[0] / xs[1] - 16) < 1e-6 and abs(sum(xs) - 75) < 1e-6
+    xs = e.sync_run([1, 4], beta=0.7, cycles=500)
+    assert abs(sum(xs) - 85) < 1e-6
+    # alpha=r^2 equalizes; equal RTTs stay equal (symmetry invariant)
+    xs = e.sync_run([1, 4], alpha_pow=2, cycles=500)
+    assert abs(xs[0] - xs[1]) < 1e-9
+    xs = e.sync_run([2, 2], cycles=500)
+    assert abs(xs[0] - xs[1]) < 1e-9
+    # random loss: mean W in the E[W^2]=2/p bound, r-invariance of W
+    w1 = e.random_loss_mean_W(1, horizon=50000, seed=3)
+    w4 = e.random_loss_mean_W(4, horizon=50000, seed=3)
+    assert 30 < w1 < 45 and 30 < w4 < 45
+
+
+def check_exp378_lsm_bloom():
+    e = load("exp378_lsm_bloom")
+    # position formula known answers
+    assert e.largest_only_present(0, 3) == 1
+    assert e.largest_only_present(3, 3) == 4
+    assert abs(e.largest_only_present(5, 3) - 5.01) < 1e-9
+    # real Bloom: no false negatives by construction check via FP query
+    # on members is not FP; absent FP rate near (1-exp(-0.7))^7=0.0082
+    run = {k: False for k in range(5000)}
+    fps, ge2 = e.real_bloom_fp([run], list(range(100000, 120000)))
+    assert 0.003 < fps[0] < 0.016 and ge2 == 0.0
+    # small run: absent expected = R*f exactly, present >= 1
+    ops, U = e.e375.gen_ops("uniform", 20000, random.Random(1))
+    r = e.run_bloom("tiered", ops, T=4, F=1000, universe=U)
+    assert abs(r["absent"] - r["R"] * 0.01) < 1e-12
+    assert r["present"] >= 1.0 and r["present_nobloom"] >= r["present"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -7634,6 +7670,8 @@ def main():
     check_exp374_heapsort_dary()
     check_exp375_lsm_compaction()
     check_exp376_msd_cutoff()
+    check_exp377_aimd()
+    check_exp378_lsm_bloom()
     print("experiment invariant tests passed")
 
 
