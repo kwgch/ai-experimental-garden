@@ -6773,6 +6773,33 @@ def check_exp346_aes_boundary():
     assert inc < 0.05
 
 
+def check_exp347_three_distance():
+    e = load("exp347_three_distance")
+    golden = (math.sqrt(5) - 1) / 2
+    # gaps sum to 1 exactly (circle) and three-distance holds on small N
+    for n in (10, 50, 200):
+        g = e.gaps(e.rotation(golden, n))
+        assert abs(sum(g) - 1.0) < 1e-9
+        assert len(e.distinct(g)) <= 3
+    # rational rotation: period 377, gaps are 0 or 1/377
+    g = e.gaps(e.rotation(233 / 377, 1000))
+    assert all(abs(x) < 1e-9 or abs(x - 1 / 377) < 1e-9 for x in g)
+
+
+def check_exp348_aes_float32():
+    e = load("exp348_aes_float32")
+    from array import array
+    # float32 rounding: 1e-44 is subnormal-nonzero, 1e-46 rounds to zero
+    assert array("f", [1e-44])[0] > 0
+    assert array("f", [1e-46])[0] == 0
+    # deep collapse f32: first tiny item almost surely in via index ties
+    r = e.run(e.homogeneous(1e-9), "f32", reps=200, seed=7)
+    assert r[1] > 0.95
+    # log-key control: inclusion near true 0.009, not collapsed
+    r = e.run(e.homogeneous(1e-9), "log", reps=2000, seed=8)
+    assert r[1] < 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -7120,6 +7147,8 @@ def main():
     check_exp344_mom_adversarial()
     check_exp345_misra_gries()
     check_exp346_aes_boundary()
+    check_exp347_three_distance()
+    check_exp348_aes_float32()
     print("experiment invariant tests passed")
 
 
