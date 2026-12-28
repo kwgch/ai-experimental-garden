@@ -7140,6 +7140,31 @@ def check_exp368_pareto_queue():
     assert med<p99<p999 and med<3
 
 
+def check_exp369_btree_occupancy():
+    e = load("exp369_btree_occupancy")
+    import random as _r
+    # key conservation + leaf capacity invariant, random order
+    order=list(range(5000)); _r.Random(3).shuffle(order)
+    r=e.simulate(order,32)
+    assert r['all_keys']==list(range(5000)) and r['max_occ']<=1.0
+    assert r['splits']==r['leaves']-1
+    # known solutions: ascending retains 16/32, descending 17/32
+    assert abs(e.simulate(list(range(60000)),32)['occ']-0.5001)<0.002
+    assert abs(e.simulate(list(range(60000))[::-1],32)['occ']-0.5313)<0.002
+    # bit-reversal is a permutation
+    assert sorted(e.bit_reversal_order(1000))==list(range(1000))
+
+def check_exp370_skiplist_correction():
+    e = load("exp370_skiplist_correction")
+    import random as _r
+    rng=_r.Random(11); levels=e.build_levels(300,0.4,rng); lists=e.level_lists(levels)
+    for t in range(0,300,13):
+        assert e.search_hv(lists,t)==e.brute_hv(levels,t)
+    # V is exactly max level for every target (fixed descent cost)
+    assert all(e.search_hv(lists,t)[1]==max(levels) for t in range(0,300,29))
+    # linfit recovers known line
+    A,B=e.linfit([0,1,2,3],[1,3,5,7]); assert abs(A-2)<1e-9 and abs(B-1)<1e-9
+
 def main():
     check_ca()
     check_majority()
@@ -7509,6 +7534,8 @@ def main():
     check_exp366_fixed_cut_boundary()
     check_exp367_skip_list()
     check_exp368_pareto_queue()
+    check_exp369_btree_occupancy()
+    check_exp370_skiplist_correction()
     print("experiment invariant tests passed")
 
 
