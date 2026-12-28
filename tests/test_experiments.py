@@ -7117,6 +7117,28 @@ def check_exp366_fixed_cut_boundary():
     tf,tb=e.exact_tv(6,2); assert abs(tf/tb-1.2381)<0.001
     tf,tb=e.exact_tv(16,2); assert 0.999<tf/tb<1.001
 
+def check_exp367_skip_list():
+    e = load("exp367_skip_list")
+    import random as _r
+    rng=_r.Random(7); levels=e.build_levels(200,0.5,rng); lists=e.level_lists(levels)
+    for t in range(0,200,17):
+        assert e.search_steps(lists,t)==e.brute_steps(levels,t)
+    # all level0: steps = target+1 horizontal, no drops
+    lv=[0]*10; assert e.search_steps(e.level_lists(lv),4)==5
+    # pointer mean identity on a large build
+    lv=e.build_levels(200000,0.25,_r.Random(1))
+    assert abs(sum(l+1 for l in lv)/len(lv)-4/3)<0.01
+
+def check_exp368_pareto_queue():
+    e = load("exp368_pareto_queue")
+    # deterministic-ish invariants: waits nonnegative, frac0 near 1-rho for exp
+    w=e.fcfs_exp(0.8,50000,3)
+    assert min(w)>=0 and abs(sum(1 for x in w if x==0)/len(w)-0.2)<0.02
+    # Pareto alpha2.5 median far below its p99 (shape separation, fixed seed)
+    w=e.fcfs_pareto(0.8,2.5,50000,3)
+    mean,med,p99,p999=e.quantiles(w)
+    assert med<p99<p999 and med<3
+
 
 def main():
     check_ca()
@@ -7485,6 +7507,8 @@ def main():
     check_exp364_fixed_cut_tv()
     check_exp365_queue_pk()
     check_exp366_fixed_cut_boundary()
+    check_exp367_skip_list()
+    check_exp368_pareto_queue()
     print("experiment invariant tests passed")
 
 
