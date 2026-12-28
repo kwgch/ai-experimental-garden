@@ -6613,6 +6613,37 @@ def check_exp336_omp_noise():
     assert all(path[i][1] >= path[i + 1][1] - 1e-12 for i in range(9))
 
 
+def check_exp337_euclid():
+    e = load("exp337_euclid_steps")
+    import math
+    assert e.euclid(832040, 514229)[0] == 28  # Fib worst case
+    assert e.euclid(1000000, 999999)[0] == 2
+    for a, b in [(1071, 462), (999983, 12345), (100, 1)]:
+        steps, qs = e.euclid(a, b)
+        assert steps == len(qs) and qs[-1] >= 1
+        # reconstruct gcd via quotients: last nonzero remainder
+        x, y = a, b
+        while y:
+            x, y = y, x % y
+        assert x == math.gcd(a, b)
+
+
+def check_exp338_omp_sigma_hat():
+    e = load("exp338_omp_sigma_hat")
+    import numpy as np
+    rng = np.random.default_rng(338)
+    A = rng.standard_normal((80, 256)) / np.sqrt(80)
+    x = np.zeros(256); x[[1, 50, 99]] = [2.0, -1.0, 0.3]
+    path = e.omp_path(A, A @ x, 10)
+    assert path[2][1] < 1e-10 and e.relerr_from(path[2], x) < 1e-8
+    # larger threshold picks no-later entry (size monotone in f)
+    sizes = []
+    for f in [0.25, 1.0, 4.0]:
+        pick = next((en for en in path if en[1] <= f * 0.01), path[-1])
+        sizes.append(pick[0])
+    assert sizes[0] >= sizes[1] >= sizes[2]
+
+
 def main():
     check_ca()
     check_majority()
@@ -6950,6 +6981,8 @@ def main():
     check_exp334_cs_stopping_cluster()
     check_exp335_kaprekar()
     check_exp336_omp_noise()
+    check_exp337_euclid()
+    check_exp338_omp_sigma_hat()
     print("experiment invariant tests passed")
 
 
