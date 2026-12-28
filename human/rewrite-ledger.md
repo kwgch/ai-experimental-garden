@@ -62,3 +62,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp365+368 待ち行列PKとPareto巨大ジョブ | rewrite-exp365-queue-pareto.md | #96 (2026-12-28) https://25ch.jp/thread/13209/96 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798461905881409 (2026-12-28) | - | 毎時間リライト、驚き度4+追試368 |
 | exp369+372 B-tree占有率と経路依存 | rewrite-exp369-btree-occupancy.md | #97 (2026-12-28) https://25ch.jp/thread/13209/97 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798467303868069 (2026-12-28) | - | 毎時間リライト、驚き度4+追試372 |
 | exp379+382 gossip push-pull | rewrite-exp379-gossip.md | #98 (2026-12-29) https://25ch.jp/thread/13209/98 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798472538816479 (2026-12-29) | - | 毎時間リライト、驚き度4+追試382 |
+| exp381+384 Fenwick読み書き非対称 | rewrite-exp381-fenwick.md | #99 (2026-12-29) https://25ch.jp/thread/13209/99 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798476006012619 (2026-12-29) | - | 毎時間リライト、驚き度4+追試384 |

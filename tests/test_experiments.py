@@ -7382,6 +7382,38 @@ def check_exp384_fenwick_cache():
         assert len(path) == 7
         assert len({x // 8 for x in path}) <= 7
 
+def check_exp385_trapezoid_simpson():
+    e = load("exp385_trapezoid_simpson")
+    # known answers: Simpson exact for cubic, trapezoid exact for linear
+    assert abs(e.simp(lambda x: x**3, 0, 1, 2) - 0.25) < 1e-15
+    assert abs(e.trap(lambda x: 2 * x + 1, 0, 3, 5) - 12.0) < 1e-12
+    # Richardson identity S_n = (4 T_n - T_{n/2}) / 3 (independent algebra)
+    f = lambda x: math.exp(math.cos(x))
+    lhs = e.simp(f, 0, 2 * math.pi, 16)
+    rhs = (4 * e.trap(f, 0, 2 * math.pi, 16) - e.trap(f, 0, 2 * math.pi, 8)) / 3
+    assert abs(lhs - rhs) < 1e-12
+    # I0(1) known value
+    assert abs(e.bessel_i0(1.0) - 1.2660658777520084) < 1e-15
+
+
+def check_exp386_lz_distance():
+    e = load("exp386_lz_distance_cost")
+    # cost buckets: dist 1 -> 8, dist 8..15 -> 11 at slope1
+    assert e.match_cost(0, 1) == 8 and e.match_cost(3, 1) == 11
+    assert e.match_cost(3, 2) == 14
+    # repeated text: optimal <= greedy <= all-literal, frontier lengths valid
+    text = b"abcdabcdabcd" + bytes(range(20)) + b"abcdabcd"
+    fronts, longest = e.frontiers(text)
+    g = e.parse_greedy(longest, 1)
+    op = e.parse_optimal(fronts, 1)
+    assert op[0] <= g[0] <= 9 * len(text)
+    for front in fronts:
+        if front:
+            lens = [l for _, l, _ in front]
+            assert lens == sorted(lens) and all(3 <= l <= 18 for l in lens)
+    # fixed-cost optimal <= fixed greedy (DP invariant)
+    assert e.parse_optimal(fronts, 1, fixed=17)[0] <= e.parse_greedy(longest, 1, fixed=17)[0]
+
 
 def main():
     check_ca()
@@ -7768,6 +7800,8 @@ def main():
     check_exp382_gossip_async()
     check_exp383_lz_optimal()
     check_exp384_fenwick_cache()
+    check_exp385_trapezoid_simpson()
+    check_exp386_lz_distance()
     print("experiment invariant tests passed")
 
 
