@@ -7067,6 +7067,32 @@ def check_exp362_sunday_bm():
     assert e.sunday_rev(text, [0] * 19 + [1])[0] / 2000 < 0.6
     assert e.bm(text, [0] * 20, True)[0] / 2000 > 19
 
+def check_exp363_rank_correlation():
+    e = load("exp363_rank_correlation")
+    # known answers: identity / reverse
+    assert e.tau_rho(list(range(10))) == (1.0, 1.0)
+    t, r = e.tau_rho(list(range(9, -1, -1)))
+    assert t == -1.0 and r == -1.0
+    # midranks with ties sum to n(n-1)/2
+    mr = e.midranks([5, 1, 5, 1, 5])
+    assert abs(sum(mr) - 10) < 1e-9 and mr[0] == mr[2] == mr[4]
+    assert abs(e.tau_b([0, 0, 1, 1]) - 4/(24**0.5)) < 1e-9  # conc4, ties2
+
+
+def check_exp364_fixed_cut_tv():
+    e = load("exp364_fixed_cut_tv")
+    # descent-mask counts sum to n! and match Eulerian totals by popcount
+    g = e.descent_counts(8)
+    assert abs(sum(g) - math.factorial(8)) < 1e-6
+    by_r = {}
+    for mask, cnt in enumerate(g):
+        by_r[bin(mask).count("1")] = by_r.get(bin(mask).count("1"), 0) + cnt
+    assert abs(by_r[0] - 1) < 1e-6 and abs(by_r[1] - 247) < 1e-6  # Eulerian A(8,1)=247
+    # exact TV n8 k3 matches exp361 forward DP values
+    tf, tb = e.exact_tv(8, 3)
+    assert abs(tf - 0.29621031746031745) < 1e-9
+    assert abs(tb - 0.3347434997558594) < 1e-9
+
 
 def main():
     check_ca()
@@ -7431,6 +7457,8 @@ def main():
     check_exp360_cdf_misspec()
     check_exp361_riffle()
     check_exp362_sunday_bm()
+    check_exp363_rank_correlation()
+    check_exp364_fixed_cut_tv()
     print("experiment invariant tests passed")
 
 
