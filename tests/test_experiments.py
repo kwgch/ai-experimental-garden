@@ -6334,6 +6334,36 @@ def check_exp318_kk_discretization():
     assert 0.9 < vals[10000] < 1.1
 
 
+def check_exp319_prisoners_cycles():
+    e = load("exp319_prisoners_cycles")
+    # known answers: identity = 100 cycles of 1; single 100-cycle
+    assert e.cycle_lengths(list(range(100))) == [1] * 100
+    assert e.cycle_lengths([(i + 1) % 100 for i in range(100)]) == [100]
+    # cycle lengths always partition n
+    rng = random.Random(319)
+    for _ in range(50):
+        perm = list(range(100)); rng.shuffle(perm)
+        assert sum(e.cycle_lengths(perm)) == 100
+    # exact formula at k=50 and its breakdown sign at k=30
+    assert abs(e.exact_success(100, 50) - 0.31183) < 1e-4
+    assert e.exact_success(100, 30) < 0
+
+
+def check_exp320_damped_newton():
+    e = load("exp320_damped_newton")
+    # roots are fixed points for any lambda
+    for lam in (0.3, 0.5, 1.0):
+        w, it, ok = e.newton(1.0 + 0j, lam, 3)
+        assert ok and abs(w - 1) < 1e-9
+    # damped iteration is slower than full Newton from a generic point
+    _, it_half, ok1 = e.newton(0.5 + 0.5j, 0.5, 3)
+    _, it_full, ok2 = e.newton(0.5 + 0.5j, 1.0, 3)
+    assert ok1 and ok2 and it_half > it_full
+    # root_index known answers
+    assert e.root_index(1.0 + 0j, 3) == 0
+    assert e.root_index(-1.0 + 0j, 4) == 2
+
+
 def main():
     check_ca()
     check_majority()
@@ -6653,6 +6683,8 @@ def main():
     check_exp316_kk_pareto_alpha()
     check_exp317_newton_basins()
     check_exp318_kk_discretization()
+    check_exp319_prisoners_cycles()
+    check_exp320_damped_newton()
     print("experiment invariant tests passed")
 
 
