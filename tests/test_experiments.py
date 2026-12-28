@@ -7687,6 +7687,43 @@ def check_exp400_replacement_correlation():
     assert L and all(x > 0 for x in L)
 
 
+def check_exp401_summation():
+    e = load("exp401_summation_error")
+    # known cases: half-ulp threshold and Kahan counterexample
+    assert e.naive([1.0] + [1e-16] * 1000) == 1.0
+    assert e.kahan([1e16, 1.0, -1e16]) == 0.0
+    assert e.neumaier([1e16, 1.0, -1e16]) == 1.0
+    assert e.neumaier([1e16, 1.0, -1e16] * 100) == 100.0
+    # invariant: compensated/pairwise never worse than naive by much on
+    # random positive data, against correctly-rounded fsum
+    rng = random.Random(401)
+    xs = [rng.random() for _ in range(20000)]
+    exact = math.fsum(xs)
+    assert abs(e.kahan(xs) - exact) <= abs(e.naive(xs) - exact)
+    assert abs(e.pairwise(xs) - exact) <= 4 * math.ulp(exact)
+
+
+def check_exp402_srpt_formula():
+    e = load("exp402_srpt_formula")
+    # analytic centres: corrected Schrage vs old formula 2.965
+    ov, bins = e.analytic_exp()
+    assert 2.30 < ov < 2.41
+    assert 22.0 < bins[(4, 6)] < 25.5
+    assert 0.24 < bins[(0, 0.5)] < 0.28
+    ta, th, ov_m = e.analytic_mix(0.8)
+    assert 0.09 < ta < 0.10 and 260 < th < 295 and 2.7 < ov_m < 3.0
+    # small sim: deterministic service = FCFS M/D/1 mean 3 (loose)
+    rng = random.Random(402)
+    arr, svc = e.trace(rng, 40000, 0.8, "det")
+    resp = e.srpt(arr, svc)[10000:]
+    assert 2.7 < sum(resp) / len(resp) < 3.3
+    # invariant: response >= service for every job
+    rng = random.Random(403)
+    arr, svc = e.trace(rng, 5000, 0.8, "exp")
+    resp = e.srpt(arr, svc)
+    assert all(r >= s - 1e-9 for r, s in zip(resp, svc))
+
+
 def main():
     check_ca()
     check_majority()
@@ -8088,6 +8125,8 @@ def main():
     check_exp398_replacement_nonuniform()
     check_exp399_scheduling()
     check_exp400_replacement_correlation()
+    check_exp401_summation()
+    check_exp402_srpt_formula()
     print("experiment invariant tests passed")
 
 
