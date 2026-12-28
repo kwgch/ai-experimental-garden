@@ -7527,6 +7527,52 @@ def check_exp392_tombstone_simd():
     assert e.group_unsuccessful(full, 64, 16, [0]) == [2]
     assert e.group_unsuccessful(full, 64, 16, [16]) == [1]
 
+def check_exp393_dial_dijkstra():
+    e = load("exp393_dial_dijkstra")
+    # known-answer small graph: distances 0,2,3,4 via the cheap path
+    adj = [[(1, 2), (2, 5)], [(2, 1), (3, 7)], [(3, 1)], []]
+    dist_h, pushes, relax, comp = e.heap_dijkstra(adj, 4)
+    dist_d, pushes_d, relax_d, scans = e.dial_dijkstra(adj, 4, 7)
+    assert dist_h == dist_d == [0, 2, 3, 4]
+    assert pushes == pushes_d and relax == relax_d == 5
+    assert scans == 10  # cur scans 0..9: stale entries at 5 and 9 extend past Dmax=4
+    assert comp > 0
+    # invariant on random small graphs: Dial == heap distances exactly,
+    # scans == Dmax+1, pushes >= reached
+    rng = random.Random(393)
+    for cmax in (1, 5, 100):
+        adj = e.make_random(200, 4, rng, lambda r, C=cmax: r.randint(1, C))
+        dh, ph, rh, comp = e.heap_dijkstra(adj, 200)
+        dd, pd, rd, scans = e.dial_dijkstra(adj, 200, cmax)
+        assert dh == dd and rh == rd  # push counts differ by tie order
+        reach = [d for d in dh if d < math.inf]
+        assert scans >= max(reach) + 1  # stale entries can extend the scan
+        assert ph >= len(reach)
+
+
+def check_exp394_group_full_rate():
+    e = load("exp394_group_full_rate")
+    # model known answers from the centre check
+    lam, f = e.capped_poisson_f(0.9, 16)
+    assert abs(f - 0.5306) < 0.002
+    assert abs(e.first_choice_bound(0.9, 16) - 0.3707) < 0.002
+    # capped model must respect the first-choice lower bound
+    for a in (0.5, 0.7, 0.875, 0.9, 0.95):
+        assert e.capped_poisson_f(a, 16)[1] >= e.first_choice_bound(a, 16)
+    # known case: b=2, 4 groups, homes [0,0,0] triangular -> third key
+    # probes group0 (full) then group1: visits [1,1,2], occupancy [2,1,0,0]
+    rng = random.Random(394)
+    occ, visits = e.build("triangular", [0, 0, 0], 4, 2, rng)
+    assert occ == [2, 1, 0, 0] and visits == [1, 1, 2]
+    assert e.unsuccessful("triangular", occ, 4, 2, [0, 2], rng) == [2, 1]
+    # occupancy invariant for all schemes on a random small table
+    for scheme in ("random", "triangular", "linear"):
+        homes = [rng.randrange(256) for _ in range(3600)]
+        occ, visits = e.build(scheme, homes, 256, 16, rng)
+        assert sum(occ) == 3600 and all(c <= 16 for c in occ)
+        assert all(v >= 1 for v in visits)
+
+
 
 def main():
     check_ca()
@@ -7921,6 +7967,8 @@ def main():
     check_exp390_pollard_batch()
     check_exp391_kingman_coalescent()
     check_exp392_tombstone_simd()
+    check_exp393_dial_dijkstra()
+    check_exp394_group_full_rate()
     print("experiment invariant tests passed")
 
 
