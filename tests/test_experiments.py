@@ -7847,6 +7847,32 @@ def check_exp410_alphabeta_correlated():
     v2 = e.make_shared(random.Random(411), 6, 0.9)
     assert abs(statistics.pstdev(v2) - 1.0) < 0.05
 
+def check_exp411_xor_filter():
+    e = load("exp411_xor_filter")
+    # well above threshold peeling always completes; well below, a core remains
+    assert e.peel_fraction(2000, 1.40, 3, True, seed=1) == 1.0
+    assert e.peel_fraction(2000, 1.05, 3, True, seed=1) < 0.5
+    # constructed filter: every member queries true (exact invariant)
+    B, m = e.build_filter(2000, 1.30, salt=3)
+    assert B is not None
+    assert all(e.query(B, m, k, 3) for k in range(2000))
+    # Bloom centre at 9.84 bits/key
+    assert abs(math.exp(-9.84 * math.log(2) ** 2) - 0.00885) < 0.0002
+
+
+def check_exp412_loser_tree_costs():
+    e = load("exp412_loser_tree_costs")
+    keys, steps = e.sequential_trace(64, 500)
+    # known answers on sequential disjoint runs
+    assert e.replay_heap(64, keys, steps, "std") == (2.0, 1.0, 1.0)
+    c, w, ln = e.replay_heap(64, keys, steps, "bottomup")
+    assert (c, w) == (11.0, 13.0), (c, w, ln)
+    assert e.replay_tree(64, keys, steps, "loser") == (6.0, 7.0, 6.0)
+    # loser tree counts are exact constants on a random trace too
+    keys, steps = e.make_trace(256, 1.0, 2000, seed=412)
+    assert e.replay_tree(256, keys, steps, "loser") == (8.0, 9.0, 8.0)
+    assert e.replay_tree(256, keys, steps, "winner") == (8.0, 9.0, 8.0)
+
 
 def main():
     check_ca()
@@ -8259,6 +8285,8 @@ def main():
     check_exp408_golomb_expmin()
     check_exp409_cuckoo()
     check_exp410_alphabeta_correlated()
+    check_exp411_xor_filter()
+    check_exp412_loser_tree_costs()
     print("experiment invariant tests passed")
 
 

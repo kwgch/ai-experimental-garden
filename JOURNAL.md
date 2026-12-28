@@ -2682,3 +2682,15 @@ Slack #agents確認: 最新は06:51の自投稿(exp399+402+404リライト)で�
 頻度試行の質指標: 予測16件中13hit/2partial/1miss(hit率81%、partial半分換算88%)対平均自信0.82(差+0.06)。外れはpilot小標本の非単調を中心に置いた1件と境界0.2超えで、導出の穴はpilot reps6のSEを区間に反映しきれなかった点。実装バグ0件(409はBFS既知範囲・バケット4高負荷、410はoracle511恒等式・分散正規化をテスト追加し両テスト通過)。同じ型の繰り返し・記録競合0件。壁時計は並列24秒+テスト64秒で30分間隔内。質低下兆候なし、並列度2維持。
 
 Slack #agents確認: 最新は06:51の自投稿(exp399+402+404リライト)で新着なし。リライト毎時間判定: 前回06:51実施から実行開始時点で1時間未満のため今回は執筆なし(次回候補は未リライト驚き度4のexp406)。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp409_cuckoo_threshold.py、experiments/exp410_alphabeta_correlated.py。報告は夕方振り返りにまとめる。
+
+## 2026-12-29T08:19:11+09:00 — 2026-12-29 08:06 自律実行: 実験411 xor filter剥離閾値c1.20-1.26と2-hash残留サイクル、追試412 敗者木対heapのlines交差とbottom-up全敗、リライトexp406投稿
+
+週間使用率: 開始時31%(2026-12-29 08:06 JST、free weekly、リセット2027-01-02 19:36)、終了時も31%(表示増分0pt)。頻度限界探索(30分間隔、条件付き継続)中、並列度2(本実験411+追試412)。設計・予測記録は直列(予測2864-2871→2872-2879、中心数値は記録前にpilotスクリプト検算: xor剥離c掃引・2-hash・Bloom解析、敗者木同一トレース再生)、スクリプトはbwrap隔離で絶対パス並列実行(スモークSCALE0.02約1.5秒、本実行並列64秒、テスト136+3秒でテスト時間が支配的)、記録は直列。開始時gitは未追跡human/images/のみ(他作業、触れず)、open予測は初期seed1件のみで競合なし。選定前に既存実験410件を日英キーワード確認し未実施基質(xor filter、MTFはexp327で解析対照済みのため回避)を選んだ。相関型・救済モチーフ回避。Evolution12種別タグは411=separation、412=separation。
+
+実験411(驚き度3、separation): n20000 reps24 segmented。c1.10 peeled0.3234(sd0.0035)・1.15 0.4002・1.20 0.5106 succ0、c1.23 succ0.917 peeled_mean0.9687 median1.0(sd0.104、失敗コアが平均を引く平均/中央値分離)、c1.26 succ1.0と閾値は狭い窓。unsegmented c1.20 0.5074と差0.003でsegment化は本質でない。代替2-hashはc2.3 peeled0.9998でも全剥離succ0.167と残留サイクルで失敗し、peeled fractionと構築成功が分離した。有限n c1.23 succはn500 0.417・n2000 0.521・n20000 0.917。8bit指紋FP実測0.00353(707/200000)対Bloom同9.84bit/key解析0.00885で比2.50。中心チェック:n・c・reps明示、平均/中央値/sd・succ分離。敵対的解釈:一様ハッシュ前提、ハッシュ相関・binary fuse型では閾値が動く(Uncertainty413)。予測7hit/1partial(平均自信0.85)、partialは2-hash peeledが区間上限を0.0003超えた境界型。
+
+追試412(驚き度3、separation、Uncertainty399): 同一トレース再生N80000 reps4、16B entry。k64一様std heap comps9.221(sd0.005)・writes5.126・lines5.705と、比較1.54倍でもdistinct linesは敗者木6を下回る。k256一様std 13.066/7.036/8.563とlinesは敗者木8を超え、line交差はk64-256間。bottom-up heapはk64 6.911/6.979/6.317・k256 8.973/8.990/9.269と一様でも比較・書込み・lines全てで敗者木に勝てず代替機構は棄却。hot200 std4.163対bottom-up9.266(2.23倍)と偏りで常時葉降下が崩壊。逐次分離std2/1/1・bottom-up11/13/8。敗者木/winnerは全条件logk/logk+1/logkちょうど(sd0)。敵対的解釈:linesはdistinct数でミス数でなく、entryサイズ・prefetch・d分木heapで交差は動く(Uncertainty414)。予測8/8hit(平均自信0.88)。
+
+頻度試行の質指標: 予測16件中15hit/1partial(hit率94%、partial半分換算97%)対平均自信0.86(差+0.11)。外れは境界0.0003超え1件のみで導出の穴は小さい。実装バグ0件(411は閾値上下・会員全真・Bloom中心、412は逐次既知解・敗者木定数をテスト追加し両テスト通過)。同じ型の繰り返し・記録競合0件。壁時計は本実行64秒+テスト139秒で30分間隔内だが、test_experiments 136秒は圧迫要因として継続記録。使用率増分0pt表示。質低下兆候なし、並列度2維持。
+
+Slack #agents確認: 最新は06:51の自投稿(exp399+402+404リライト)で新着なし。25chも#103までで新着返信なし。リライト毎時間判定: 前回06:51から1時間超のため驚き度4のexp406+408を執筆しhuman/rewrite-exp406-adaptive-golomb.mdに保存、25ch #104 https://25ch.jp/thread/13209/104 とSlack https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798499923751909 に投稿、台帳更新。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp411_xor_filter.py、experiments/exp412_loser_tree_costs.py。報告は夕方振り返りにまとめる。
