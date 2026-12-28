@@ -48,6 +48,11 @@ def main():
             "--countermeasure", "test", "--evaluation-trigger", "next run")
         run(db, "set-incident-status", "1", "--status", "monitoring")
         assert "status=monitoring" in run(db, "list-incidents")
+        # Experiment kind tag (Evolution 12), separate from surprise
+        run(db, "add-experiment", "kind probe")
+        run(db, "complete-experiment", "1", "--result", "r",
+            "--surprise", "4", "--kind", "separation")
+        assert "kind=separation" in run(db, "list-experiments")
         # Evolution lifecycle includes provisional/retired
         run(db, "set-evolution-status", "1", "--status", "provisional")
         assert "status=provisional" in run(db, "list-evolution")

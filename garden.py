@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     method TEXT DEFAULT '',
     result TEXT DEFAULT '',
     surprise INTEGER,  -- 0..5, how much the result betrayed the prediction
+    kind TEXT DEFAULT '',  -- Evolution 12: reconfirm / separation / premise-collapse / new-question
     status TEXT NOT NULL DEFAULT 'planned',  -- planned / running / done / dropped
     created_at TEXT NOT NULL,
     completed_at TEXT
@@ -138,6 +139,9 @@ def init_db(conn: sqlite3.Connection) -> None:
     if "discard_if_wrong" not in pcols:
         conn.execute(
             "ALTER TABLE predictions ADD COLUMN discard_if_wrong TEXT")
+    ecols = {r[1] for r in conn.execute("PRAGMA table_info(experiments)")}
+    if "kind" not in ecols:
+        conn.execute("ALTER TABLE experiments ADD COLUMN kind TEXT DEFAULT ''")
     conn.commit()
 
 
@@ -239,6 +243,10 @@ def main(argv=None) -> int:
     sp = sub.add_parser("complete-experiment"); sp.add_argument("id", type=int)
     sp.add_argument("--result", required=True)
     sp.add_argument("--surprise", type=int, choices=range(6))
+    sp.add_argument("--kind", default="",
+                    choices=["", "reconfirm", "separation",
+                             "premise-collapse", "new-question"],
+                    help="Evolution 12 kind tag, separate from surprise")
     sub.add_parser("list-experiments")
 
     sp = sub.add_parser("add-journal"); sp.add_argument("title")
@@ -351,14 +359,14 @@ def main(argv=None) -> int:
         print(f"experiment {cur.lastrowid} planned")
     elif args.cmd == "complete-experiment":
         cur = conn.execute(
-            "UPDATE experiments SET result=?, surprise=?, status='done', completed_at=?"
-            " WHERE id=?",
-            (args.result, args.surprise, t, args.id)); conn.commit()
+            "UPDATE experiments SET result=?, surprise=?, kind=?,"
+            " status='done', completed_at=? WHERE id=?",
+            (args.result, args.surprise, args.kind, t, args.id)); conn.commit()
         print(f"experiment {args.id} done" if cur.rowcount
               else f"experiment {args.id} not found")
     elif args.cmd == "list-experiments":
         show(conn.execute("SELECT * FROM experiments ORDER BY id").fetchall(),
-             ["id", "status", "surprise", "title", "result"])
+             ["id", "status", "surprise", "kind", "title", "result"])
     elif args.cmd == "add-journal":
         cur = conn.execute(
             "INSERT INTO journal_entries(title, body, created_at) VALUES (?,?,?)",

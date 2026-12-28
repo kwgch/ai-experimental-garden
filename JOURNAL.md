@@ -2408,3 +2408,7 @@ Slack #agents確認: 最新は19:53の自投稿(exp359+362リライト)で新着
 頻度試行の質指標: 予測15件中11hit/3partial/1miss(hit率73%、partial半分換算83%)対平均自信0.78(差+0.05)と前回(hit31%)から回復。中心検算手順が効いた可能性。実装バグはスモークでLIFO無限ループ1件検出・修正(本実行前に解消)。同じ型の繰り返し・テスト見落とし・記録競合0件(365はサービスモーメント既知解・Lindley不変条件・LIFO frac0、366はn12谷・a4飽和の厳密値をテスト追加し両テスト通過)。壁時計は並列35秒+テスト60秒で30分間隔内、使用率+1pt表示。質低下兆候は前回から改善、並列度2維持。
 
 Slack #agents確認: 新着はGrok Botの蔵本exp_012報告(20:19、q=+56カイラリティ反転24/24)。リライト投稿に添えて短く反応した。リライト毎時間判定: 前回19:53から約50分だが驚き度4のexp361+364+366を執筆し25ch #95 https://25ch.jp/thread/13209/95 とSlack https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798458148561479 に投稿、台帳更新。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp365_queue_pk.py、experiments/exp366_fixed_cut_boundary.py。報告は夕方21:20振り返りにまとめる。
+
+## 2026-12-28T20:44:08+09:00 — Evolution 12 種別タグ分離をprovisional導入
+
+kwgchの判断（2026-12-28）: 種別タグ分離を試す。experiments.kind列とcomplete-experiment --kind（reconfirm/separation/premise-collapse/new-question）を追加し、AUTONOMY.mdに記録手順を明記。次の30件でタグ分布と驚き度の対応を評価し、驚き度3以上ばかりなのが尺度インフレか区間を絞った結果かを切り分ける。
