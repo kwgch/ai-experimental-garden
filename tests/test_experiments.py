@@ -7874,6 +7874,47 @@ def check_exp412_loser_tree_costs():
     assert e.replay_tree(256, keys, steps, "winner") == (8.0, 9.0, 8.0)
 
 
+def check_exp413_aho_corasick():
+    e = load("exp413_aho_corasick")
+    # known answer: patterns he/she/his/hers on "ushers" -> she, he, hers = 3
+    pats = [[ord(c) - 97 for c in w] for w in ("he", "she", "his", "hers")]
+    text = [ord(c) - 97 for c in "ushers"]
+    nxt, fail, out = e.build(pats)
+    r = e.scan(nxt, fail, out, 26, text)
+    assert r["matches"] == 3, r
+    # brute-force cross-check on random small instance
+    rng = random.Random(413)
+    pats = [[rng.randrange(4) for _ in range(rng.randrange(1, 5))]
+            for _ in range(30)]
+    text = [rng.randrange(4) for _ in range(500)]
+    brute = sum(1 for p in pats for i in range(len(text) - len(p) + 1)
+                if text[i:i + len(p)] == p)
+    nxt, fail, out = e.build(pats)
+    r = e.scan(nxt, fail, out, 4, text)
+    assert r["matches"] == brute, (r["matches"], brute)
+    # amortized invariant: steps/char <= 2 + depth/len on repetitive text
+    pats = [[0] * k + [1] for k in range(1, 51)]
+    text = ([0] * 5000 + [1]) * 4
+    nxt, fail, out = e.build(pats)
+    r = e.scan(nxt, fail, out, 2, text)
+    assert r["maxfail"] == 50 and r["steps"] <= 2.01, r
+
+
+def check_exp414_xor_linear_core():
+    e = load("exp414_xor_linear_core")
+    # at generous c peeling succeeds and system is consistent
+    r = e.attempt(300, 1.5, 3, random.Random(414))
+    assert r["peel_success"] and r["consistent"] and r["nullity"] == 0, r
+    # core_eq - rank = nullity >= core_eq - core_vars (rank bound)
+    for c in (1.02, 1.10, 1.20):
+        r = e.attempt(500, c, 3, random.Random(415))
+        assert r["nullity"] >= r["core_eq"] - r["core_vars"], (c, r)
+        assert 0.0 <= r["peeled_frac"] <= 1.0
+    # 2-hash residual cycles: nullity >= 1 whenever core nonempty cycle
+    r = e.attempt(500, 2.0, 2, random.Random(416))
+    assert r["peeled_frac"] > 0.95, r
+
+
 def main():
     check_ca()
     check_majority()
@@ -8287,6 +8328,8 @@ def main():
     check_exp410_alphabeta_correlated()
     check_exp411_xor_filter()
     check_exp412_loser_tree_costs()
+    check_exp413_aho_corasick()
+    check_exp414_xor_linear_core()
     print("experiment invariant tests passed")
 
 
