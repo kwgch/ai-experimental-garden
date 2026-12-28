@@ -6539,6 +6539,38 @@ def check_exp330_splay_rotations():
     assert e.weighted_static_cost(w) >= e.optimal_bst_cost(w) - 1e-12
 
 
+def check_exp331_compressed_sensing():
+    e = load("exp331_compressed_sensing")
+    import numpy as np
+    rng = np.random.default_rng(331)
+    # k=1 known solution: L1 recovers exactly at m=50
+    A = rng.standard_normal((50, e.N)) / 50 ** 0.5
+    x = np.zeros(e.N); x[7] = 2.0
+    assert e.relerr(e.basis_pursuit(A, A @ x), x) < 1e-6
+    # OMP on identity design recovers a k-sparse vector exactly
+    x2 = np.zeros(e.N); x2[:e.K] = rng.standard_normal(e.K)
+    assert e.relerr(e.omp(np.eye(e.N), x2), x2) < 1e-10
+    # min-norm solution interpolates y exactly (structural invariant)
+    A3 = rng.standard_normal((40, e.N)) / 40 ** 0.5
+    y3 = rng.standard_normal(40)
+    assert np.linalg.norm(A3 @ e.min_norm(A3, y3) - y3) < 1e-8
+
+
+def check_exp332_pca_heavy_tail():
+    e = load("exp332_pca_heavy_tail")
+    import numpy as np
+    # spatial sign is invariant to per-row rescaling (structural invariant)
+    rng = np.random.default_rng(332)
+    X = rng.standard_normal((100, 30)); X[:, 0] *= 2.0
+    scales = np.exp(rng.standard_normal(100))[:, None]
+    c1, _ = e.top_cos2_ev(X, "spatial")
+    c2, _ = e.top_cos2_ev(X * scales, "spatial")
+    assert abs(c1 - c2) < 1e-10
+    # huge spike known solution
+    cs, ev = e.run(50, 500, 100.0, None, 10)
+    assert cs.mean() > 0.99
+
+
 def main():
     check_ca()
     check_majority()
@@ -6870,6 +6902,8 @@ def main():
     check_exp328_owen_halton()
     check_exp329_pca_bbp()
     check_exp330_splay_rotations()
+    check_exp331_compressed_sensing()
+    check_exp332_pca_heavy_tail()
     print("experiment invariant tests passed")
 
 
