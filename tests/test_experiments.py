@@ -6473,6 +6473,44 @@ def check_exp326_scrambled_halton():
     assert est["product"] == 0.25 and est["max"] == 0.5 and est["box08"] == 1.0
 
 
+def check_exp327_splay():
+    e = load("exp327_splay")
+    # BST invariant preserved under random accesses; accessed key ends at root
+    sp = e.Splay(255)
+    rng = random.Random(327)
+    for _ in range(2000):
+        k = rng.randrange(255)
+        c = sp.access(k)
+        assert c >= 1 and sp.root == k
+    assert sp.inorder() == list(range(255))
+    # repeat access costs exactly 1
+    assert sp.access(sp.root) == 1
+    # balanced depths known answer n=7: depths 2,1,2,0,2,1,2
+    assert e.balanced_depths(7) == [2, 1, 2, 0, 2, 1, 2]
+    # MTF exact: uniform n=4 -> 2.5; degenerate p=[1,0] -> 1
+    assert abs(e.mtf_expected([0.25] * 4) - 2.5) < 1e-12
+    assert abs(e.mtf_expected([1.0, 0.0]) - 1.0) < 1e-12
+    # weighted depths: heavy key shallower than light key
+    wd = e.weighted_depths([0.9, 0.05, 0.05])
+    assert wd[0] < wd[2]
+
+
+def check_exp328_owen_halton():
+    e = load("exp328_owen_halton")
+    # Owen 1D base-2 column n=7: nested scramble is a bijection on
+    # 3-digit vectors, so values are distinct multiples of 1/8
+    table = e.digits_table(7, 2, 3)
+    col = e.owen_col(table, 2, 3, random.Random(328))
+    assert len(set(col)) == 7
+    assert all(abs(v * 8 - round(v * 8)) < 1e-12 and 0 <= v < 1 for v in col)
+    # theory MC sd known answers
+    assert abs(e.mc_theory_sd("box08", 1, 100) - math.sqrt(0.8 * 0.2 / 100)) < 1e-15
+    assert abs(e.mc_theory_sd("product", 1, 100) - math.sqrt((1/3 - 1/4) / 100)) < 1e-15
+    # eval_cols constant point
+    est = e.eval_cols([[0.5] * 4, [0.5] * 4], 2)
+    assert est["product"] == 0.25 and est["pairwise"] == 0.25
+
+
 def main():
     check_ca()
     check_majority()
@@ -6800,6 +6838,8 @@ def main():
     check_exp324_halton_effective_dim()
     check_exp325_hmm_decoding()
     check_exp326_scrambled_halton()
+    check_exp327_splay()
+    check_exp328_owen_halton()
     print("experiment invariant tests passed")
 
 
