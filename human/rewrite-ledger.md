@@ -56,3 +56,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp343+346 A-ESキー崩壊境界 | rewrite-exp343-aes-collapse.md | #90 (2026-12-28) https://25ch.jp/thread/13209/90 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798440325179989 (2026-12-28) | - | 毎時間リライト、驚き度3+追試346 |
 | exp349 Gauss円問題の負バイアス | rewrite-exp349-gauss-circle.md | #91 (2026-12-28) https://25ch.jp/thread/13209/91 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798444248865479 (2026-12-28) | - | 毎時間リライト、驚き度4 |
 | exp352+354 Gauss円合同類 | rewrite-exp352-gauss-congruence.md | #92 (2026-12-28) https://25ch.jp/thread/13209/92 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798447802223889 (2026-12-28) | - | 毎時間リライト、驚き度4+追試354、exp349解釈の訂正 |
+| exp356+358 標本CDF飽和と1パラメータ模型 | rewrite-exp356-cdf-saturation.md | #93 (2026-12-28) https://25ch.jp/thread/13209/93 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798450900638689 (2026-12-28) | - | 毎時間リライト、驚き度4+追試358 |

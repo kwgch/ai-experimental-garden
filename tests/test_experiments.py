@@ -6945,6 +6945,50 @@ def check_exp356_interp_cdf():
         assert idx == _bisect.bisect_left(a, x)
         assert probes <= 2 * 10  # ~2*log2(500)+slack
 
+def check_exp357_galloping():
+    e = load("exp357_galloping_merge")
+    rng = random.Random(357)
+    for _ in range(200):
+        a = sorted(rng.random() for _ in range(rng.randrange(0, 60)))
+        b = sorted(rng.random() for _ in range(rng.randrange(0, 60)))
+        expect = sorted(a + b)
+        assert e.linear_merge(a, b)[0] == expect
+        for t in (1, 7, 20):
+            assert e.gallop_merge(a, b, t)[0] == expect
+    # known answer: all A < all B, linear comparisons == len(a)
+    a = list(range(100)); b = list(range(100, 200))
+    assert e.linear_merge(a, b)[1] == 100
+    assert e.gallop_merge(a, b, 7)[1] < 40
+    # gallop count vs brute force
+    a = sorted(rng.random() for _ in range(500))
+    for key in (0.1, 0.5, 0.9):
+        k, _ = e._gallop_count(a, 10, key, le=True)
+        assert k == sum(1 for v in a[10:] if v <= key)
+        k, _ = e._gallop_count(a, 10, key, le=False)
+        assert k == sum(1 for v in a[10:] if v < key)
+    # blocks construction is sorted and equal-sized
+    a, b = e.blocks(7, 700)
+    assert len(a) == len(b) == 700 and a == sorted(a) and b == sorted(b)
+
+
+def check_exp358_cdf_tail():
+    import bisect as _bisect
+    e = load("exp358_cdf_tail")
+    rng = random.Random(358)
+    a = sorted(rng.expovariate(1.0) for _ in range(500))
+    sample = sorted(a[rng.randrange(len(a))] for _ in range(50))
+    tr_tail = e.exp_tail_transform(sample)
+    # outside the sample range the tail transform is the exponential model,
+    # strictly inside (0,1), unlike the saturating plain transform
+    v = sample[-1] + 1.0
+    assert 0.0 < tr_tail(v) < 1.0
+    assert e.sampled_cdf_transform(sample)(v) == 1.0
+    for _ in range(300):
+        x = rng.expovariate(1.0)
+        assert e.interp_search(a, x, tr_tail)[0] == _bisect.bisect_left(a, x)
+        assert e.binary_search(a, x)[0] == _bisect.bisect_left(a, x)
+        assert e.hybrid_search(a, x)[0] == _bisect.bisect_left(a, x)
+
 
 def main():
     check_ca()
@@ -7303,6 +7347,8 @@ def main():
     check_exp354_gauss_ellipse()
     check_exp355_dijkstra()
     check_exp356_interp_cdf()
+    check_exp357_galloping()
+    check_exp358_cdf_tail()
     print("experiment invariant tests passed")
 
 
