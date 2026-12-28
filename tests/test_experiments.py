@@ -7347,6 +7347,42 @@ def check_exp382_gossip_async():
     assert 0.90 < fr < 0.99
 
 
+def check_exp383_lz_optimal():
+    e = load("exp383_lz_optimal_parse")
+    # known text: repeated block, longest match at pos3 is 6 (capped by end)
+    text = b"abcabcabc"
+    L = e.longest_matches(text)
+    assert L[3] == 6 and L[0] == 0
+    # optimal never worse than greedy/lazy on random phrase texts
+    import random as _r
+    rng = _r.Random(1)
+    for _ in range(3):
+        t = e.gen_phrase_text(rng, 2000, 50, True)
+        Lt = e.longest_matches(t)
+        assert e.parse_optimal(Lt, 17)[0] <= e.parse_greedy(Lt, 17)[0]
+        assert e.parse_optimal(Lt, 17)[0] <= e.parse_lazy(Lt, 17)[0]
+    # all-literal text: bits = 9*n
+    L0 = [0] * 10
+    assert e.parse_optimal(L0, 17)[0] == 90
+    assert e.parse_greedy(L0, 17)[0] == 90
+
+
+def check_exp384_fenwick_cache():
+    e = load("exp384_fenwick_cache")
+    # known paths n=8
+    assert e.fen_query(8, 7) == [7, 6, 4]
+    assert e.fen_update(8, 1) == [1, 2, 4, 8]
+    assert e.seg_update(8, 0) == [8, 4, 2, 1]
+    # distinct lines per=8: fen_update(1) touches lines {0,1}
+    assert len({x // 8 for x in e.fen_update(8, 1)}) == 2
+    assert len({x // 8 for x in e.fen_query(8, 7)}) == 1
+    # seg update always log2(n)+1 steps, lines <= steps
+    for idx in range(64):
+        path = e.seg_update(64, idx)
+        assert len(path) == 7
+        assert len({x // 8 for x in path}) <= 7
+
+
 def main():
     check_ca()
     check_majority()
@@ -7730,6 +7766,8 @@ def main():
     check_exp380_aimd_buffer()
     check_exp381_fenwick()
     check_exp382_gossip_async()
+    check_exp383_lz_optimal()
+    check_exp384_fenwick_cache()
     print("experiment invariant tests passed")
 
 
