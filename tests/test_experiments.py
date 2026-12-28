@@ -7415,6 +7415,34 @@ def check_exp386_lz_distance():
     assert e.parse_optimal(fronts, 1, fixed=17)[0] <= e.parse_greedy(longest, 1, fixed=17)[0]
 
 
+def check_exp387_brent_floyd():
+    e = load("exp387_brent_floyd")
+    # closed forms must equal actual algorithm eval counts on all small rho graphs
+    for mu in range(0, 40):
+        for lam in range(1, 40):
+            assert e.floyd_evals(mu, lam) == e.floyd_formula(mu, lam), (mu, lam)
+            assert e.brent_evals(mu, lam) == e.brent_formula(mu, lam), (mu, lam)
+    # known answers: pure cycle lam=n, tail-dominated case
+    assert e.floyd_formula(0, 1024) == 3072 and e.brent_formula(0, 1024) == 2047
+    assert e.brent_formula(500000, 1000) == 525287
+
+
+def check_exp388_cusp_misalign():
+    e = load("exp388_cusp_misalign")
+    import math as m
+    # alpha=0: trap coeff -1/12, Simpson ~0 (4th order); alpha=0.5: both +1/24
+    for alpha, trap_c, simp_c in [(0.0, -1/12, 0.0), (0.5, 1/24, 1/24),
+                                  (0.25, 0.01042, 0.05208), (1.0, -1/12, -1/6)]:
+        n = 256; h = 2 * m.pi / n
+        t, s, _ = e.errors(n, alpha * h)
+        assert abs(t / h**2 - trap_c) < 1e-3, (alpha, t / h**2)
+        assert abs(s / h**2 - simp_c) < 1e-3, (alpha, s / h**2)
+    # B2 zero: trap error far below Simpson
+    n = 256; h = 2 * m.pi / n
+    t, s, _ = e.errors(n, 0.2113248654 * h)
+    assert abs(t) < abs(s) / 100
+
+
 def main():
     check_ca()
     check_majority()
@@ -7802,6 +7830,8 @@ def main():
     check_exp384_fenwick_cache()
     check_exp385_trapezoid_simpson()
     check_exp386_lz_distance()
+    check_exp387_brent_floyd()
+    check_exp388_cusp_misalign()
     print("experiment invariant tests passed")
 
 
