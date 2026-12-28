@@ -7188,6 +7188,41 @@ def check_exp372_btree_delete():
     # ascending reinsert collapses below random reinsert (headline invariant)
     assert out["reinsert_asc"]["occ"] < out["reinsert"]["occ"] - 0.05
 
+def check_exp373_radix_sort():
+    e = load("exp373_radix_sort")
+    rng = random.Random(5)
+    keys = [rng.getrandbits(32) for _ in range(500)]
+    for b in (4, 8, 11, 16):
+        out, touches, passes, _, _ = e.lsd(keys, b)
+        assert out == sorted(keys)  # independent implementation
+        assert passes == -(-32 // b)
+    # known answer: all keys share top 16 bits -> MSD visits = 3n + level3
+    cluster = [0xABCD0000 | i for i in range(256)]
+    visits, _ = e.msd_visits(cluster)
+    assert visits == 4 * 256  # 24-bit prefix still shared: all 4 levels visited
+    # early exit halves passes for 16-bit keys
+    small = [rng.getrandbits(16) for _ in range(500)]
+    _, _, passes, _, _ = e.lsd(small, 8, early_exit=True)
+    assert passes == 2
+
+
+def check_exp374_heapsort_dary():
+    e = load("exp374_heapsort_dary")
+    rng = random.Random(6)
+    arr = [rng.random() for _ in range(500)]
+    for d in (2, 3, 4, 8, 32):
+        out, comp, swaps, bc, bs = e.heapsort(arr, d)
+        assert out == sorted(arr)
+        assert comp >= bc and swaps >= bs
+    out, comp, moves, bc = e.bottom_up_heapsort(arr)
+    assert out == sorted(arr)
+    # known answer: ascending build needs no swaps
+    _, _, swaps, _, bs = e.heapsort(list(range(255)), 2)
+    assert bs == 0
+    # headline invariant at small n: d=32 comparisons exceed d=3
+    big = [rng.random() for _ in range(8191)]
+    assert e.heapsort(big, 32)[1] > e.heapsort(big, 3)[1]
+
 
 def main():
     check_ca()
@@ -7562,6 +7597,8 @@ def main():
     check_exp370_skiplist_correction()
     check_exp371_build_heap()
     check_exp372_btree_delete()
+    check_exp373_radix_sort()
+    check_exp374_heapsort_dary()
     print("experiment invariant tests passed")
 
 
