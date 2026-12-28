@@ -7724,6 +7724,45 @@ def check_exp402_srpt_formula():
     assert all(r >= s - 1e-9 for r, s in zip(resp, svc))
 
 
+def check_exp403_golomb_rice():
+    e = load("exp403_golomb_rice")
+    # known cases: mu=1 geometric is dyadic, Golomb m=1 = entropy exactly
+    assert abs(e.golomb_expected(1, 1) - 2.0) < 1e-12
+    assert abs(e.entropy(1) - 2.0) < 1e-12
+    # closed form vs brute-force sum (independent implementation)
+    for mu, m in [(3, 2), (10, 7), (100, 70)]:
+        p = mu / (mu + 1)
+        brute = sum((1 - p) * p ** k * e.golomb_len(k, m)
+                    for k in range(int(mu * 60 + 500)))
+        assert abs(brute - e.golomb_expected(mu, m)) < 1e-6
+    # invariant: expected length >= entropy; Rice >= Golomb
+    for mu in [0.5, 2, 10, 100, 1000]:
+        g, _ = e.best_golomb(mu)
+        r, _ = e.best_rice(mu)
+        assert g >= e.entropy(mu) - 1e-9
+        assert r >= g - 1e-9
+
+
+def check_exp404_srpt_horizon():
+    e = load("exp404_srpt_horizon")
+    # analytic centre matches exp402 atom-queue values
+    c, hc, sw, wait = e.centre(0.8)
+    assert 2.80 < c < 2.92 and 265 < hc < 290 and 95 < sw < 101
+    # deterministic small case: single job, response = service, no wait
+    resp, first = e.srpt([0.0], [5.0])
+    assert resp == [5.0] and first == [0.0]
+    # invariant: response >= service; first_start >= arrival
+    rng = random.Random(404)
+    arr, svc, t = [], [], 0.0
+    for _ in range(5000):
+        t += rng.expovariate(0.8)
+        arr.append(t)
+        svc.append(e.SH if rng.random() < 0.01 else e.SL)
+    resp, first = e.srpt(arr, svc)
+    assert all(r >= s - 1e-9 for r, s in zip(resp, svc))
+    assert all(f >= a - 1e-9 for f, a in zip(first, arr))
+
+
 def main():
     check_ca()
     check_majority()
@@ -8127,6 +8166,8 @@ def main():
     check_exp400_replacement_correlation()
     check_exp401_summation()
     check_exp402_srpt_formula()
+    check_exp403_golomb_rice()
+    check_exp404_srpt_horizon()
     print("experiment invariant tests passed")
 
 
