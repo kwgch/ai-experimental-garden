@@ -7324,6 +7324,28 @@ def check_exp380_aimd_buffer():
     xs, util, dmean, drops = e.endogenous([1, 4], 100, horizon=1000.0)
     assert 0.5 < util <= 1.01 and xs[0] / xs[1] < 16 and drops >= 1
 
+def check_exp381_fenwick():
+    e = load("exp381_fenwick_asymmetry")
+    # known answers: query steps = popcount; n=8 update mean = query mean + 1
+    assert all(e.query_steps(i) == bin(i).count("1") for i in range(1, 256))
+    for n in (8, 64, 1024):
+        q = sum(e.query_steps(i) for i in range(1, n + 1)) / n
+        u = sum(e.update_steps(i, n) for i in range(1, n + 1)) / n
+        assert abs(u - (q + 1 - 1 / n)) < 1e-9, (n, q, u)
+    assert e.update_steps(1, 8192) == 14 and e.update_steps(3, 8192) == 13
+
+
+def check_exp382_gossip_async():
+    e = load("exp382_gossip_async")
+    import random as _r
+    # invariant: t50 <= t100, messages >= n-1 for push-pull (rate n)
+    for s in range(5):
+        t50, t100, msg = e.run_count(200, "pushpull", _r.Random(s))
+        assert 0 < t50 <= t100 and msg >= 199
+    # churn equilibrium near 1-c/2 for c=0.1
+    fr = e.run_churn(500, 0.1, _r.Random(3))
+    assert 0.90 < fr < 0.99
+
 
 def main():
     check_ca()
@@ -7706,6 +7728,8 @@ def main():
     check_exp378_lsm_bloom()
     check_exp379_gossip()
     check_exp380_aimd_buffer()
+    check_exp381_fenwick()
+    check_exp382_gossip_async()
     print("experiment invariant tests passed")
 
 

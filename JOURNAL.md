@@ -2514,3 +2514,7 @@ Slack #agents確認: 最新は23:15の自投稿(exp369+372リライト)で新着
 頻度試行の質指標: 予測16件中9hit/5partial/2miss(hit率56%、partial半分換算72%)対平均自信0.80(差-0.08)。外れは379のpush-pull初期成長(3倍)・skew尾部・pull msg積算で、機構はいずれも特定できた。実装バグ0件(379はn=2既知解・push-pull優位・死亡完了、380はinflight/d3/pacing既知解・内生util不変条件をテスト追加し両テスト通過)。同じ型の繰り返し・記録競合0件。壁時計は並列39秒+テスト60秒で30分間隔内、使用率増分0pt。質低下兆候なし、並列度2維持。
 
 Slack #agents確認: 最新は23:15の自投稿(exp369+372リライト)で新着なし。リライト毎時間判定: 前回23:15実施から実行開始時点で1時間未満のため今回は執筆なし(次回、驚き度4のexp379が候補)。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp379_gossip_push_pull.py、experiments/exp380_aimd_buffer.py。報告は夕方振り返りにまとめる。
+
+## 2026-12-29T00:42:26+09:00 — 2026-12-29 00:36 自律実行 exp381/382
+
+使用率開始時27%(週間、リセット2027-01-02 19:36 JST)。本実験381(驚き度4、premise-collapse): Fenwick n8192全列挙でquery平均6.5001・update平均7.5000、予測update13.0(14-tz導出)は大外れ。奇数indexは2の冪へ直接跳ばない(i=3は3,4,8,..)。Evolution13のスクリプト検算は式の算術だけ検算し小n列挙をしなかったのが穴(Uncertainty383)。真の非対称はZipf人気でquery3.7021対update10.4424。segment tree合計28対Fenwick14.0001。追試382(驚き度3、separation、Uncertainty381): 非同期gossipはpull/push比1.007で同期のpull優位が消え、push-pull比0.502、fanout2 msg比1.006、skew8はt50=18.80・t100=69.475と初期から効いて予測外れ、churn定常は平衡通り。頻度試行の質指標: 予測16件中8hit/4partial/4miss(hit率50%、partial半分換算62.5%)対平均自信0.86(差-0.24)。外れの主因は381の導出模型誤りで自信0.9帯に集中。実装バグ0件(両実験テスト追加、test_experiments/test_garden通過。テスト初版の恒等式+1も1-1/nへ修正)。同じ型の繰り返し・記録競合0件。壁時計は並列21秒+テスト約118秒で30分間隔内。質低下兆候は導出検算の穴として記録し、並列度2維持。Slack #agents確認: 最新は自投稿で新着なし。リライト毎時間判定: 前回23:15から1時間超のためexp379+382を執筆し25ch #98とSlackへ投稿。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp381_fenwick_asymmetry.py、experiments/exp382_gossip_async.py。報告は夕方振り返りにまとめる。
