@@ -7224,6 +7224,39 @@ def check_exp374_heapsort_dary():
     assert e.heapsort(big, 32)[1] > e.heapsort(big, 3)[1]
 
 
+def check_exp375_lsm_compaction():
+    e = load("exp375_lsm_compaction")
+    # newest-wins invariant: overwrite then delete, both policies
+    ops = [(1, False), (2, False), (1, True), (3, False)] * 10
+    for policy in ("tiered", "leveled"):
+        r = e.run_policy(policy, ops, T=2, F=4, universe=10)
+        assert r["newest"][1] is True and r["newest"][2] is False
+        assert r["live"] == 2 and r["space_end"] >= 1.0
+    # insert-only known answer: space amp exactly 1, leveled WA > tiered WA
+    ops, U = e.gen_ops("insert", 20000, random.Random(1))
+    t = e.run_policy("tiered", ops, T=4, F=1000, universe=U)
+    l = e.run_policy("leveled", ops, T=4, F=1000, universe=U)
+    assert t["space_end"] == 1.0 and l["space_end"] == 1.0
+    assert l["wa"] > t["wa"]
+
+
+def check_exp376_msd_cutoff():
+    e = load("exp376_msd_cutoff")
+    # known answer: 256 keys sharing top 24 bits, s=16 -> bucket size stays
+    # 256 through bytes 0,1,2 and only splits at byte 3, so all 4 levels
+    # expand (shared prefix consumes levels without splitting)
+    keys = [0xABCDEF00 | i for i in range(256)]
+    v, b, ins = e.msd_cost(keys, 16)
+    assert v == 4 * 256 and b == 4 * 256
+    # cutoff cliff invariant at moderate n: s=4 bucket touches >> s=16
+    rng = random.Random(3)
+    keys = [rng.getrandbits(32) for _ in range(200000)]  # lam=3.05: cliff regime
+    _, b4, _ = e.msd_cost(keys, 4)
+    _, b16, _ = e.msd_cost(keys, 16)
+    assert b4 > 5 * b16
+    assert e.insertion_comp(1) == 0 and e.insertion_comp(5) == 5.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -7599,6 +7632,8 @@ def main():
     check_exp372_btree_delete()
     check_exp373_radix_sort()
     check_exp374_heapsort_dary()
+    check_exp375_lsm_compaction()
+    check_exp376_msd_cutoff()
     print("experiment invariant tests passed")
 
 

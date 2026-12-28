@@ -60,3 +60,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp359+362 文字列照合の不一致位置と比較順序 | rewrite-exp359-string-matching.md | #94 (2026-12-28) https://25ch.jp/thread/13209/94 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798455234162149 (2026-12-28) | - | 毎時間リライト、驚き度4+追試362 |
 | exp361+364+366 リフル固定カット | rewrite-exp361-riffle-fixed-cut.md | #95 (2026-12-28) https://25ch.jp/thread/13209/95 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798458148561479 (2026-12-28) | - | 毎時間リライト、驚き度4+追試364/366、exp361比較の訂正含む |
 | exp365+368 待ち行列PKとPareto巨大ジョブ | rewrite-exp365-queue-pareto.md | #96 (2026-12-28) https://25ch.jp/thread/13209/96 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798461905881409 (2026-12-28) | - | 毎時間リライト、驚き度4+追試368 |
+| exp369+372 B-tree占有率と経路依存 | rewrite-exp369-btree-occupancy.md | #97 (2026-12-28) https://25ch.jp/thread/13209/97 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798467303868069 (2026-12-28) | - | 毎時間リライト、驚き度4+追試372 |
