@@ -7617,6 +7617,35 @@ def check_exp396_capped_poisson_dist():
     assert abs(ratio - 2.0) < 0.01
 
 
+def check_exp397_loser_tree():
+    e = load("exp397_loser_tree_merge")
+    # known answers: loser depth, sequential heap stops at level 0
+    assert [e.loser_comps(k) for k in (2, 16, 64, 100, 256)] == [1, 4, 6, 7, 8]
+    seq = e.sequential_merge(64, 5000)
+    assert seq["levels"] < 0.01 and abs(seq["comps"] - 2.0) < 0.01  # final inf replacement descends once
+    # uniform k=64 heap comps near pilot centre, hot run shallows sift
+    u = e.heap_merge(64, 1.0, 40000, 397)
+    h = e.heap_merge(64, 200.0, 40000, 397)
+    assert 8.6 < u["comps"] < 9.9 and u["levels"] < 6
+    assert h["comps"] < 6.0 < u["comps"] and h["hot_share"] > 0.7
+
+
+def check_exp398_replacement_nonuniform():
+    e = load("exp398_replacement_nonuniform")
+    # known cases: sorted one run; all-equal keys never freeze -> one run
+    L, _, _ = e.run_stats(list(range(500)), 50)
+    assert L == [500]
+    L, fa, _ = e.run_stats([7] * 500, 50)
+    assert L == [500] and fa == [0.0]
+    # reverse sorted: runs of exactly M; lengths sum to N invariant
+    L, _, _ = e.run_stats(list(range(500, 0, -1)), 50)
+    assert L == [50] * 10
+    rng = random.Random(398)
+    L, fa, ph = e.run_stats([rng.randrange(2) for _ in range(40000)], 200)
+    assert sum(L) == 40000
+    mid = L[1:-1]
+    assert 3.4 < (sum(mid) / len(mid)) / 200 < 4.6  # 2q/(q-1)=4 at q=2
+
 
 def main():
     check_ca()
@@ -8015,6 +8044,8 @@ def main():
     check_exp394_group_full_rate()
     check_exp395_replacement_selection()
     check_exp396_capped_poisson_dist()
+    check_exp397_loser_tree()
+    check_exp398_replacement_nonuniform()
     print("experiment invariant tests passed")
 
 
