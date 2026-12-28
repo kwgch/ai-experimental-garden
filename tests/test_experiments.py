@@ -6892,6 +6892,59 @@ def check_exp354_gauss_ellipse():
                     if (x/a)**2 + (y/b)**2 <= 1.0 + 1e-12)
         assert abs(e.count_ellipse(R, aspect) - brute) <= 4
 
+def check_exp355_dijkstra():
+    e = load("exp355_dijkstra_lazy_heap")
+    # known answer: triangle 0->1 (5), 0->2 (1), 2->1 (1): dist1=2, pushes=4
+    adj = [[(1, 5.0), (2, 1.0)], [], [(1, 1.0)]]
+    dist, pushes, stale, relax, settled = e.dijkstra(adj, 3)
+    assert dist == [0.0, 2.0, 1.0] and pushes == 4 and stale == 1 and relax == 3
+    # brute-force cross-check (Bellman-Ford) on random small graphs + invariants
+    rng = random.Random(355)
+    for _ in range(30):
+        n = 40
+        adj = e.make_random(n, 4, rng, lambda r: r.random())
+        dist, pushes, stale, relax, settled = e.dijkstra(adj, n)
+        bf = [math.inf] * n; bf[0] = 0.0
+        for _ in range(n):
+            changed = False
+            for u in range(n):
+                if bf[u] < math.inf:
+                    for v, w in adj[u]:
+                        if bf[u] + w < bf[v]:
+                            bf[v] = bf[u] + w; changed = True
+            if not changed:
+                break
+        for a, b in zip(dist, bf):
+            assert (a == b) or abs(a - b) < 1e-9
+        reach = sum(1 for d in dist if d < math.inf)
+        assert relax == 4 * reach and settled == reach
+        assert pushes - stale == reach  # every settled node popped once non-stale
+    # const weights: pushes == reachable exactly
+    adj = e.make_random(200, 4, random.Random(1), lambda r: 1.0)
+    dist, pushes, stale, relax, settled = e.dijkstra(adj, 200)
+    assert pushes == settled and stale == 0
+
+
+def check_exp356_interp_cdf():
+    import bisect as _bisect
+    e = load("exp356_interpolation_cdf")
+    rng = random.Random(356)
+    a = sorted(rng.expovariate(1.0) for _ in range(500))
+    sample = sorted(a[rng.randrange(len(a))] for _ in range(50))
+    tr = e.sampled_cdf_transform(sample)
+    # saturation invariant: outside sample range transform is constant 0/1
+    assert tr(sample[0] - 1.0) == 0.0 and tr(sample[-1] + 1.0) == 1.0
+    assert 0.0 <= tr(a[len(a)//2]) <= 1.0
+    for _ in range(300):
+        x = rng.expovariate(1.0)
+        assert e.interp_search(a, x)[0] == _bisect.bisect_left(a, x)
+        assert e.interp_search(a, x, lambda v: 1.0 - math.exp(-v))[0] == _bisect.bisect_left(a, x)
+        assert e.interp_search(a, x, tr)[0] == _bisect.bisect_left(a, x)
+        assert e.binary_search(a, x)[0] == _bisect.bisect_left(a, x)
+        idx, probes = e.hybrid_search(a, x)
+        assert idx == _bisect.bisect_left(a, x)
+        assert probes <= 2 * 10  # ~2*log2(500)+slack
+
 
 def main():
     check_ca()
@@ -7248,6 +7301,8 @@ def main():
     check_exp352_gauss_bias()
     check_exp353_interpolation()
     check_exp354_gauss_ellipse()
+    check_exp355_dijkstra()
+    check_exp356_interp_cdf()
     print("experiment invariant tests passed")
 
 
