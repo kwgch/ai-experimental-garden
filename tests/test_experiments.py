@@ -6364,6 +6364,40 @@ def check_exp320_damped_newton():
     assert e.root_index(-1.0 + 0j, 4) == 2
 
 
+def check_exp321_qmc_halton():
+    e = load("exp321_qmc_halton")
+    # van der Corput known answers
+    assert e.radical_inverse(1, 2) == 0.5
+    assert e.radical_inverse(2, 2) == 0.25
+    assert e.radical_inverse(3, 2) == 0.75
+    assert abs(e.radical_inverse(1, 3) - 1/3) < 1e-15
+    pts = e.halton(500, 5)
+    assert all(0 <= x < 1 for row in pts for x in row)
+    # LHS: each column hits every stratum exactly once
+    rng = random.Random(321)
+    lhs = e.lhs_pts(200, 4, rng)
+    for j in range(4):
+        assert sorted(int(row[j]*200) for row in lhs) == list(range(200))
+    # constant function estimated exactly by any point set
+    assert e.estimate(pts, lambda p: 2.5) == 2.5
+
+
+def check_exp322_prisoners_dickman():
+    e = load("exp322_prisoners_dickman")
+    # known answers: k>=n always succeeds; k=1 only identity (1/n!)
+    assert abs(e.exact_prob(100, 100) - 1.0) < 1e-12
+    assert abs(e.exact_prob(3, 1) - 1/6) < 1e-12
+    # classic k=n/2 formula value
+    assert abs(e.exact_prob(100, 50) - 0.31182782) < 1e-7
+    # Dickman known answers rho(1)=1, rho(2)=1-ln2, decreasing
+    assert e.dickman(1) == 1.0
+    assert abs(e.dickman(2) - (1 - math.log(2))) < 1e-6
+    assert e.dickman(2.5) < e.dickman(2)
+    # exact prob increasing in k
+    vals = [e.exact_prob(100, k) for k in (20, 30, 40, 50)]
+    assert vals == sorted(vals)
+
+
 def main():
     check_ca()
     check_majority()
@@ -6685,6 +6719,8 @@ def main():
     check_exp318_kk_discretization()
     check_exp319_prisoners_cycles()
     check_exp320_damped_newton()
+    check_exp321_qmc_halton()
+    check_exp322_prisoners_dickman()
     print("experiment invariant tests passed")
 
 
