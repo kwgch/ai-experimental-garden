@@ -7791,6 +7791,35 @@ def check_exp406_adaptive_golomb():
     assert 3.30 < row["hmm"] < 3.50 and row["hmm"] < row["gamma"]
     assert row["naive"] > 40 and med < 10  # mean/median split
 
+def check_exp407_alphabeta():
+    e = load("exp407_alphabeta_ordering")
+    rng = random.Random(407)
+    # perfect ordering known answer: b4 d4 -> 4^2+4^2-1=31 exactly, any leaves
+    for _ in range(5):
+        leaves = [rng.random() for _ in range(4 ** 4)]
+        vals = e.node_values(leaves, 4, 4)
+        assert e.alphabeta(leaves, vals, 4, 4, "perfect", rng) == 31
+        # worst/random never exceed full tree, never below perfect
+        assert 31 <= e.alphabeta(leaves, vals, 4, 4, "worst", rng) <= 256
+        assert 31 <= e.alphabeta(leaves, vals, 4, 4, "random", rng) <= 256
+    # b2 d6 perfect = 2^3+2^3-1 = 15
+    leaves = [rng.random() for _ in range(64)]
+    vals = e.node_values(leaves, 2, 6)
+    assert e.alphabeta(leaves, vals, 2, 6, "perfect", rng) == 15
+
+def check_exp408_golomb_expmin():
+    e = load("exp408_golomb_expmin")
+    # exact expected length vs brute-force sum over pmf (mu=1 component only)
+    for m in (1, 2, 3, 7, 16):
+        brute = sum(e.pmf(x, 1.0) * e.golomb_len(x, m) for x in range(200))
+        assert abs(e.exp_len_mix(0.0, m) - brute) < 1e-9, m
+    # known optima from derivation
+    assert e.best_m(0.1) == 59 and e.best_m(1.0) == 693
+    assert 400 <= e.best_m(0.5) <= 600
+    # iid: predictive pip is constant 0.1, expmin = static m59, beats post m70
+    row = e.run_one(60000, 1.11, random.Random(408))
+    assert 7.6 < row["expmin"] < 7.95 and row["expmin"] < row["post"] - 0.4
+
 
 def main():
     check_ca()
@@ -8199,6 +8228,8 @@ def main():
     check_exp404_srpt_horizon()
     check_exp405_arith_precision()
     check_exp406_adaptive_golomb()
+    check_exp407_alphabeta()
+    check_exp408_golomb_expmin()
     print("experiment invariant tests passed")
 
 
