@@ -7292,6 +7292,38 @@ def check_exp378_lsm_bloom():
     assert abs(r["absent"] - r["R"] * 0.01) < 1e-12
     assert r["present"] >= 1.0 and r["present_nobloom"] >= r["present"]
 
+def check_exp379_gossip():
+    e = load("exp379_gossip_push_pull")
+    # n=2: push/pull must finish, messages at least 1, marks ordered
+    for mode in ("push", "pull", "pushpull"):
+        r50, r99, r100, msg = e.run_one(2, mode, random.Random(1))
+        assert r50 <= r99 <= r100 and msg >= r100
+    # larger n: push-pull no slower than push on same seed family (mean)
+    import statistics as st
+    pp = [e.run_one(200, "pushpull", random.Random(s))[2] for s in range(30)]
+    pu = [e.run_one(200, "push", random.Random(s))[2] for s in range(30)]
+    assert st.mean(pp) < st.mean(pu)
+    # dead nodes: completion is over alive only, rounds finite
+    r = e.run_one(200, "push", random.Random(2), dead_frac=0.5)
+    assert r[2] < 300
+
+
+def check_exp380_aimd_buffer():
+    e = load("exp380_aimd_buffer")
+    # known answers: inflight trigger ratio 16, fixed d=3 ratio 3.0625
+    xs = e.sync_trigger([1, 4], "inflight", 118.0, cycles=500)
+    assert abs(xs[0] / xs[1] - 16) < 1e-6
+    xs = e.sync_trigger([4, 7], "rate", 100.0, cycles=500)
+    assert abs(xs[0] / xs[1] - 3.0625) < 1e-6 and abs(sum(xs) - 75) < 1e-6
+    # pacing equal -> ratio 1; inv_r -> ratio 4 (symmetry / cycle algebra)
+    xs = e.pacing([1, 4], "equal", cycles=500)
+    assert abs(xs[0] / xs[1] - 1) < 1e-9
+    xs = e.pacing([1, 4], "inv_r", cycles=500)
+    assert abs(xs[0] / xs[1] - 4) < 1e-6
+    # endogenous small buffer: util in (0,1], ratio below no-buffer 16
+    xs, util, dmean, drops = e.endogenous([1, 4], 100, horizon=1000.0)
+    assert 0.5 < util <= 1.01 and xs[0] / xs[1] < 16 and drops >= 1
+
 
 def main():
     check_ca()
@@ -7672,6 +7704,8 @@ def main():
     check_exp376_msd_cutoff()
     check_exp377_aimd()
     check_exp378_lsm_bloom()
+    check_exp379_gossip()
+    check_exp380_aimd_buffer()
     print("experiment invariant tests passed")
 
 
