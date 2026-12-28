@@ -6431,6 +6431,48 @@ def check_exp324_halton_effective_dim():
     assert abs(e.FUNCS["pairwise"][0](p) - e.FUNCS["product"][0](p)) < 1e-15
 
 
+def check_exp325_hmm_decoding():
+    e = load("exp325_hmm_decoding")
+    import itertools
+    # brute-force cross-check on small T: posterior marginals and Viterbi path
+    A, B = e.make(0.9, 0.25)
+    y = [0, 0, 1, 0, 1, 1, 0, 0]
+    T = len(y)
+    paths = list(itertools.product(range(2), repeat=T))
+    def logp(x):
+        lp = -math.log(2) + math.log(B[x[0]][y[0]])
+        for t in range(1, T):
+            lp += math.log(A[x[t-1]][x[t]]) + math.log(B[x[t]][y[t]])
+        return lp
+    lps = [logp(x) for x in paths]
+    z = e.logsumexp(lps)
+    dec, post = e.marginal_decode(y, A, B)
+    for t in range(T):
+        for s in range(2):
+            brute = sum(math.exp(lp - z) for x, lp in zip(paths, lps) if x[t] == s)
+            assert abs(post[t][s] - brute) < 1e-10
+    best = paths[max(range(len(paths)), key=lambda i: lps[i])]
+    assert tuple(e.viterbi_decode(y, A, B)) == best
+    # a=0.5: decoders coincide with observation argmax exactly
+    A5, B5 = e.make(0.5, 0.25)
+    md, _ = e.marginal_decode(y, A5, B5)
+    assert md == y == e.viterbi_decode(y, A5, B5)
+
+
+def check_exp326_scrambled_halton():
+    e = load("exp326_scrambled_halton")
+    assert e.radical_inverse(3, 2) == 0.75
+    assert e.truth("product", 20) == 0.5 ** 20
+    # scrambled 1D base-2 column n=7: distinct multiples of 1/8 (bijection on digit vectors)
+    cols = e.scrambled_cols(7, 1, random.Random(326))
+    vals = cols[0]
+    assert len(set(vals)) == 7
+    assert all(abs(v * 8 - round(v * 8)) < 1e-12 and 0 <= v < 1 for v in vals)
+    # eval_cols on constant point: known answers
+    est = e.eval_cols([[0.5] * 4, [0.5] * 4], 2)
+    assert est["product"] == 0.25 and est["max"] == 0.5 and est["box08"] == 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -6756,6 +6798,8 @@ def main():
     check_exp322_prisoners_dickman()
     check_exp323_edit_distance()
     check_exp324_halton_effective_dim()
+    check_exp325_hmm_decoding()
+    check_exp326_scrambled_halton()
     print("experiment invariant tests passed")
 
 
