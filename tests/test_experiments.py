@@ -6867,6 +6867,31 @@ def check_exp352_gauss_bias():
                 if (x-cx)**2 + (y-cy)**2 <= R*R)
     assert e.count_shifted(R, cx, cy) == brute
 
+def check_exp353_interpolation():
+    import bisect as _bisect
+    e = load("exp353_interpolation_search")
+    rng = random.Random(353)
+    arrays = [sorted(rng.random() for _ in range(200)),
+              sorted(rng.expovariate(1.0) for _ in range(200)),
+              [(i/200)**3 for i in range(200)],
+              [math.sqrt(i/200) for i in range(200)],
+              sorted(math.floor(rng.random()*10)/10 for _ in range(200))]
+    for a in arrays:
+        for _ in range(200):
+            x = rng.random() * (max(a) + 0.1)
+            assert e.interp_probes(a, x)[1] == _bisect.bisect_left(a, x)
+            assert e.binary_probes(a, x)[1] == _bisect.bisect_left(a, x)
+
+
+def check_exp354_gauss_ellipse():
+    e = load("exp354_gauss_ellipse_denominator")
+    for R, aspect in ((10, 4), (12, 9), (7, 2.25), (15, 1)):
+        a = R*math.sqrt(aspect); b = R/math.sqrt(aspect)
+        brute = sum(1 for x in range(-int(a)-1, int(a)+2)
+                    for y in range(-int(b)-1, int(b)+2)
+                    if (x/a)**2 + (y/b)**2 <= 1.0 + 1e-12)
+        assert abs(e.count_ellipse(R, aspect) - brute) <= 4
+
 
 def main():
     check_ca()
@@ -7221,6 +7246,8 @@ def main():
     check_exp350_aes_ftz()
     check_exp351_linear_probing()
     check_exp352_gauss_bias()
+    check_exp353_interpolation()
+    check_exp354_gauss_ellipse()
     print("experiment invariant tests passed")
 
 
