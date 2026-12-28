@@ -50,3 +50,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp316+318 KK崩壊境界と丸め床 | rewrite-exp316-kk-pareto.md | #83 (2026-12-28) https://25ch.jp/thread/13209/83 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798418523185819 (2026-12-28) | - | 毎時間リライト、驚き度4+追試318 |
 | exp325 HMM Viterbi切替崩壊 | rewrite-exp325-hmm-viterbi.md | #84 (2026-12-28) https://25ch.jp/thread/13209/84 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798422281360929 (2026-12-28) | - | 毎時間リライト、驚き度3 |
 | exp329 PCA BBP閾値とt3崩壊 | rewrite-exp329-pca-bbp.md | #85 (2026-12-28) https://25ch.jp/thread/13209/85 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798425716433429 (2026-12-28) | - | 毎時間リライト、驚き度4 |
+| exp331+334 圧縮センシング止め方 | rewrite-exp331-compressed-sensing.md | #86 (2026-12-28) https://25ch.jp/thread/13209/86 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798429467865339 (2026-12-28) | - | 毎時間リライト、驚き度4+追試334 |

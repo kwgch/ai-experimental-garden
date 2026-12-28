@@ -6571,6 +6571,26 @@ def check_exp332_pca_heavy_tail():
     assert cs.mean() > 0.99
 
 
+def check_exp333_langton_ant():
+    e = load("exp333_langton_ant")
+    onset, drift = e.run_ant(set(), 20000)
+    assert onset == 9895 and drift == (-2, -2)  # known highway
+    onset_m, drift_m = e.run_ant(set(), 20000, mirror=True)
+    assert onset_m == onset and drift_m == (2, -2)  # mirror symmetry
+
+
+def check_exp334_cs_stopping_cluster():
+    e = load("exp334_cs_stopping_cluster")
+    import numpy as np
+    rng = np.random.default_rng(334)
+    A = rng.standard_normal((80, 256)) / np.sqrt(80)
+    x = np.zeros(256); x[[3, 100, 200]] = [1.0, -2.0, 0.5]  # k=3 known solution
+    y = A @ x
+    xh, sz = e.omp(A, y, "resid")
+    assert e.relerr(xh, x) < 1e-8 and sz == 3
+    assert e.relerr(e.basis_pursuit(A, y), x) < 1e-6
+
+
 def main():
     check_ca()
     check_majority()
@@ -6904,6 +6924,8 @@ def main():
     check_exp330_splay_rotations()
     check_exp331_compressed_sensing()
     check_exp332_pca_heavy_tail()
+    check_exp333_langton_ant()
+    check_exp334_cs_stopping_cluster()
     print("experiment invariant tests passed")
 
 
