@@ -7094,6 +7094,30 @@ def check_exp364_fixed_cut_tv():
     assert abs(tb - 0.3347434997558594) < 1e-9
 
 
+def check_exp365_queue_pk():
+    e = load("exp365_queue_pk")
+    import random as _r, statistics as _st
+    # service moments: twopoint/lognorm mean1 var1 (known-solution cases)
+    rng=_r.Random(1); xs=[e.service(rng,"twopoint") for _ in range(200000)]
+    assert abs(_st.mean(xs)-1)<0.01 and abs(_st.pvariance(xs)-1)<0.02
+    rng=_r.Random(2); xs=[e.service(rng,"lognorm") for _ in range(200000)]
+    assert abs(_st.mean(xs)-1)<0.01 and abs(_st.pvariance(xs)-1)<0.05
+    # Lindley invariant: waits nonnegative; M/D/1 mean near PK value 2 at rho0.8 (small n, loose)
+    w=e.fcfs(0.8,"det",60000,7)
+    assert min(w)>=0 and 1.6<_st.mean(w)<2.4
+    # LIFO: all served, frac0 near 1-rho=0.2, mean near 4 (loose, heavy tail)
+    w=e.lifo(0.8,60000,8)
+    assert len(w)==60000 and 0.15<sum(1 for x in w if x==0)/len(w)<0.25
+    assert 2.5<_st.mean(w)<6.0
+
+def check_exp366_fixed_cut_boundary():
+    e = load("exp364_fixed_cut_tv")
+    # exact known points incl. the n12 dip and a4 saturation
+    tf,tb=e.exact_tv(12,3); assert abs(tf/tb-0.9840)<0.001
+    tf,tb=e.exact_tv(6,2); assert abs(tf/tb-1.2381)<0.001
+    tf,tb=e.exact_tv(16,2); assert 0.999<tf/tb<1.001
+
+
 def main():
     check_ca()
     check_majority()
@@ -7459,6 +7483,8 @@ def main():
     check_exp362_sunday_bm()
     check_exp363_rank_correlation()
     check_exp364_fixed_cut_tv()
+    check_exp365_queue_pk()
+    check_exp366_fixed_cut_boundary()
     print("experiment invariant tests passed")
 
 

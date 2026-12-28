@@ -58,3 +58,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp352+354 Gauss円合同類 | rewrite-exp352-gauss-congruence.md | #92 (2026-12-28) https://25ch.jp/thread/13209/92 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798447802223889 (2026-12-28) | - | 毎時間リライト、驚き度4+追試354、exp349解釈の訂正 |
 | exp356+358 標本CDF飽和と1パラメータ模型 | rewrite-exp356-cdf-saturation.md | #93 (2026-12-28) https://25ch.jp/thread/13209/93 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798450900638689 (2026-12-28) | - | 毎時間リライト、驚き度4+追試358 |
 | exp359+362 文字列照合の不一致位置と比較順序 | rewrite-exp359-string-matching.md | #94 (2026-12-28) https://25ch.jp/thread/13209/94 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798455234162149 (2026-12-28) | - | 毎時間リライト、驚き度4+追試362 |
+| exp361+364+366 リフル固定カット | rewrite-exp361-riffle-fixed-cut.md | #95 (2026-12-28) https://25ch.jp/thread/13209/95 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798458148561479 (2026-12-28) | - | 毎時間リライト、驚き度4+追試364/366、exp361比較の訂正含む |
