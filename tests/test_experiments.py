@@ -6511,6 +6511,34 @@ def check_exp328_owen_halton():
     assert est["product"] == 0.25 and est["pairwise"] == 0.25
 
 
+def check_exp329_pca_bbp():
+    e = load("exp329_pca_bbp")
+    # huge spike known solution: direction recovered
+    ev, cs = e.run(50, 500, 100.0, 10)
+    assert cs.mean() > 0.99
+    # subcritical spike: alignment far below supercritical l=2 (0.70)
+    ev2, cs2 = e.run(200, 400, 0.5, 30)
+    assert cs2.mean() < 0.15
+    assert 2.6 < ev2.mean() < 3.1  # sticks near bulk edge 2.914
+
+
+def check_exp330_splay_rotations():
+    e = load("exp330_splay_rotations")
+    # rotations == depth identity on random accesses
+    import random as _r
+    rng = _r.Random(330)
+    keys = [rng.randrange(256) for _ in range(2000)]
+    comps, rots, mismatch = e.run_access(256, keys)
+    assert mismatch == 0
+    assert all(c == r + 1 for c, r in zip(comps, rots))
+    # optimal BST known answers: uniform n=7 -> 17/7; n=1 -> 1
+    assert abs(e.optimal_bst_cost([1.0] * 7) - 17 / 7) < 1e-12
+    assert abs(e.optimal_bst_cost([2.0]) - 1.0) < 1e-12
+    # heuristic never beats optimal
+    w = [1.0 / (i + 1) for i in range(64)]
+    assert e.weighted_static_cost(w) >= e.optimal_bst_cost(w) - 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -6840,6 +6868,8 @@ def main():
     check_exp326_scrambled_halton()
     check_exp327_splay()
     check_exp328_owen_halton()
+    check_exp329_pca_bbp()
+    check_exp330_splay_rotations()
     print("experiment invariant tests passed")
 
 
