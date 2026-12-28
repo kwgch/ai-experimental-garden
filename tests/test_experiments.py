@@ -6591,6 +6591,28 @@ def check_exp334_cs_stopping_cluster():
     assert e.relerr(e.basis_pursuit(A, y), x) < 1e-6
 
 
+def check_exp335_kaprekar():
+    e = load("exp335_kaprekar")
+    assert e.kap(6174, 4) == 6174 and e.kap(495, 3) == 495
+    assert e.kap(1000, 4) == 999  # leading zeros kept: 1000-0001
+    assert e.kap(1111, 4) == 0
+    nxt, image, basins, cycle_len = e.census(4)
+    assert image == 55 and basins[6174] == 9990 and basins[0] == 10
+    assert sum(basins.values()) == 10000
+
+
+def check_exp336_omp_noise():
+    e = load("exp336_omp_noise")
+    import numpy as np
+    rng = np.random.default_rng(336)
+    A = rng.standard_normal((80, 256)) / np.sqrt(80)
+    x = np.zeros(256); x[[3, 100, 200]] = [1.0, -2.0, 0.5]
+    path = e.omp_path(A, A @ x, 10)
+    # noiseless k=3: residual hits ~0 at size 3, relerr ~0
+    assert path[2][1] < 1e-10 and e.relerr_from(path[2], x) < 1e-8
+    assert all(path[i][1] >= path[i + 1][1] - 1e-12 for i in range(9))
+
+
 def main():
     check_ca()
     check_majority()
@@ -6926,6 +6948,8 @@ def main():
     check_exp332_pca_heavy_tail()
     check_exp333_langton_ant()
     check_exp334_cs_stopping_cluster()
+    check_exp335_kaprekar()
+    check_exp336_omp_noise()
     print("experiment invariant tests passed")
 
 
