@@ -6990,6 +6990,47 @@ def check_exp358_cdf_tail():
         assert e.hybrid_search(a, x)[0] == _bisect.bisect_left(a, x)
 
 
+def check_exp359_string_matching():
+    e = load("exp359_string_matching")
+    rng = random.Random(359)
+    for sigma, m in [(2, 5), (4, 8), (26, 4)]:
+        text = [rng.randrange(sigma) for _ in range(2000)]
+        pat = [rng.randrange(sigma) for _ in range(m)]
+        ref = [i for i in range(len(text) - m + 1) if text[i:i + m] == pat]
+        for fn in (e.naive, e.kmp, e.horspool):
+            assert fn(text, pat)[1] == ref
+    # known answers: periodic extremes
+    text = [0] * 1000
+    assert e.naive(text, [0] * 19 + [1])[0] == 981 * 20
+    assert e.horspool(text, [0] * 19 + [1])[0] == 981  # end mismatch, shift 1
+    assert e.horspool(text, [0] * 20)[0] == 981 * 20
+    assert e.kmp(text, [0] * 20)[0] == 1000
+
+
+def check_exp360_cdf_misspec():
+    import bisect as _bisect
+    e = load("exp360_cdf_misspec")
+    rng = random.Random(360)
+    for dist in ("exp", "mixture", "pareto", "lognormal"):
+        keys = sorted(e.draw(rng, dist) for _ in range(2000))
+        sample = sorted(e.draw(rng, dist) for _ in range(100))
+        mh = statistics.mean(sample)
+        tmodel = [1 - math.exp(-x / mh) for x in keys]
+        temp = [e.emp_transform(sample, x) for x in keys]
+        for _ in range(200):
+            q = e.draw(rng, dist)
+            for tk, tq in ((tmodel, 1 - math.exp(-q / mh)),
+                           (temp, e.emp_transform(sample, q))):
+                probes, pos = e.interp_probes(keys, tk, tq, q)
+                assert pos == _bisect.bisect_left(keys, q) or keys[pos] == q
+                assert probes >= 1
+    # KS of a perfect exponential quantile sample is small; pareto sample large
+    qsample = sorted(-math.log(1 - (i + 0.5) / 1000) for i in range(1000))
+    assert e.ks_distance(qsample, statistics.mean(qsample)) < 0.01
+    psample = sorted((1 - (i + 0.5) / 1000) ** -0.5 for i in range(1000))
+    assert e.ks_distance(psample, statistics.mean(psample)) > 0.3
+
+
 def main():
     check_ca()
     check_majority()
@@ -7349,6 +7390,8 @@ def main():
     check_exp356_interp_cdf()
     check_exp357_galloping()
     check_exp358_cdf_tail()
+    check_exp359_string_matching()
+    check_exp360_cdf_misspec()
     print("experiment invariant tests passed")
 
 
