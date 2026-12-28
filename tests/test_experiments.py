@@ -6700,6 +6700,41 @@ def check_exp342_collatz_blocks():
     assert abs(sum(1 for v in vs if v == 1)/len(vs) - 0.5) < 0.01
     assert abs(sum(vs)/len(vs) - 2.0) < 0.05
 
+def check_exp343_exponential_race():
+    e = load("exp343_exponential_race")
+    # exact PL: probabilities sum to 1; equal weights -> uniform sets
+    ex = e.exact_pl_sets([1.0, 1.0, 1.0, 1.0], 2)
+    assert abs(sum(ex.values()) - 1.0) < 1e-12
+    assert all(abs(v - 1/6) < 1e-12 for v in ex.values())
+    # single dominant weight: top-1 set prob -> w/sum
+    ex = e.exact_pl_sets([8.0, 4.0, 2.0, 1.0, 1.0, 1.0], 1)
+    assert abs(ex[frozenset({0})] - 8/17) < 1e-12
+    # A-ES underflow invariant: tiny weight keys are exactly 0.0 in float
+    rng = random.Random(1)
+    keys = e.aes_keys(rng, [1e-9] * 100)
+    assert all(k == 0.0 for k in keys)
+    # Gumbel keys stay finite and distinct at the same scale
+    keys = e.gumbel_keys(rng, [1e-9] * 100)
+    assert all(math.isfinite(k) for k in keys) and len(set(keys)) == 100
+
+
+def check_exp344_mom_adversarial():
+    e = load("exp344_mom_adversarial")
+    # mom_select agrees with sorted order on random small inputs, all g
+    rng = random.Random(2)
+    for g in (3, 5, 7, 9):
+        for _ in range(20):
+            a = list(range(200)); rng.shuffle(a)
+            v, _ = e.mom_select(a, 100, g)
+            assert v == 100
+    # adversarial rank is tight at the guarantee for g=5
+    a = e.adversarial(10000, 5)
+    p, _ = e.mom_pivot(a, 5)
+    assert abs(e.frac_le(a, p) - 0.3) < 0.001
+    # introselect on sorted input returns the median and switches
+    v, c, sw = e.quickselect(list(range(500)), 250, intro=True)
+    assert v == 250 and sw and c < 100 * 500
+
 
 def main():
     check_ca()
@@ -7044,6 +7079,8 @@ def main():
     check_exp340_subtractive_euclid()
     check_exp341_quickselect()
     check_exp342_collatz_blocks()
+    check_exp343_exponential_race()
+    check_exp344_mom_adversarial()
     print("experiment invariant tests passed")
 
 
