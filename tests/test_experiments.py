@@ -7820,6 +7820,33 @@ def check_exp408_golomb_expmin():
     row = e.run_one(60000, 1.11, random.Random(408))
     assert 7.6 < row["expmin"] < 7.95 and row["expmin"] < row["post"] - 0.4
 
+def check_exp409_cuckoo():
+    e = load("exp409_cuckoo_threshold")
+    # exact BFS: small table must fail at load <=1 and displacement marks ordered
+    a, d = e.trial_exact(256, 2, 1, random.Random(409))
+    assert 0.35 < a < 0.85, a
+    assert d[0.3] <= d[0.45] + 0.05
+    # bucket 4 reaches much higher load than bucket 1 on same scale
+    a4, _ = e.trial_exact(256, 2, 4, random.Random(409))
+    assert a4 > 0.9, a4
+    # greedy never exceeds exact feasibility bound by much on same seed family
+    g = e.trial_greedy(256, random.Random(410))
+    assert 0.3 < g <= 1.0, g
+
+
+def check_exp410_alphabeta_correlated():
+    e = load("exp410_alphabeta_correlated")
+    rng = random.Random(410)
+    vals = e.make_pathsum(rng)
+    # oracle known answer: 4^4 + 4^4 - 1 = 511 regardless of values
+    assert e.alphabeta(vals, "oracle", rng) == 511
+    # random order visits at least oracle count, at most all leaves
+    c = e.alphabeta(vals, "random", rng)
+    assert 511 <= c <= 4 ** 8, c
+    # shared model variance is ~1 (normalized)
+    v2 = e.make_shared(random.Random(411), 6, 0.9)
+    assert abs(statistics.pstdev(v2) - 1.0) < 0.05
+
 
 def main():
     check_ca()
@@ -8230,6 +8257,8 @@ def main():
     check_exp406_adaptive_golomb()
     check_exp407_alphabeta()
     check_exp408_golomb_expmin()
+    check_exp409_cuckoo()
+    check_exp410_alphabeta_correlated()
     print("experiment invariant tests passed")
 
 
