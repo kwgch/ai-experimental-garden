@@ -6398,6 +6398,39 @@ def check_exp322_prisoners_dickman():
     assert vals == sorted(vals)
 
 
+def check_exp323_edit_distance():
+    e = load("exp323_edit_distance")
+    # known answers
+    assert e.edit_distance([1, 2, 3], [1, 2, 3]) == 0
+    assert e.edit_distance([], [1, 2]) == 2
+    assert e.edit_distance([1, 2, 3], [1, 3]) == 1
+    assert e.edit_distance(list("kitten"), list("sitting")) == 3
+    # invariants: symmetry, triangle-ish bounds, <= hamming for equal length
+    rng = random.Random(323)
+    for _ in range(50):
+        a = [rng.randrange(4) for _ in range(30)]
+        b = [rng.randrange(4) for _ in range(30)]
+        d = e.edit_distance(a, b)
+        assert d == e.edit_distance(b, a)
+        assert d <= e.hamming(a, b)
+        assert abs(len(a) - len(b)) <= d <= 30
+
+
+def check_exp324_halton_effective_dim():
+    e = load("exp324_halton_effective_dim")
+    # radical inverse known answers; shifted points stay in unit cube
+    assert e.radical_inverse(3, 2) == 0.75
+    pts = e.halton(200, 6, [0.1 * j for j in range(6)])
+    assert all(0 <= x < 1 for row in pts for x in row)
+    # analytic truths: pairwise mean 1/4, product 2^-d, max d/(d+1)
+    assert e.FUNCS["pairwise"][1](20) == 0.25
+    assert e.FUNCS["product"][1](10) == 0.5 ** 10
+    assert abs(e.FUNCS["max"][1](20) - 20 / 21) < 1e-15
+    # pairwise at d=2 equals product pointwise (definition check)
+    p = [0.3, 0.7]
+    assert abs(e.FUNCS["pairwise"][0](p) - e.FUNCS["product"][0](p)) < 1e-15
+
+
 def main():
     check_ca()
     check_majority()
@@ -6721,6 +6754,8 @@ def main():
     check_exp320_damped_newton()
     check_exp321_qmc_halton()
     check_exp322_prisoners_dickman()
+    check_exp323_edit_distance()
+    check_exp324_halton_effective_dim()
     print("experiment invariant tests passed")
 
 
