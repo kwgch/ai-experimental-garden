@@ -7572,6 +7572,50 @@ def check_exp394_group_full_rate():
         assert sum(occ) == 3600 and all(c <= 16 for c in occ)
         assert all(v >= 1 for v in visits)
 
+def check_exp395_replacement_selection():
+    e = load("exp395_replacement_selection")
+    # known cases: sorted = 1 run, reverse = runs of exactly M
+    L, _ = e.run_lengths(list(range(500)), 50)
+    assert L == [500]
+    L, _ = e.run_lengths(list(range(500, 0, -1)), 50)
+    assert L == [50] * 10
+    # hand case M=2, keys 3,1,2,0,4: out1(in2 active),2(in0 frozen),
+    # 3(in4 active),4 -> run1 len4; then 0 -> run2 len1
+    L, _ = e.run_lengths([3, 1, 2, 0, 4], 2)
+    assert L == [4, 1]
+    # invariant: lengths sum to N, every mid run >= ... first run >= M
+    # unless N < M; frozen samples within [0,1]
+    rng = random.Random(395)
+    for m in (10, 100):
+        L, fr = e.run_lengths([rng.random() for _ in range(20000)], m,
+                              sample_frozen=True)
+        assert sum(L) == 20000 and L[0] >= m
+        assert all(0.0 <= x <= 1.0 for x in fr) and fr
+    # block shuffle with B=M is absorbed into one run (small case)
+    keys = list(range(2000))
+    for i in range(0, 2000, 50):
+        chunk = keys[i:i + 50]
+        rng.shuffle(chunk)
+        keys[i:i + 50] = chunk
+    L, _ = e.run_lengths(keys, 50)
+    assert L == [2000]
+
+
+def check_exp396_capped_poisson_dist():
+    e = load("exp396_capped_poisson_dist")
+    # model known answers from the centre check
+    lam, dist, mu, var = e.capped_dist(0.9, 16)
+    assert abs(lam - 15.973) < 0.01 and abs(mu - 14.4) < 1e-6
+    assert abs(var - 4.981) < 0.01 and abs(dist[15] - 0.0994) < 0.002
+    assert abs(sum(dist) - 1.0) < 1e-9
+    for a, b in [(0.7, 16), (0.9, 4), (0.9, 32)]:
+        lam, dist, mu, var = e.capped_dist(a, b)
+        assert abs(mu - a * b) < 1e-6 and abs(sum(dist) - 1.0) < 1e-9
+    # TV noise shrinks like 1/sqrt(ngroups)
+    _, dist, _, _ = e.capped_dist(0.9, 16)
+    ratio = e.tv_noise(dist, 2048) / e.tv_noise(dist, 8192)
+    assert abs(ratio - 2.0) < 0.01
+
 
 
 def main():
@@ -7969,6 +8013,8 @@ def main():
     check_exp392_tombstone_simd()
     check_exp393_dial_dijkstra()
     check_exp394_group_full_rate()
+    check_exp395_replacement_selection()
+    check_exp396_capped_poisson_dist()
     print("experiment invariant tests passed")
 
 

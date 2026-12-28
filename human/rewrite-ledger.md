@@ -64,3 +64,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp379+382 gossip push-pull | rewrite-exp379-gossip.md | #98 (2026-12-29) https://25ch.jp/thread/13209/98 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798472538816479 (2026-12-29) | - | 毎時間リライト、驚き度4+追試382 |
 | exp381+384 Fenwick読み書き非対称 | rewrite-exp381-fenwick.md | #99 (2026-12-29) https://25ch.jp/thread/13209/99 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798476006012619 (2026-12-29) | - | 毎時間リライト、驚き度4+追試384 |
 | exp385+388 台形則対Simpson尖点ずれ | rewrite-exp385-trapezoid-simpson.md | #100 (2026-12-29) https://25ch.jp/thread/13209/100 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798479868747739 (2026-12-29) | - | 毎時間リライト、驚き度3+追試388驚き度4 |
+| exp383+386 LZ最適パースと距離コスト | rewrite-exp383-lz-optimal.md | #101 (2026-12-29) https://25ch.jp/thread/13209/101 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798485451745939 (2026-12-29) | - | 毎時間リライト、驚き度3+追試386驚き度4 |
