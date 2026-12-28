@@ -7443,6 +7443,44 @@ def check_exp388_cusp_misalign():
     assert abs(t) < abs(s) / 100
 
 
+def check_exp389_hash_cache_lines():
+    e = load("exp389_hash_cache_lines")
+    # known case: three keys hashing to 0 in m=64 linear -> probes 1,2,3, all line 0
+    occ, sp, sl8, sl16 = e.build([0, 0, 0], [1, 1, 1], 64, "linear")
+    assert sp == [1, 2, 3] and sl8 == [1, 1, 1] and sum(occ) == 3
+    # wrap-around cluster crossing line boundary: hashes 62,62,62 -> slots 62,63,0
+    occ, sp, sl8, sl16 = e.build([62, 62, 62], [1, 1, 1], 64, "linear")
+    assert sp == [1, 2, 3] and sl8 == [1, 1, 2]  # 62,63 in line7; 0 in line0
+    assert e.max_cluster(occ, 64) == 3
+    # double hashing with step 16: slots 0,16,32 -> distinct lines each time
+    occ, sp, sl8, sl16 = e.build([0, 0, 0], [16, 16, 16], 64, "double")
+    assert sp == [1, 2, 3] and sl8 == [1, 2, 3]
+    # occupancy invariant for all modes on random small table
+    rng = random.Random(389)
+    hashes = [rng.randrange(256) for _ in range(200)]
+    steps = [rng.randrange(128) * 2 + 1 for _ in range(200)]
+    for mode in ("linear", "double", "quad"):
+        occ, sp, sl8, sl16 = e.build(hashes, steps, 256, mode)
+        assert sum(occ) == 200 and all(p >= 1 for p in sp)
+        assert all(1 <= l <= p for l, p in zip(sl8, sp))
+
+
+def check_exp390_pollard_batch():
+    e = load("exp390_pollard_batch")
+    # known semiprime 8051 = 83 * 97, every batch size must return a true factor
+    for B in (1, 8, 128, 4096):
+        g, ev, gc, bt = e.pollard_brent(8051, 1, 2, B)
+        assert g in (83, 97), (B, g)
+        assert ev > 0 and gc >= 1
+    # prime_near sanity
+    assert e.prime_near(100) == 101 and e.is_prime(104729) and not e.is_prime(104730)
+    # larger batch never uses more gcds than B=1 on same case (paired)
+    p, q = e.prime_near(2**18 + 12345), e.prime_near(2**30 + 987654)
+    _, _, gc1, _ = e.pollard_brent(p * q, 12345, 6789, 1)
+    g, _, gc128, _ = e.pollard_brent(p * q, 12345, 6789, 128)
+    assert g in (p, q) and gc128 < gc1
+
+
 def main():
     check_ca()
     check_majority()
@@ -7832,6 +7870,8 @@ def main():
     check_exp386_lz_distance()
     check_exp387_brent_floyd()
     check_exp388_cusp_misalign()
+    check_exp389_hash_cache_lines()
+    check_exp390_pollard_batch()
     print("experiment invariant tests passed")
 
 
