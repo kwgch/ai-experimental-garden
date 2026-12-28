@@ -6666,6 +6666,40 @@ def check_exp340_subtractive_euclid():
     # binary GCD loop preserves gcd implicitly: equal endpoints divide both
     assert math.gcd(1071, 462) == 21
 
+def check_exp341_quickselect():
+    e = load("exp341_quickselect")
+    import random
+    rng = random.Random(1)
+    for n in (1, 2, 10, 101):
+        for k in range(0, n, max(1, n//5)):
+            a = list(range(n)); rng.shuffle(a)
+            v, c = e.quickselect(a, k, rng)
+            assert v == k and c >= 0
+            v2, _ = e.mom_select(a, k)
+            assert v2 == k
+    # all-equal 2-way degenerates, 3-way is linear
+    _, c = e.quickselect([7]*100, 50, rng)
+    assert c > 10 * e.three_way_all_equal(100)
+    # MoM pivot rank guarantee on a shuffled range
+    a = list(range(1000)); rng.shuffle(a)
+    _, r = e.mom_pivot_rank(a)
+    assert 0.28 <= r <= 0.72
+
+
+def check_exp342_collatz_blocks():
+    e = load("exp342_collatz_blocks")
+    import math
+    assert e.v2(40) == 3 and e.v2(7) == 0
+    assert e.total_steps_and_peak(27)[0] == 111
+    assert e.total_steps_and_peak(27)[1] == 9232
+    # Syracuse: 27 -> 41 in one block ((82)/2)
+    assert (3*27+1) >> e.v2(3*27+1) == 41
+    # v2 distribution over odd n: P(v=1)=1/2 exactly in complete residue blocks
+    odds = list(range(1, 10000, 2))
+    vs = [e.v2(3*n+1) for n in odds]
+    assert abs(sum(1 for v in vs if v == 1)/len(vs) - 0.5) < 0.01
+    assert abs(sum(vs)/len(vs) - 2.0) < 0.05
+
 
 def main():
     check_ca()
@@ -7008,6 +7042,8 @@ def main():
     check_exp338_omp_sigma_hat()
     check_exp339_collatz()
     check_exp340_subtractive_euclid()
+    check_exp341_quickselect()
+    check_exp342_collatz_blocks()
     print("experiment invariant tests passed")
 
 
