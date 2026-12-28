@@ -7165,6 +7165,30 @@ def check_exp370_skiplist_correction():
     # linfit recovers known line
     A,B=e.linfit([0,1,2,3],[1,3,5,7]); assert abs(A-2)<1e-9 and abs(B-1)<1e-9
 
+def check_exp371_build_heap():
+    e = load("exp371_build_heap")
+    # known answers: ascending Floyd 2*internal comparisons, no swaps
+    c, sw = e.floyd(list(range(1023)), 2); assert c == 2*511 and sw == 0
+    # descending incremental: sum of depths
+    c, sw = e.incremental(list(range(1023))[::-1])
+    assert c == sum(i.bit_length()-1 for i in range(1, 1024)) and c == sw
+    # d-ary ascending: comparisons = n-1 for any d (child scan telescopes)
+    for d in (2, 4, 8):
+        c, sw = e.floyd(list(range(4095)), d); assert sw == 0 and abs(c/4095 - 1) < 0.01
+
+def check_exp372_btree_delete():
+    e = load("exp372_btree_delete")
+    out = e.run_cycle(32, 6000, 7)
+    # key conservation and occupancy bounds at every phase
+    assert out["insert"]["keys"] == list(range(6000))
+    assert out["reinsert"]["keys"] == list(range(6000))
+    assert out["reinsert_asc"]["keys"] == list(range(6000))
+    for st in out.values():
+        assert 0.5 <= st["occ"] <= 1.0 and st["min_occ"] >= 0.5
+    # ascending reinsert collapses below random reinsert (headline invariant)
+    assert out["reinsert_asc"]["occ"] < out["reinsert"]["occ"] - 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -7536,6 +7560,8 @@ def main():
     check_exp368_pareto_queue()
     check_exp369_btree_occupancy()
     check_exp370_skiplist_correction()
+    check_exp371_build_heap()
+    check_exp372_btree_delete()
     print("experiment invariant tests passed")
 
 
