@@ -53,3 +53,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp331+334 圧縮センシング止め方 | rewrite-exp331-compressed-sensing.md | #86 (2026-12-28) https://25ch.jp/thread/13209/86 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798429467865339 (2026-12-28) | - | 毎時間リライト、驚き度4+追試334 |
 | exp336+338 OMPノイズ閾値と推定誤差の非対称 | rewrite-exp336-omp-noise.md | #88 (2026-12-28) https://25ch.jp/thread/13209/88 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798432823781229 (2026-12-28) | - | 毎時間リライト、驚き度4+追試338 |
 | exp339+342 コラッツ奇数ブロック | rewrite-exp339-collatz-blocks.md | #89 (2026-12-28) https://25ch.jp/thread/13209/89 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798436504580289 (2026-12-28) | - | 毎時間リライト、驚き度3+追試342 |
+| exp343+346 A-ESキー崩壊境界 | rewrite-exp343-aes-collapse.md | #90 (2026-12-28) https://25ch.jp/thread/13209/90 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798440325179989 (2026-12-28) | - | 毎時間リライト、驚き度3+追試346 |

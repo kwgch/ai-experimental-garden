@@ -6736,6 +6736,43 @@ def check_exp344_mom_adversarial():
     assert v == 250 and sw and c < 100 * 500
 
 
+def check_exp345_misra_gries():
+    e = load("exp345_misra_gries_spacesaving")
+    rng = random.Random(7)
+    stream = [rng.randrange(50) for _ in range(5000)]
+    from collections import Counter
+    truth = Counter(stream)
+    for s in (5, 19, 99):
+        c, d = e.misra_gries(stream, s)
+        # structural invariants: est <= true, deficit <= D, sum = N-(s+1)D,
+        # and every item with freq > N/(s+1) is retained
+        assert all(c.get(i, 0) <= truth[i] for i in truth)
+        assert all(truth[i] - c.get(i, 0) <= d for i in truth)
+        assert sum(c.values()) == len(stream) - (s + 1) * d
+        assert all(i in c for i in truth if truth[i] > len(stream) / (s + 1))
+        ss = e.space_saving(stream, s)
+        # SpaceSaving invariants: counter sum = N, est >= true for tracked
+        assert sum(ss.values()) == len(stream)
+        assert all(ss[i] >= truth[i] for i in ss)
+    # known answer: singletons first, MG heavy estimate is exact
+    c, d = e.misra_gries(list(range(1000, 2000)) + [0] * 100, 9)
+    assert c[0] == 100
+
+
+def check_exp346_aes_boundary():
+    e = load("exp346_aes_collapse_boundary")
+    rng = random.Random(11)
+    # nonzero-key fraction matches 1-exp(-744.44 w) at w=1e-3
+    _, nz = e.inclusion(1e-3, 10, 300, rng)
+    assert abs(nz - (1 - math.exp(-744.44e-3))) < 0.03
+    # deep collapse: index-order ties put first micro item in almost surely
+    inc, _ = e.inclusion(1e-9, 10, 200, rng)
+    assert inc > 0.95
+    # log key stays calibrated at extreme weight
+    inc = e.inclusion_logkey(1e-300, 10, 1000, rng)
+    assert inc < 0.05
+
+
 def main():
     check_ca()
     check_majority()
@@ -7081,6 +7118,8 @@ def main():
     check_exp342_collatz_blocks()
     check_exp343_exponential_race()
     check_exp344_mom_adversarial()
+    check_exp345_misra_gries()
+    check_exp346_aes_boundary()
     print("experiment invariant tests passed")
 
 
