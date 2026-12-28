@@ -7762,6 +7762,35 @@ def check_exp404_srpt_horizon():
     assert all(r >= s - 1e-9 for r, s in zip(resp, svc))
     assert all(f >= a - 1e-9 for f, a in zip(first, arr))
 
+def check_exp405_arith_precision():
+    e = load("exp405_arith_precision")
+    rng = random.Random(405)
+    # decode roundtrip is the known-answer check, incl. small state bits
+    for sb in (8, 12, 32):
+        for rounding in ("floor", "round"):
+            seq = [1 if rng.random() < 0.9 else 0 for _ in range(2000)]
+            out, bits = e.encode(seq, 9, 10, sb, rounding, collect=True)
+            assert out == len(bits)
+            assert e.decode(bits, len(seq), 9, 10, sb, rounding) == seq
+    # p=0.5 exact: excess over ideal is flush-scale, not per-symbol
+    seq, n1 = e.exact_seq(20000, 0.5, random.Random(1))
+    assert n1 == 10000
+    assert e.encode(seq, 1, 2, 8) - 20000 < 40
+
+def check_exp406_adaptive_golomb():
+    e = load("exp406_adaptive_golomb")
+    # Golomb known lengths: m=1 unary x+1; m=4 (b=2,cutoff=0): x=0->3, x=4->4
+    assert [e.golomb_len(x, 1) for x in (0, 1, 5)] == [1, 2, 6]
+    assert e.golomb_len(0, 4) == 3 and e.golomb_len(4, 4) == 4
+    # m=3 (b=2,cutoff=1): r=0 gets 1 bit, r=1,2 get 2 bits
+    assert [e.golomb_len(x, 3) for x in (0, 1, 2, 3)] == [2, 3, 3, 3]
+    # geometric pmf normalises (mu=1 tail beyond 60 negligible)
+    assert abs(sum(e.pmf(x, 1.0) for x in range(60)) - 1) < 1e-15
+    # iid HMM ideal length near marginal entropy 3.400, below gamma 3.868
+    row, med = e.run_one(60000, 1.11, random.Random(406))
+    assert 3.30 < row["hmm"] < 3.50 and row["hmm"] < row["gamma"]
+    assert row["naive"] > 40 and med < 10  # mean/median split
+
 
 def main():
     check_ca()
@@ -8168,6 +8197,8 @@ def main():
     check_exp402_srpt_formula()
     check_exp403_golomb_rice()
     check_exp404_srpt_horizon()
+    check_exp405_arith_precision()
+    check_exp406_adaptive_golomb()
     print("experiment invariant tests passed")
 
 
