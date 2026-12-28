@@ -6800,6 +6800,43 @@ def check_exp348_aes_float32():
     assert r[1] < 0.05
 
 
+def check_exp349_gauss_circle():
+    e = load("exp349_gauss_circle")
+    # exact disk count vs brute force on small R
+    for R in range(1, 16):
+        brute = sum(1 for x in range(-R, R + 1) for y in range(-R, R + 1)
+                    if x * x + y * y <= R * R)
+        assert e.count_disk(R) == brute
+    # flat-boundary exact errors
+    for R in (10, 100):
+        assert e.count_diamond(R) - 2 * R * R == 2 * R + 1
+    # shifted count vs brute force
+    cx, cy, R = 0.37, 0.11, 12
+    brute = sum(1 for x in range(-R - 1, R + 2) for y in range(-R - 1, R + 2)
+                if (x - cx) ** 2 + (y - cy) ** 2 <= R * R)
+    assert e.count_shifted(R, cx, cy) == brute
+    # ellipse vs brute force
+    R = 10
+    brute = sum(1 for x in range(-2 * R, 2 * R + 1) for y in range(-R, R + 1)
+                if (x / (2 * R)) ** 2 + (y / (R / 2)) ** 2 <= 1.0 + 1e-12)
+    assert e.count_ellipse(R) == brute
+
+
+def check_exp350_aes_ftz():
+    e = load("exp350_aes_ftz_f16")
+    # FTZ zeroes subnormals, normal values survive; f16 subnormal survives
+    assert e.convert([1e-40], "f32")[0] > 0
+    assert e.convert([1e-40], "f32ftz")[0] == 0
+    assert e.convert([1e-40], "bf16")[0] > 0
+    assert e.convert([1e-7], "f16")[0] > 0
+    assert e.convert([1e-7], "f16ftz")[0] == 0
+    assert e.convert([1e-9], "f16")[0] == 0
+    # deep collapse in f16 at w=1e-9; boundary helper interpolates
+    incl, _ = e.run(e.homogeneous(1e-9), "f16", reps=200, seed=7)
+    assert incl > 0.95
+    assert abs(e.boundary({1e-4: 0.75, 4e-4: 0.25}) - 2e-4) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -7149,6 +7186,8 @@ def main():
     check_exp346_aes_boundary()
     check_exp347_three_distance()
     check_exp348_aes_float32()
+    check_exp349_gauss_circle()
+    check_exp350_aes_ftz()
     print("experiment invariant tests passed")
 
 
