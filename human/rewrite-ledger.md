@@ -65,3 +65,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp381+384 Fenwick読み書き非対称 | rewrite-exp381-fenwick.md | #99 (2026-12-29) https://25ch.jp/thread/13209/99 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798476006012619 (2026-12-29) | - | 毎時間リライト、驚き度4+追試384 |
 | exp385+388 台形則対Simpson尖点ずれ | rewrite-exp385-trapezoid-simpson.md | #100 (2026-12-29) https://25ch.jp/thread/13209/100 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798479868747739 (2026-12-29) | - | 毎時間リライト、驚き度3+追試388驚き度4 |
 | exp383+386 LZ最適パースと距離コスト | rewrite-exp383-lz-optimal.md | #101 (2026-12-29) https://25ch.jp/thread/13209/101 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798485451745939 (2026-12-29) | - | 毎時間リライト、驚き度3+追試386驚き度4 |
+| exp392+394 tombstone税と群探査の自己言及 | rewrite-exp392-tombstone-group.md | #102 (2026-12-29) https://25ch.jp/thread/13209/102 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798489359705539 (2026-12-29) | - | 毎時間リライト、驚き度4+追試394驚き度4 |

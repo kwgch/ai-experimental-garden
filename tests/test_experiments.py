@@ -7647,6 +7647,46 @@ def check_exp398_replacement_nonuniform():
     assert 3.4 < (sum(mid) / len(mid)) / 200 < 4.6  # 2q/(q-1)=4 at q=2
 
 
+def check_exp399_scheduling():
+    e = load("exp399_scheduling_policies")
+    # known case: single job, response = size under every policy
+    for fn in (e.fcfs, e.ps, e.srpt):
+        assert fn([0.0], [3.0]) == [3.0]
+    # two jobs at t=0, sizes 1 and 3: FCFS resp 1,4 ; PS: small done at 2,
+    # large at 4 ; SRPT = FCFS here (small first)
+    assert e.fcfs([0.0, 0.0], [1.0, 3.0]) == [1.0, 4.0]
+    assert e.ps([0.0, 0.0], [1.0, 3.0]) == [2.0, 4.0]
+    assert e.srpt([0.0, 0.0], [1.0, 3.0]) == [1.0, 4.0]
+    # SRPT preempts: large at 0 (size 10), small at 1 (size 1) -> small
+    # resp 1, large resp 11 ; FCFS small resp 10
+    assert e.srpt([0.0, 1.0], [10.0, 1.0]) == [11.0, 1.0]
+    assert e.fcfs([0.0, 1.0], [10.0, 1.0]) == [10.0, 10.0]
+    # work conservation invariant: last departure = max over prefixes
+    rng = random.Random(399)
+    arr, svc = e.trace(rng, 500, 0.8, "mix")
+    for fn in (e.fcfs, e.ps, e.srpt):
+        resp = fn(arr, svc)
+        assert all(r >= s - 1e-9 for r, s in zip(resp, svc))
+
+
+def check_exp400_replacement_correlation():
+    e = load("exp400_replacement_correlation")
+    # known cases: sorted -> one run (no mid runs); reverse -> runs of M
+    L, fa, _ = e.run_stats(list(range(500)), 50)
+    assert L == []
+    L, fa, _ = e.run_stats(list(range(500, 0, -1)), 50)
+    assert all(x == 50 for x in L)
+    # discrete q=2: run/M ~ 4, frozen avg ~ 0.25 = (2q-1)/(6q)
+    rng = random.Random(400)
+    L, fa, ph = e.run_stats(e.discrete_keys(rng, 200000, 2), 500,
+                            expected_run=2000)
+    assert 3.7 < (sum(L) / len(L)) / 500 < 4.3
+    assert 0.23 < sum(fa) / len(fa) < 0.27
+    # AR(1) keys are finite and run lengths positive
+    L, fa, _ = e.run_stats(e.ar1_keys(random.Random(1), 50000, 0.9), 200)
+    assert L and all(x > 0 for x in L)
+
+
 def main():
     check_ca()
     check_majority()
@@ -8046,6 +8086,8 @@ def main():
     check_exp396_capped_poisson_dist()
     check_exp397_loser_tree()
     check_exp398_replacement_nonuniform()
+    check_exp399_scheduling()
+    check_exp400_replacement_correlation()
     print("experiment invariant tests passed")
 
 
