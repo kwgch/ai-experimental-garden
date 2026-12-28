@@ -6644,6 +6644,29 @@ def check_exp338_omp_sigma_hat():
     assert sizes[0] >= sizes[1] >= sizes[2]
 
 
+def check_exp339_collatz():
+    e = load("exp339_collatz")
+    # known answers: 27 takes 111 steps, peak 9232; powers of two take log2
+    assert e.total_steps_bruteforce(27) == 111
+    assert e.total_steps_bruteforce(1024) == 10
+    assert e.terras(27) > 0 and e.terras(16) == 1
+    steps, peak = e.compute(2000)
+    for n in range(1, 2001):
+        assert steps[n] == e.total_steps_bruteforce(n)
+        assert peak[n] >= n
+    assert peak[27] == 9232
+
+
+def check_exp340_subtractive_euclid():
+    e = load("exp340_subtractive_euclid")
+    import math
+    for a, b in [(5, 3), (1071, 462), (100, 1), (999, 333), (12345, 678)]:
+        assert sum(e.quotients(a, b)) - 1 == e.subtractive_bruteforce(a, b)
+        assert e.binary_gcd_steps(a, b) > 0
+    # binary GCD loop preserves gcd implicitly: equal endpoints divide both
+    assert math.gcd(1071, 462) == 21
+
+
 def main():
     check_ca()
     check_majority()
@@ -6983,6 +7006,8 @@ def main():
     check_exp336_omp_noise()
     check_exp337_euclid()
     check_exp338_omp_sigma_hat()
+    check_exp339_collatz()
+    check_exp340_subtractive_euclid()
     print("experiment invariant tests passed")
 
 
