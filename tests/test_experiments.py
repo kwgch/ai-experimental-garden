@@ -7031,6 +7031,43 @@ def check_exp360_cdf_misspec():
     assert e.ks_distance(psample, statistics.mean(psample)) > 0.3
 
 
+def check_exp361_riffle():
+    e = load("exp361_riffle_shuffle")
+    # Eulerian known answers and row sums
+    assert e.eulerian(5) == [1, 26, 66, 26, 1]
+    assert sum(e.eulerian(10)) == math.factorial(10)
+    # Bayer-Diaconis known TV values for n=52
+    assert abs(e.tv_exact(52, 7) - 0.3341) < 0.001
+    assert abs(e.tv_exact(52, 5) - 0.9237) < 0.001
+    # TV decreases in k; small-n exact DP agrees with formula (binomial cut)
+    assert e.tv_exact(8, 3) > e.tv_exact(8, 4) > e.tv_exact(8, 5)
+    assert abs(e.exact_tv_small(6, 3, False) - e.tv_exact(6, 3)) < 1e-9
+    # perfect shuffle periods
+    assert e.perfect_period(52, "out") == 8
+    assert e.perfect_period(52, "in") == 52
+
+
+def check_exp362_sunday_bm():
+    e = load("exp362_sunday_bm")
+    rng = random.Random(362)
+    # brute-force agreement for every binary pattern of length 5
+    import itertools as _it
+    for pat in _it.product([0, 1], repeat=5):
+        pat = list(pat)
+        for _ in range(60):
+            text = [rng.randrange(2) for _ in range(50)]
+            ref = e.naive_hits(text, pat)
+            for name, fn in e.ALGOS:
+                comp, hits = fn(text, pat)
+                assert hits == ref, (name, pat, hits, ref)
+                assert comp >= 0
+    # known periodic counts: Sunday (left-to-right) collapses, rev does not
+    text = [0] * 2000
+    assert e.sunday(text, [0] * 19 + [1])[0] / 2000 > 9
+    assert e.sunday_rev(text, [0] * 19 + [1])[0] / 2000 < 0.6
+    assert e.bm(text, [0] * 20, True)[0] / 2000 > 19
+
+
 def main():
     check_ca()
     check_majority()
@@ -7392,6 +7429,8 @@ def main():
     check_exp358_cdf_tail()
     check_exp359_string_matching()
     check_exp360_cdf_misspec()
+    check_exp361_riffle()
+    check_exp362_sunday_bm()
     print("experiment invariant tests passed")
 
 
