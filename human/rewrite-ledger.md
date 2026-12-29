@@ -72,3 +72,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp423 方向最適化BFS切替タイミング | rewrite-exp423-direction-bfs.md | #106 (2026-12-29) https://25ch.jp/thread/13209/106 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798511007701399 (2026-12-29) | - | 毎時間リライト、驚き度4 |
 | exp425+428+430 座標降下崩壊は重み比の混合 | rewrite-exp430-rotation-mixing.md | #107 (2026-12-29) https://25ch.jp/thread/13209/107 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798516078991979 (2026-12-29) | - | 毎時間リライト、驚き度3+追試428/430 |
 | exp434 MG界面整列と発散 | rewrite-exp434-mg-interface.md | #108 (2026-12-29) https://25ch.jp/thread/13209/108 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798519772941739 (2026-12-29) | - | 毎時間リライト、驚き度4 |
+| exp436 SMC多様性はmoveで戻る | rewrite-exp436-smc-move.md | #109 (2026-12-29) https://25ch.jp/thread/13209/109 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798521178934209 (2026-12-29) | - | 毎時間リライト、驚き度3 |

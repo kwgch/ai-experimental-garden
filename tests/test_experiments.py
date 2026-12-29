@@ -8269,6 +8269,26 @@ def check_exp434_mg_coefficient_jump():
     assert rel < 1e-6
 
 
+def check_exp435_numerical_diff():
+    e = load("exp435_numerical_diff")
+    import math
+    # complex-step known derivative, no cancellation even at tiny h
+    assert abs(e.complex_step(1e-20) - e.EXACT) < 1e-14
+    # central difference at moderate h is accurate; kink splits one-sided
+    h = 1e-4
+    cen = (e.f(e.X+h)-e.f(e.X-h))/(2*h)
+    assert abs(cen - e.EXACT) < 1e-7
+    assert (abs(h)-abs(-h))/(2*h) == 0.0
+
+def check_exp436_smc_move():
+    e = load("exp436_smc_move")
+    # equal weights ESS/N=1; one dominant weight -> 1/N
+    assert abs(e.ess([1.0]*50) - 1.0) < 1e-12
+    assert abs(e.ess([1.0]+[0.0]*49) - 0.02) < 1e-12
+    # correlated ESS small run: rho=0.9 beats rho=0 clearly
+    assert e.boot_corr(0.9, N=4000, reps=2) > 5*e.boot_corr(0.0, N=4000, reps=2)
+
+
 def main():
     check_ca()
     check_majority()
@@ -8704,6 +8724,8 @@ def main():
     check_exp432_ntt_crt()
     check_exp433_particle_filter()
     check_exp434_mg_coefficient_jump()
+    check_exp435_numerical_diff()
+    check_exp436_smc_move()
     print("experiment invariant tests passed")
 
 
