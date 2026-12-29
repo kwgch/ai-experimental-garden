@@ -8411,6 +8411,33 @@ def check_exp446_lanczos_selective():
     r = e.run_case(e.SPECTRA["outlier5"], 40, 5.0, tau=1e-8)
     assert r["dot_checks"] == 40 * 41 // 2 and r["sub_ops"] < r["dot_checks"]
 
+def check_exp447_hopfield():
+    e = load("exp447_hopfield_capacity")
+    # single pattern is an exact attractor from 20% corruption
+    out = e.trial(64, 1, 0.2, random.Random(3))
+    assert out["m0"] == 1.0 and out["fixed"]
+    # matrix inverse known answer
+    inv = e.invert([[2.0, 0.0], [0.0, 4.0]])
+    assert abs(inv[0][0] - 0.5) < 1e-12 and abs(inv[1][1] - 0.25) < 1e-12
+    # correlated patterns: prototype overlap exceeds target overlap
+    outs = [e.trial(128, 10, 0.1, random.Random(s), corr=0.25)
+            for s in range(5)]
+    assert (statistics.mean([o["m_proto"] for o in outs])
+            > statistics.mean([o["m0"] for o in outs]) + 0.2)
+
+def check_exp448_aimd_queue():
+    e = load("exp448_aimd_queue")
+    assert e.jain([1, 1]) == 1.0
+    # discrete overshoot cycle at N=100, C=100 has mean util 1.5
+    mean, med = e.sync_overshoot(100, rounds=4000)
+    assert abs(mean - 1.5) < 0.01
+    # small-buffer drop-tail keeps squared RTT unfairness; delay control
+    # pins mean queue at target*C
+    r = e.aimd_queue(B=10, mode="droptail", T=1500.0)
+    assert r["ratio"] > 6.0
+    r = e.aimd_queue(B=2000, mode="delay", target=0.2, T=1500.0)
+    assert abs(r["q_mean"] - 20.0) < 2.0 and r["ratio"] > 3.0
+
 def main():
     check_ca()
     check_majority()
@@ -8858,6 +8885,8 @@ def main():
     check_exp444_hmc_t_random()
     check_exp445_aimd_fairness()
     check_exp446_lanczos_selective()
+    check_exp447_hopfield()
+    check_exp448_aimd_queue()
     print("experiment invariant tests passed")
 
 

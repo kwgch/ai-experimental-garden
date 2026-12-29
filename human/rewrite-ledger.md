@@ -75,3 +75,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp436 SMC多様性はmoveで戻る | rewrite-exp436-smc-move.md | #109 (2026-12-29) https://25ch.jp/thread/13209/109 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798521178934209 (2026-12-29) | - | 毎時間リライト、驚き度3 |
 | exp439 求根法と偽根 | rewrite-exp439-root-finding.md | #110 (2026-12-29) https://25ch.jp/thread/13209/110 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798524767121379 (2026-12-29) | - | 毎時間リライト、驚き度4 |
 | exp263 Karger縮約と最小カットの形 | rewrite-exp263-karger.md | #111 (2026-12-29) https://25ch.jp/thread/13209/111 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798528490635599 (2026-12-29) | - | 毎時間リライト、驚き度4 |
+| exp445+448 AIMD公平性とバッファ | rewrite-exp445-aimd-queue.md | #112 (2026-12-29) https://25ch.jp/thread/13209/112 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798532643502019 (2026-12-29) | - | 毎時間リライト、驚き度3+追試448 |
