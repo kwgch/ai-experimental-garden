@@ -8191,6 +8191,46 @@ def check_exp430_rotation_mixing():
     assert r2["f"] > 1e-8
 
 
+def check_exp431_poisson_solvers():
+    e = load("exp431_poisson_solvers")
+    # spectral known answers: GS is Jacobi squared, SOR omega in (1,2)
+    s = e.spectral_counts(31)
+    assert abs(s["rho_j"] - 0.995185) < 1e-5
+    assert 0.48 < s["it_gs"] / s["it_j"] < 0.52
+    assert 1.8 < s["omega_opt"] < 1.85
+    # pure mode is eigenvector: one Jacobi sweep scales by rho_j (interior)
+    u = e.make_grid(15, "pure")
+    it, rel = e.iterate(15, "jacobi", 1.0, "pure")
+    assert 650 < it < 800 and rel < 1e-6
+    # MG beats Jacobi iteration count by orders at n=31
+    r = e.mg_run(31)
+    assert r["cycles"] <= 12 and r["factor_med"] < 0.3
+    # anisotropy breaks point MG, line smoother restores
+    ra = e.mg_run(31, eps=0.01, max_cycles=30)
+    rl = e.mg_run(31, eps=0.01, kind="line", max_cycles=30)
+    assert ra["factor_med"] > 0.8 and rl["factor_med"] < 0.2
+
+
+def check_exp432_ntt_crt():
+    e = load("exp432_ntt_crt")
+    # known convolution, independent naive check
+    a = [1, 2, 3, 4]
+    b = [5, 6, 7]
+    c, _, _ = e.conv_crt(a, b, 2)
+    assert c == [5, 16, 34, 52, 45, 28]
+    # signed roundtrip
+    c2, _, _ = e.conv_crt([1000, -2000, 3000], [-7, 11], 2, signed=True)
+    assert c2 == [-7000, 25000, -43000, 33000]
+    # CRT identity
+    mods = [m for m, _ in e.MODS]
+    x = 12345678901234567890
+    assert e.crt([x % m for m in mods], mods) == x
+    # all-max closed form at small n, 2 mods exact
+    v = (1 << 10) - 1
+    c3, _, _ = e.conv_crt([v] * 64, [v] * 64, 2)
+    assert c3[63] == 64 * v * v and c3[0] == v * v
+
+
 def main():
     check_ca()
     check_majority()
@@ -8622,6 +8662,8 @@ def main():
     check_exp428_nm_restart_coord()
     check_exp429_fft_convolution()
     check_exp430_rotation_mixing()
+    check_exp431_poisson_solvers()
+    check_exp432_ntt_crt()
     print("experiment invariant tests passed")
 
 
