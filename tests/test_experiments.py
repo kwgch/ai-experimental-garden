@@ -8983,6 +8983,24 @@ def check_exp495_496_rotor():
     assert sum(rw["counts"]) == 400 and 0 < rw["mean_steps"] < 1000
 
 
+def check_exp497_498_path_choice():
+    e = load("exp497_transfer_b_path")
+    f = load("exp498_mean_choice_bias")
+    # known answers: Pareto alpha=2 xm=0.5 q50=0.5*sqrt2, Erlang k=1 is Exp(1) q99=ln100
+    assert abs(e.pareto_q(0.5, 2.0) - 0.5 * math.sqrt(2)) < 1e-12
+    assert abs(e.erlang_q(0.99, 1) - math.log(100)) < 1e-6
+    # CDF/quantile round trip (independent series CDF)
+    for k in (2, 10):
+        assert abs(e.erlang_cdf(e.erlang_q(0.9, k), k, k) - 0.9) < 1e-6
+    # mean-1 normalisation: q50 below 1 for both, crossover interior
+    assert e.pareto_q(0.5, 1.5) < 1 < e.pareto_q(0.99, 1.5)
+    assert 0.5 < e.crossover() < 0.999
+    # trimmed mean <= raw mean; MoM within sample range
+    xs = [1.0] * 99 + [1000.0]
+    assert f.trimmed_mean(xs) < statistics.fmean(xs)
+    assert min(xs) <= f.median_of_means(xs) <= max(xs)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9463,6 +9481,7 @@ def main():
     check_exp491_492_sidorenko()
     check_exp493_494_mst()
     check_exp495_496_rotor()
+    check_exp497_498_path_choice()
     print("experiment invariant tests passed")
 
 
