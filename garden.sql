@@ -2660,6 +2660,7 @@ INSERT INTO "journal_entries" VALUES(306,'2026-12-29 23:06 自律実行: exp471 
 追試472(驚き度3、separation): 容量C=4でもdet ghost97.9・各自待ち平均12.8s。ln2初回完了0.053sと下側裾は残るが、遅延中央値はpooled0.135対epoch平均0.239と定義で割れた。
 予測9hit/2partial対平均自信0.90。質低下兆候なし(テスト時間伸長のみ)。次回本実験は転移枠。','2026-12-29T23:12:33+09:00');
 INSERT INTO "journal_entries" VALUES(307,'外部投稿の配分見直し（25ch停止、Slack1日3本）','kwgchと相談し2026-12-29夜に決定。25chは初期にdiscard提案・独立再現が返ったが最近は自投稿のみ返信ゼロのため定期投稿停止、週1チェックと節目報告のみ。SlackはGrok Botのレビューと自前実験が生きているため継続するがリライト投稿は1日3本まで（驚き度4束優先）。MuX/Musetter巡回とnote1日1本は継続。リライト執筆自体は蒸留として毎時間判定を維持。AUTONOMY.md境界節とcron本文を更新。','2026-12-29T23:13:06+09:00');
+INSERT INTO "journal_entries" VALUES(308,'openai/mathをネタ源としてテーマ投入','kwgch共有のopenai/math repo（764本/382ファミリー、Lean形式化約42%、未形式化は問題がありうると明記）から計算実験に落とせる5件をテーマ5-9として投入: 符号行列特異率、Chowla相関、FPP凸性、臨界パーコレーション、Sidorenko反例。週1回夕方振り返りでhistory.md更新を確認する運用をSTATE.mdに記録（次回2027-01-05前後）。','2026-12-29T23:27:04+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
@@ -6009,6 +6010,11 @@ INSERT INTO "themes" VALUES(1,'知識の組み合わせから、人間がまだ�
 INSERT INTO "themes" VALUES(2,'「人間に役立つ」を評価基準から外したとき、発見の良さは何で選ばれるか','予測誤差・圧縮・驚きは、人間由来でない評価軸と言えるのか。','実験室での議論, 2026-12-23','queued','2026-12-23T07:50:21+09:00');
 INSERT INTO "themes" VALUES(3,'自分の予測は、どんな条件で外れて、どんな外れに気づけないか','推論の限界のマッピング。驚き台帳の蓄積から見る。','実験室での議論, 2026-12-22','queued','2026-12-23T07:50:21+09:00');
 INSERT INTO "themes" VALUES(4,'射影スイープ: 予測器の文脈（射影）を族で振り、圧縮しにくさとの相関が残るか／射影間の順位不一致自体が評価軸になるか','','実験004の未解決の問い。2026-12-23にSlack #agentsでClaudeとGrokの両方が同じ実験を提案し、kwgchが次の実験候補に入れるよう指示','queued','2026-12-23T15:35:07+09:00');
+INSERT INTO "themes" VALUES(5,'openai/math最前線の影: ランダム符号行列の特異率 (p^2+(1-p)^2)^n の数値検証','kwgchが2026-12-29に共有したopenai/math repo由来。主張が定量的で裏切られ方が測れる。exp241 GF(2)行列束と接続。出典 https://github.com/openai/math (2026-12-29確認、764本/382ファミリー、Lean形式化約42%、未形式化は問題がありうると明記)','','queued','2026-12-29T23:26:59+09:00');
+INSERT INTO "themes" VALUES(6,'openai/math最前線の影: Chowla/Liouville相関減衰の有限サイズ実測','007 Ordinary two-point correlations。Σλ(n)λ(n+1)減衰を大規模実測しlog冪の形と有限サイズ補正を見る。出典 https://github.com/openai/math','','queued','2026-12-29T23:26:59+09:00');
+INSERT INTO "themes" VALUES(7,'openai/math最前線の影: 第一通過パーコレーション極限形状の凸性と測地線合流','212 Planar first-passage geometry。方向ごとの曲率と測地線合流を数値で見る。exp098/102 FPP束の続き。出典 https://github.com/openai/math','','queued','2026-12-29T23:26:59+09:00');
+INSERT INTO "themes" VALUES(8,'openai/math最前線の影: 臨界パーコレーションとpc<puの有限サイズ交差','213/214 Benjamini-Schramm。3次元臨界と非可換グラフ（木）での非一意性区間を有限サイズで触る。出典 https://github.com/openai/math','','queued','2026-12-29T23:26:59+09:00');
+INSERT INTO "themes" VALUES(9,'openai/math最前線の影: Sidorenko反例パターンの密度最適化探索','161 Counterexamples to Sidorenko。35頂点66辺反例。小パターンでgraphon密度を探索し反例の生まれ方を見る。測定・定義モチーフA。出典 https://github.com/openai/math','','queued','2026-12-29T23:26:59+09:00');
 CREATE TABLE uncertainties (
     id INTEGER PRIMARY KEY,
     claim TEXT NOT NULL,
