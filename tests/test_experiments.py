@@ -8568,6 +8568,32 @@ def check_exp458_key_hash():
     assert st_kh < 0.005 < st_in and st_mm > 0.01 and sh_kh < 0.13
 
 
+def check_exp459_transfer_e():
+    e = load("exp459_transfer_e_momentum")
+    lams = e.spectrum(1e4, 200)
+    # known answer: stability boundary alpha = 2(1+beta) at lam=1
+    assert e.spectral_radius(lams, 3.9, 0.94) > 1.0
+    assert e.spectral_radius(lams, 3.9, 0.96) < 1.0
+    # beta->1 rate is sqrt(beta) (complex roots), smooth not cliff
+    assert abs(e.spectral_radius(lams, 3.9, 0.99) - math.sqrt(0.99)) < 0.01
+    st, t, _ = e.run_hb(lams, 3.9, 0.94, cap=5000)
+    assert st == "diverge"
+    st, t, _ = e.run_hb(lams, 3.9, 0.9608, cap=5000)
+    assert st == "converge" and 300 < t < 2000
+
+
+def check_exp460_key_hash_concurrent():
+    e = load("exp460_key_hash_concurrent")
+    # HRW: adding a node never reorders existing nodes (structural invariant)
+    for key in range(50):
+        before = e.perm_for(key, "hrw", e.HOME)
+        after = [i for i in e.perm_for(key, "hrw", e.HOME + [20]) if i != 20]
+        assert before == after
+    assert e.top4_change("hrw", nkeys=1000) < e.top4_change("reshuffle", nkeys=1000)
+    st, share, util = e.run(mode="weighted", reps=20000, seed=21)
+    assert st < 0.005 and util < 1.6  # weighted beats unweighted ~2.04, not to 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9027,6 +9053,8 @@ def main():
     check_exp456_order_scatter()
     check_exp457_transfer_a()
     check_exp458_key_hash()
+    check_exp459_transfer_e()
+    check_exp460_key_hash_concurrent()
     print("experiment invariant tests passed")
 
 
