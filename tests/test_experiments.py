@@ -9060,6 +9060,28 @@ def check_exp501_502_axelrod():
     assert abs(e.q50(out) - 5.5) < 1e-9
 
 
+
+def check_exp503_504_unseen():
+    e = load("exp503_unseen_species")
+    f = load("exp504_unseen_scaling")
+    # known answer: uniform S=n=10000 analytic S_obs = S(1-(1-1/S)^n) = 6321.4
+    sobs, f1, f2, unseen = e.expected_stats(e.zipf_probs(10000, 0.0), 10000)
+    assert abs(sobs - 10000 * (1 - (1 - 1 / 10000) ** 10000)) < 1e-6
+    assert abs(unseen - (1 - 1 / 10000) ** 10000) < 1e-9
+    # Good-Turing identity in expectation: E[f1]/n vs unseen mass, ratio ~1
+    for alpha in (0.0, 1.0, 1.5):
+        _, f1a, _, un = e.expected_stats(e.zipf_probs(10000, alpha), 10000)
+        assert abs(f1a / 10000 / un - 1) < 0.001
+    # Chao1 plugin: uniform recovers S, Zipf alpha=1.5 recovers <20%
+    for alpha, lo, hi in ((0.0, 9900, 10100), (1.5, 1300, 1700)):
+        s_, f1_, f2_, _ = e.expected_stats(e.zipf_probs(10000, alpha), 10000)
+        assert lo < e.chao1(s_, f1_, f2_) < hi
+    # invariant: chao1 >= sobs, probs normalize, both files agree on chao1
+    assert e.chao1(100, 40, 10) >= 100
+    assert abs(sum(f.zipf_probs(1000)) - 1) < 1e-12
+    assert e.chao1(500, 200, 50) == f.chao1(500, 200, 50)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9543,6 +9565,7 @@ def main():
     check_exp497_498_path_choice()
     check_exp499_500_conformal()
     check_exp501_502_axelrod()
+    check_exp503_504_unseen()
     print("experiment invariant tests passed")
 
 
