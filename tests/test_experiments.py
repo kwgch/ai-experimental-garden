@@ -8786,6 +8786,35 @@ def check_exp477_478_inequality():
         assert abs(a[k] - b[k]) < 1e-12
 
 
+def check_exp479_480_chowla():
+    e = load("exp479_chowla_liouville")
+    lam, mu = e.lambda_mu(2000)
+    # known values (OEIS A008836 / A008683), n=1..
+    assert list(lam[1:21]) == [1, -1, -1, 1, -1, 1, -1, -1, 1, 1,
+                               -1, -1, -1, 1, 1, 1, -1, -1, -1, -1]
+    assert list(mu[1:21]) == [1, -1, -1, 0, -1, 1, -1, 0, 0, 1,
+                              -1, 0, -1, 1, 1, 0, -1, 0, -1, 0]
+    # independent brute force by trial division
+    def brute(n):
+        om, sq, d, m = 0, True, 2, n
+        while d * d <= m:
+            c = 0
+            while m % d == 0:
+                m //= d; c += 1
+            om += c
+            if c >= 2:
+                sq = False
+            d += 1
+        if m > 1:
+            om += 1
+        return (-1) ** om, (0 if not sq else (-1) ** om)
+    for n in range(1, 2001):
+        bl, bm = brute(n)
+        assert int(lam[n]) == bl and int(mu[n]) == bm, n
+    # invariant: lambda(2m) = -lambda(m); mu zero iff not squarefree count
+    assert all(int(lam[2 * m]) == -int(lam[m]) for m in range(1, 1000))
+
+
 def main():
     check_ca()
     check_majority()
@@ -9257,6 +9286,7 @@ def main():
     check_exp473_474_winner()
     check_exp475_476_sign_matrix()
     check_exp477_478_inequality()
+    check_exp479_480_chowla()
     print("experiment invariant tests passed")
 
 
