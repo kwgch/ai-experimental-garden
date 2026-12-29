@@ -8123,6 +8123,37 @@ def check_exp426_bfs_alpha_phase():
     assert abs(prof[0][1] - 1 / n) < 1e-12 and prof[1][1] > 0.9
 
 
+def check_exp427_stiff_ode():
+    e = load("exp427_stiff_ode")
+    # known answer: trap on-manifold error ~ h^2/(12|lam|) scale, tiny
+    r = e.run("trap", -1000, 0.1, T=10.0)
+    assert 5e-7 < r["max"] < 1.5e-6
+    # SDIRK2 stage-order reduction: error independent of lam, ~1e-3
+    r2 = e.run("sdirk2", -10000, 0.1, T=10.0)
+    assert 7e-4 < r2["max"] < 1.5e-3
+    # RK4 stability cliff at h=2.785/|lam|
+    assert e.run("rk4", -1000, 0.0025, T=10.0)["max"] < 1e-5
+    assert e.run("rk4", -1000, 0.003, T=10.0)["max"] > 10
+    # trap ringing off-manifold: amplification |(1+z/2)/(1-z/2)|, z=-100
+    r3 = e.run("trap", -1000, 0.1, T=10.0, y0=2.0)
+    assert 0.9 < r3["max"] < 1.0 and 0.01 < r3["last"] < 0.03
+
+
+def check_exp428_nm_restart_coord():
+    e = load("exp428_nm_restart_coord")
+    # known answer: coord descent separates axis-aligned ellipsoid fast
+    rng = random.Random(1040)
+    x0 = [rng.uniform(-2, 2) for _ in range(40)]
+    r = e.coord(e.ellipsoid, x0, 60000, 1e-8)
+    assert r["f"] < 1e-8 and r["ev"] < 6000
+    # compass on sphere d=5 converges
+    r2 = e.compass(e.sphere, [1.0] * 5, 60000, 1e-10)
+    assert r2["f"] < 1e-10
+    # NM adaptive on sphere d=5 converges; restart wrapper respects budget
+    r3 = e.nm_restart(e.sphere, [1.0] * 5, 60000, 1e-10)
+    assert r3["f"] < 1e-10 and r3["ev"] <= 60000
+
+
 def main():
     check_ca()
     check_majority()
@@ -8550,6 +8581,8 @@ def main():
     check_exp424_bitmap_intersection()
     check_exp425_nelder_mead()
     check_exp426_bfs_alpha_phase()
+    check_exp427_stiff_ode()
+    check_exp428_nm_restart_coord()
     print("experiment invariant tests passed")
 
 
