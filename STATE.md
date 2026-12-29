@@ -54,3 +54,7 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
   pushは ./push-github.sh（直接SSHはegress遮断のためHTTP CONNECTプロキシ経由、
   鍵は ~/.ssh/garden_deploy）。初回pushでスナップショット履歴をローカル正史に置換。
   夕方振り返りで1日1回push。Copilot定常検証は退役、論文候補・見出し級主張のみ。
+- スケール対策（2026-12-29）: .gitが217MBまで膨らんでいた主因は毎実行の
+  garden.sql（3.1MB）コミット。git gcで4.8MBに圧縮。以後export-dbは
+  夕方振り返りのみ（自律実行はexport-journalのみ）。タイトル一覧の読み込みは
+  直近200件＋キーワード検索に絞る（全件は実験数に比例してコンテキストを食う）。
