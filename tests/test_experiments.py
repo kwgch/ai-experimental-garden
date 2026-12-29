@@ -8356,6 +8356,33 @@ def check_exp442_nested_random_quad():
     v, c = e.adaptive(lambda x: math.exp(x), 0, 1, 1e-10)
     assert abs(v - (math.e - 1)) < 1e-9
 
+def check_exp443_lanczos_ghost():
+    e = load("exp443_lanczos_ghost")
+    # Sturm count on known tridiagonal: diag 0, off 1, k=3 eigs -sqrt2,0,sqrt2
+    assert e.count_less([0,0,0],[1,1],-1.5)==0
+    assert e.count_less([0,0,0],[1,1],-1.0)==1
+    assert e.count_less([0,0,0],[1,1],0.5)==2
+    ev=e.tridiag_eigs([0,0,0],[1,1])
+    assert abs(ev[0]+math.sqrt(2))<1e-9 and abs(ev[2]-math.sqrt(2))<1e-9
+    # reorthogonalized Lanczos keeps orthogonality; plain outlier ghosts exceed 1
+    g,loss,pair,top=e.run_case("outlier5",40,reorth=True)
+    assert g==1 and loss<1e-12
+    g2,loss2,pair2,top2=e.run_case("outlier5",40)
+    assert g2>=3 and loss2>0.1
+
+
+def check_exp444_hmc_t_random():
+    e = load("exp444_hmc_t_random")
+    # fixed T=2pi resonance vs uniform T recovery, short chains
+    r=e.gauss_chain("fixed2pi",iters=800,seed=1)
+    assert r["esjd"]<0.05 and r["lag1"]>0.9
+    r2=e.gauss_chain("unif02pi",iters=800,seed=1)
+    assert 1.5<r2["esjd"]<2.5 and abs(r2["lag1"])<0.25
+    # T draws respect their supports
+    rng=random.Random(0)
+    assert all(0<=e.draw_T("unif02pi",rng)<=2*math.pi for _ in range(50))
+    assert all(0.8*2*math.pi<=e.draw_T("jitter2pi",rng)<=1.2*2*math.pi for _ in range(50))
+
 
 def main():
     check_ca()
@@ -8800,6 +8827,8 @@ def main():
     check_exp440_quadrature_panels()
     check_exp441_hmc_scaling()
     check_exp442_nested_random_quad()
+    check_exp443_lanczos_ghost()
+    check_exp444_hmc_t_random()
     print("experiment invariant tests passed")
 
 
