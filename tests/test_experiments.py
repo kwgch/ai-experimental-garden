@@ -8230,6 +8230,44 @@ def check_exp432_ntt_crt():
     c3, _, _ = e.conv_crt([v] * 64, [v] * 64, 2)
     assert c3[63] == 64 * v * v and c3[0] == v * v
 
+def check_exp433_particle_filter():
+    e = load("exp433_particle_filter")
+    import math, random
+    # analytic ESS ratio known values
+    assert abs(e.analytic_ratio(1.0, False) - math.sqrt(3) / 2) < 1e-12
+    assert abs(e.analytic_ratio(0.5, False) - 0.6) < 1e-12
+    # equal weights -> ESS/N = 1, max weight 1/N
+    r, mw = e.ess_ratio([0.0] * 100)
+    assert abs(r - 1.0) < 1e-12 and abs(mw - 0.01) < 1e-12
+    # offspring counts sum to N for all methods, systematic near-exact
+    rng = random.Random(0)
+    w = [0.1, 0.2, 0.3, 0.4]
+    for method in ("multinomial", "systematic", "stratified"):
+        c = e.offspring(w, method, rng)
+        assert sum(c) == 4
+    # tempering K=1 equals bootstrap unique count bound
+    min_ess, uniq = e.temper(5, 500, 1, seed=3)
+    assert 0 < min_ess < 1 and 0 < uniq <= 500
+
+
+def check_exp434_mg_coefficient_jump():
+    e = load("exp434_mg_coefficient_jump")
+    # constant coefficient: Galerkin coarse stencil row sums ~ boundary only,
+    # interior row sum near 0 (constant in null space of interior operator)
+    level = e.fine_stencil(15, 15, lambda i, j: 1.0)
+    coarse = e.galerkin(level)
+    assert coarse[0] == 7 and coarse[1] == 7
+    row = coarse[2][3][3]
+    assert abs(sum(row.values())) < 1e-9
+    assert row[(0, 0)] > 0
+    # small MG runs converge for const and semicoarsening anisotropy
+    c, fac, rel = e.mg_run(15, lambda i, j: 1.0, "sample")
+    assert rel < 1e-6 and fac < 0.5
+    c, fac, rel = e.semi_run(15, 0.01)
+    assert rel < 1e-6 and fac < 0.5
+    c, fac, rel = e.mg3d(7)
+    assert rel < 1e-6
+
 
 def main():
     check_ca()
@@ -8664,6 +8702,8 @@ def main():
     check_exp430_rotation_mixing()
     check_exp431_poisson_solvers()
     check_exp432_ntt_crt()
+    check_exp433_particle_filter()
+    check_exp434_mg_coefficient_jump()
     print("experiment invariant tests passed")
 
 
