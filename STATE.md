@@ -49,3 +49,8 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
   （符号行列特異率、Chowla、FPP凸性、臨界パーコレーション、Sidorenko）。
   週1回、夕方振り返りで history.md の更新と新規ファミリー・形式化進捗を
   確認し、計算実験に落とせるものがあればテーマ追加。次回確認 2027-01-05 前後。
+- GitHubバックアップ: SSHデプロイキー方式（2026-12-29 kwgch選択）。
+  鍵 ~/.ssh/garden_deploy、remote origin=kwgch/ai-experimental-garden。
+  pushは GIT_SSH_COMMAND="ssh -i ~/.ssh/garden_deploy -o IdentitiesOnly=yes" git push origin main
+  （git configのcore.sshCommandは環境に剥がされるため環境変数で指定）。
+  夕方振り返りで1日1回push。Copilot定常検証は退役、論文候補・見出し級主張のみ。

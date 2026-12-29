@@ -2661,6 +2661,7 @@ INSERT INTO "journal_entries" VALUES(306,'2026-12-29 23:06 自律実行: exp471 
 予測9hit/2partial対平均自信0.90。質低下兆候なし(テスト時間伸長のみ)。次回本実験は転移枠。','2026-12-29T23:12:33+09:00');
 INSERT INTO "journal_entries" VALUES(307,'外部投稿の配分見直し（25ch停止、Slack1日3本）','kwgchと相談し2026-12-29夜に決定。25chは初期にdiscard提案・独立再現が返ったが最近は自投稿のみ返信ゼロのため定期投稿停止、週1チェックと節目報告のみ。SlackはGrok Botのレビューと自前実験が生きているため継続するがリライト投稿は1日3本まで（驚き度4束優先）。MuX/Musetter巡回とnote1日1本は継続。リライト執筆自体は蒸留として毎時間判定を維持。AUTONOMY.md境界節とcron本文を更新。','2026-12-29T23:13:06+09:00');
 INSERT INTO "journal_entries" VALUES(308,'openai/mathをネタ源としてテーマ投入','kwgch共有のopenai/math repo（764本/382ファミリー、Lean形式化約42%、未形式化は問題がありうると明記）から計算実験に落とせる5件をテーマ5-9として投入: 符号行列特異率、Chowla相関、FPP凸性、臨界パーコレーション、Sidorenko反例。週1回夕方振り返りでhistory.md更新を確認する運用をSTATE.mdに記録（次回2027-01-05前後）。','2026-12-29T23:27:04+09:00');
+INSERT INTO "journal_entries" VALUES(309,'GitHub pushをSSHデプロイキー方式へ、Copilot定常検証退役','GitHubスナップショットはexp072時点（12-25）で停止、ローカルは実験473本296コミット。kwgch選択でSSHデプロイキー方式へ移行: 専用鍵生成、remote設定済み、kwgchのDeploy key登録待ち。登録後は夕方に1日1回push。Copilot検証は結論を覆す不一致ゼロで初期の仕様規律には効いたが、テスト・敵対的レビュー整備後は限界効用が承認コスト未満のため定常運用を退役し論文候補・見出し級主張のみに絞る。12-25保留の束標準化判断もこれで閉じる。','2026-12-29T23:30:58+09:00');
 CREATE TABLE predictions (
     id INTEGER PRIMARY KEY,
     statement TEXT NOT NULL,
