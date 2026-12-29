@@ -8032,6 +8032,60 @@ def check_exp422_alias_hybrid():
     assert abs(r["ph"] - 0.125) < 1e-9
 
 
+def check_exp423_direction_bfs():
+    e = load("exp423_direction_bfs")
+    # path graph: TD examines each directed edge once = 2(n-1);
+    # BU scans all unvisited each level -> quadratic, strictly worse
+    n = 200
+    adj = [[] for _ in range(n)]
+    for i in range(n - 1):
+        adj[i].append(i + 1)
+        adj[i + 1].append(i)
+    r = e.bfs_costs(adj, 0)
+    assert r["td"] == 2 * (n - 1) and r["visited"] == n
+    assert r["bu"] > 10 * r["td"] and r["hybrid"] == r["td"]
+    # star: center source, TD = 2(n-1); BU from leaves level scans 1 each
+    adj = [[i for i in range(1, n)]] + [[0] for _ in range(n - 1)]
+    r = e.bfs_costs(adj, 0)
+    assert r["td"] == 2 * (n - 1) and r["bu"] == n - 1  # leaves scan 1 edge, then none unvisited
+    # invariant: hybrid never exceeds max(td, bu) levelwise sum bound,
+    # and visited matches an independent BFS on a random graph
+    adj, src = e.build("ba", 2000, random.Random(3))
+    r = e.bfs_costs(adj, src)
+    seen = {src}
+    frontier = [src]
+    while frontier:
+        nxt = []
+        for u in frontier:
+            for w in adj[u]:
+                if w not in seen:
+                    seen.add(w)
+                    nxt.append(w)
+        frontier = nxt
+    assert r["visited"] == len(seen) == 2000
+    assert r["hybrid"] <= max(r["td"], r["bu"])
+
+
+def check_exp424_bitmap_intersection():
+    e = load("exp424_bitmap_intersection")
+    # identical sparse sets: merge steps = |A| (every step matches),
+    # gallop still pays log probes, roaring array-array = merge
+    a = list(range(0, 100000, 100))
+    r = e.analyze(a, list(a))
+    assert r["out"] == len(a) and r["merge"] == len(a)
+    assert r["roar"] == r["merge"] and r["gallop"] > r["merge"]
+    assert r["probe"] == len(a) and r["raw"] == e.U // 64
+    # disjoint interleaved: merge = 2|A|-1 steps, out = 0
+    b = list(range(50, 100000, 100))
+    r = e.analyze(a, b)
+    assert r["out"] == 0 and r["merge"] == 2 * len(a) - 1
+    # dense chunk vs sparse probe: array-bitmap roaring = |small| exactly
+    big = list(range(65536))
+    small = [0, 1000, 2000, 70000]
+    r = e.analyze(small, big)
+    assert r["out"] == 3 and r["roar"] == 3  # chunk0 probe 3, chunk1 vs empty = 0
+
+
 def main():
     check_ca()
     check_majority()
@@ -8455,6 +8509,8 @@ def main():
     check_exp420_bwt_zerorun()
     check_exp421_bitmap_containers()
     check_exp422_alias_hybrid()
+    check_exp423_direction_bfs()
+    check_exp424_bitmap_intersection()
     print("experiment invariant tests passed")
 
 

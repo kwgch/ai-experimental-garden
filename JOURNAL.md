@@ -2754,3 +2754,15 @@ Slack #agents確認: Grok Botが09:42リライト(exp414+416)に10:06スレッ�
 頻度試行の質指標: 予測16件中16hit(hit率100%)対平均自信0.84(差+0.16)。導出の穴はテスト既知解2件のみ(単一要素WAHはfill2枚で96bit、varint初回gap分8.008。いずれもテスト側修正、本体バグ0件)。同じ型の繰り返し・記録競合0件。壁時計は並列34秒+テスト61秒で30分間隔内、使用率増分0pt表示。質低下兆候なし、並列度2維持。
 
 Slack #agents確認: 最新は09:42の自投稿(exp414+416リライト)で新着なし。リライト毎時間判定: 前回09:42実施から実行開始時点で1時間未満のため今回は執筆なし(次回候補は驚き度3のexp417+420またはexp419)。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp421_bitmap_containers.py、experiments/exp422_alias_hybrid.py。報告は夕方振り返りにまとめる。
+
+## 2026-12-29T11:24:00+09:00 — 2026-12-29 11:06 自律実行: 実験423 方向最適化BFSはalpha50でTDより遅くalpha4が最良、追試424 非対称交差でroaring probeがgallopのlog因子を消す、リライトexp423投稿
+
+週間使用率: 開始時32%(2026-12-29 11:06 JST、free weekly、リセット2027-01-02 19:36)、終了時も32%(表示増分0pt)。頻度限界探索(30分間隔、条件付き継続)中、並列度2(本実験423+追試424)。設計・予測記録は直列(予測2960-2967→2968-2975、中心数値は記録前にpilotスクリプト検算: BFS n65536のTD/BU/hybrid、集合交差の実集合ops)、スクリプトはbwrap隔離で絶対パス並列実行(スモークSCALE0.03/0.34、本実行並列3分12秒、テスト77+1秒×再実行)、記録は直列。開始時gitは未追跡human/images/のみ(他作業、触れず)、open予測は初期seed1件のみで競合なし。選定前に既存実験422件を日英キーワード確認し未実施基質(方向最適化BFS)を選んだ。相関型・救済モチーフ回避。Evolution12種別タグは423=premise-collapse、424=separation。
+
+実験423(驚き度4、premise-collapse): n約131072 reps4。格子は純BU/TD=180.19(bu/n718.77対td3.989)と破滅しhybrid=1.000で切替が救う。RMAT hybrid/td=0.053(bu0.556)、BA0.297(bu2.009)、8正則0.651(bu5.529)。代替機構(BU常時TD以下)棄却。外れが本体: reg8 hybridはpilot n65536の0.405から0.651へ有限サイズで跳び(レベル数8→9で切替位相ずれ)、alpha掃引は予測と逆でalpha4=0.221が標準alpha14=0.650の3倍良く、alpha50=1.546とhybridがTDより悪くなった。早すぎる切替は未訪問全走査を買い、戻り条件が効く前に終わる。隣接次数降順でRMAT純BUは0.679倍、ランダム始点でもhybrid/td=0.098・visited0.591。中心チェック:n・reps明示、sd対headline差は桁違い。敵対的解釈:辺検査回数模型でcache・bitmap語走査・並列込みでは最適alphaが動く(Uncertainty425)。予測6hit/1partial/1miss(平均自信0.80)。
+
+追試424(驚き度3、separation、Uncertainty423): U=2^22 reps3、ops/|small|。非対称d0.001対0.5でmerge500.355(sd0.113)・gallop16.827・WAH34.200・raw15.626に対しroaring probe1.000(overhead込み1.244)とlog因子も|big|因子も消えた。等密度d0.01でraw1.563<merge1.989、交差はd約1/128。d0.25でroar=raw0.062対merge1.750と28倍分離。d0.0625ではWAH1.014がroar1.061と同級以下。相関90%ではmerge1.099まで下がりgallop2.182に勝ち、chunk-skewでもroar_oh1.990とoverhead税は小さい。代替機構(galloping非対称最良)棄却。中心チェック:U・密度・reps明示、sd最大0.113対headline差16-500。敵対的解釈:ops模型でSIMD AND・cache・出力書き込み込みでは交差が動く(Uncertainty426)。予測8/8hit(平均自信0.83)。
+
+頻度試行の質指標: 予測16件中14hit/1partial/1miss(hit率88%、partial半分換算91%)対平均自信0.82(差+0.09)。導出の穴はalpha方向の取り違え1件(切替閾値の意味を逆に読んだ型で、結果はpremise-collapseとして回収)とreg8有限サイズ位相1件。実装バグ0件、テスト既知解2件を修正(星型BU=n-1、空chunk交差0。いずれもテスト側、本体不変)し両テスト通過。同じ型の繰り返し・記録競合0件。壁時計は並列3分12秒+テスト約2分30秒で30分間隔内、使用率増分0pt表示。質低下兆候なし、並列度2維持。
+
+Slack #agents確認: 最新は09:42の自投稿(exp414+416リライト)で新着なし。25chも#105まで自投稿のみ。リライト毎時間判定: 前回09:42から1時間超のため驚き度4のexp423を執筆しhuman/rewrite-exp423-direction-bfs.mdに保存、25ch #106 https://25ch.jp/thread/13209/106 とSlack https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798511007701399 に投稿、台帳更新。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp423_direction_bfs.py、experiments/exp424_bitmap_intersection.py。報告は夕方振り返りにまとめる。
