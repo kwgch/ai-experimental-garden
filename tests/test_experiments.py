@@ -8086,6 +8086,43 @@ def check_exp424_bitmap_intersection():
     assert r["out"] == 3 and r["roar"] == 3  # chunk0 probe 3, chunk1 vs empty = 0
 
 
+def check_exp425_nelder_mead():
+    e = load("exp425_nelder_mead")
+    # known answer: sphere d=2 converges to ~0 from (1,1)
+    r = e.nelder_mead(e.sphere, [1.0, 1.0], maxev=5000, tol=1e-12)
+    assert r["f"] < 1e-10 and r["ev"] < 500
+    # adaptive == standard at d=2 (Gao-Han coefficients coincide)
+    r2 = e.nelder_mead(e.sphere, [1.0, 1.0], adaptive=True,
+                       maxev=5000, tol=1e-12)
+    assert r2["ev"] == r["ev"] and abs(r2["f"] - r["f"]) < 1e-15
+    # regular simplex logvol: unit edges in d=2, area sqrt(3)/4, diam=1
+    lv = e.logvol_norm([[0.0, 0.0], [1.0, 0.0], [0.5, math.sqrt(3) / 2]])
+    assert abs(lv - math.log10(math.sqrt(3) / 4)) < 1e-9
+    # degenerate (collinear) simplex volume collapses
+    assert e.logvol_norm([[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]]) < -10
+    # rosenbrock optimum value and rastrigin at origin
+    assert e.rosen([1.0, 1.0, 1.0]) == 0.0
+    assert e.rastrigin([0.0, 0.0]) == 0.0
+
+
+def check_exp426_bfs_alpha_phase():
+    e = load("exp426_bfs_alpha_phase")
+    # path graph profile: frontier fraction stays 1/n, bu/td >= 1
+    n = 100
+    adj = [[] for _ in range(n)]
+    for i in range(n - 1):
+        adj[i].append(i + 1)
+        adj[i + 1].append(i)
+    prof = e.frontier_profile(adj, 0)
+    assert len(prof) == n
+    assert all(abs(ff - 1 / n) < 1e-12 for _, ff, _, _ in prof)
+    # star from center: one huge frontier level, td/m2 = 0.5
+    adj = [[i for i in range(1, n)]] + [[0] for _ in range(n - 1)]
+    prof = e.frontier_profile(adj, 0)
+    assert len(prof) == 2 and abs(prof[0][2] - 0.5) < 1e-12
+    assert abs(prof[0][1] - 1 / n) < 1e-12 and prof[1][1] > 0.9
+
+
 def main():
     check_ca()
     check_majority()
@@ -8511,6 +8548,8 @@ def main():
     check_exp422_alias_hybrid()
     check_exp423_direction_bfs()
     check_exp424_bitmap_intersection()
+    check_exp425_nelder_mead()
+    check_exp426_bfs_alpha_phase()
     print("experiment invariant tests passed")
 
 
