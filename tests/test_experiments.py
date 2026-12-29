@@ -8638,6 +8638,22 @@ def check_exp463_retry_metastable():
     assert r3["copies_per_fresh"] < 1.3
 
 
+def check_exp465_466_hedged():
+    e = load("exp465_hedged_requests")
+    f = load("exp466_hedge_feedback")
+    # known case: exp hedged p99 analytic 2.649, ratio 1.74 (small-n band)
+    r = e.run("exp", n=60000, seeds=(11,))
+    assert 1.55 < r["median"]["p99_ratio"] < 1.95, r
+    assert abs(r["median"]["extra"] - 0.5) < 0.02, r
+    assert r["median"]["p50_change"] < 0.02, r
+    # structural: identical-copy rho=1 gives no gain at all
+    assert abs(e.correlated(1.0, n=60000, seeds=(11,)) - 1.0) < 0.05
+    # breakeven algebra: (1-r)/(1-1.5r)=R at returned r
+    for R in (3.92, 1.74):
+        r0 = f.breakeven_rho(R, 1.5)
+        assert abs((1 - r0) / (1 - 1.5 * r0) - R) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -9102,6 +9118,7 @@ def main():
     check_exp461_transfer_j()
     check_exp462_weighted_gamma()
     check_exp463_retry_metastable()
+    check_exp465_466_hedged()
     print("experiment invariant tests passed")
 
 
