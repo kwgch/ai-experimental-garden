@@ -9000,6 +9000,25 @@ def check_exp497_498_path_choice():
     assert f.trimmed_mean(xs) < statistics.fmean(xs)
     assert min(xs) <= f.median_of_means(xs) <= max(xs)
 
+def check_exp499_500_conformal():
+    e = load("exp499_conformal_conditional")
+    f = load("exp500_mondrian_shift")
+    # known answers: k=ceil((n+1)(1-alpha)); exact marginal 900/1000, 18/20
+    assert e.conformal_k(999, 0.10) == 900
+    assert e.conformal_k(19, 0.10) == 18
+    assert e.conformal_k(999, 0.50) == 500
+    # independent integration: q90 of |sigma(X) eps| mixture is 2.6684
+    assert abs(e.true_cov(2.6684) - 0.90) < 0.001
+    assert e.true_cov(0.0) == 0.0 and e.true_cov(50.0) > 0.9999
+    # sigma ratio 5x across x range drives conditional split
+    assert e.sigma(1.0) / e.sigma(0.0) == 5.0
+    # Mondrian bin quantiles are monotone in bin index for heteroskedastic cal
+    cal = [(i / 3000, (0.5 + 2 * i / 3000) * ((i % 7) - 3)) for i in range(3000)]
+    qs = f.bin_qs(cal, 3)
+    assert qs[0] < qs[1] < qs[2]
+    cov, wid = f.evaluate([1.0], 1, [(0.1, 0.5), (0.9, 2.0)])
+    assert cov == 0.5 and wid == 2.0
+
 
 def main():
     check_ca()
@@ -9482,6 +9501,7 @@ def main():
     check_exp493_494_mst()
     check_exp495_496_rotor()
     check_exp497_498_path_choice()
+    check_exp499_500_conformal()
     print("experiment invariant tests passed")
 
 
