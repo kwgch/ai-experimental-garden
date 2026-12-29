@@ -8331,6 +8331,31 @@ def check_exp440_quadrature_panels():
     v, err, n = e.adaptive_simpson(lambda x: math.exp(x), 0, 1, 1e-10)
     assert abs(v - (math.e - 1)) < 1e-9
 
+def check_exp441_hmc_scaling():
+    e = load("exp441_hmc_scaling")
+    # resonance invariant: T=2pi returns to start (ESJD ~ 0, acc ~ 1)
+    r = e.hmc_gaussian(20, 0.05, T=2*math.pi, reps=100)
+    assert r["acc"] > 0.95 and r["esjd"] < 0.01
+    # stability cliff: eps*freq_max = 2.1 > 2 kills acceptance
+    r = e.aniso(False, 0.21, reps=100)
+    assert r["acc"] < 0.05
+    # mass matrix restores acceptance at larger eps
+    r = e.aniso(True, 0.3, reps=200)
+    assert r["acc"] > 0.8 and r["esjd_slow"] > 1.0
+
+def check_exp442_nested_random_quad():
+    e = load("exp442_nested_random_quad")
+    # CC weights integrate constants exactly; nested nodes reuse
+    assert abs(sum(e.cc_weights(32)) - 2.0) < 1e-12
+    assert abs(e.cc(lambda x: 1.0, 16) - 1.0) < 1e-12
+    assert abs(e.cc(math.sqrt, 128) - 2/3) < 1e-7
+    # alias blindness of deterministic panels, cured by CC at N=512
+    v, c = e.panels(lambda x: math.sin(2*math.pi*128*x + 0.37)**2, 32)
+    assert abs(v - 0.130766) < 1e-5
+    assert abs(e.cc(lambda x: math.sin(2*math.pi*128*x + 0.37)**2, 512) - 0.5) < 1e-6
+    v, c = e.adaptive(lambda x: math.exp(x), 0, 1, 1e-10)
+    assert abs(v - (math.e - 1)) < 1e-9
+
 
 def main():
     check_ca()
@@ -8773,6 +8798,8 @@ def main():
     check_exp438_dual_ad()
     check_exp439_root_finding()
     check_exp440_quadrature_panels()
+    check_exp441_hmc_scaling()
+    check_exp442_nested_random_quad()
     print("experiment invariant tests passed")
 
 
