@@ -8540,6 +8540,33 @@ def check_exp456_order_scatter():
     assert st_common < 0.005 < st_indep < st_rot
     assert share_common > share_indep + 0.03
 
+def check_exp457_transfer_a():
+    e = load("exp457_transfer_a_graph_similarity")
+    import random as _r
+    # known answer: complete graph K5 -> C=1, triangles=10, c4=15
+    adj=[set(range(5))-{i} for i in range(5)]
+    m=e.metrics(adj)
+    assert abs(m["mean_c"]-1.0)<1e-9 and m["tri_per_node"]==2.0 and m["c4_per_node"]==3.0
+    # ring C6: no triangles, C=0
+    adj=[{(i-1)%6,(i+1)%6} for i in range(6)]
+    m=e.metrics(adj); assert m["tri_per_node"]==0.0 and m["mean_c"]==0.0
+    # rewiring preserves degree sequence exactly
+    g=e.gen("BA",200,_r.Random(7)); d0=sorted(len(a) for a in g)
+    g2=e.rewire(g,_r.Random(8)); assert sorted(len(a) for a in g2)==d0
+    assert e.ks_deg([1,2,3],[1,2,3])==0.0 and abs(e.spearman([1,2,3],[3,2,1])+1.0)<1e-9
+
+
+def check_exp458_key_hash():
+    e = load("exp458_key_hash_order")
+    # same key -> same permutation (the mechanism); different keys differ
+    assert e.key_perm(42,"keyhash",0)==e.key_perm(42,"keyhash",0)
+    assert e.key_perm(42,"keyhash",0)!=e.key_perm(43,"keyhash",0)
+    assert sorted(e.key_perm(1,"keytopm",4)[:4])==[0,1,2,3]
+    st_kh, sh_kh = e.run("keyhash",0,nkeys=1000,reps=20000,seed=11)
+    st_in, _ = e.run("indep",0,reps=20000,seed=12)
+    st_mm, _ = e.run("keyhash",0,nkeys=1000,mismatch=1.0,reps=20000,seed=13)
+    assert st_kh < 0.005 < st_in and st_mm > 0.01 and sh_kh < 0.13
+
 
 def main():
     check_ca()
@@ -8998,6 +9025,8 @@ def main():
     check_exp454_sloppy()
     check_exp455_raft()
     check_exp456_order_scatter()
+    check_exp457_transfer_a()
+    check_exp458_key_hash()
     print("experiment invariant tests passed")
 
 
