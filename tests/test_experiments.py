@@ -9106,6 +9106,26 @@ def check_exp505_506_jarzynski():
     assert abs(f.mean_work(10000) - f.DF) < 1e-3
 
 
+def check_exp507_508_kjma():
+    import numpy as np
+    e = load("exp507_kjma_avrami")
+    # known answers: X=1-exp(-t^3), site-saturated 1-exp(-t^2)
+    assert abs(e.analytic_x(1.0) - (1 - math.exp(-1))) < 1e-12
+    assert abs(e.analytic_x(0.5) - 0.11750309741540454) < 1e-12
+    assert abs(e.analytic_x(0.5, "sitesat") - 0.22119921692859512) < 1e-12
+    # single nucleus at centre born t=0: arrival at centre cell ~0,
+    # X(0.5) ~ pi*0.5^2/400 (disk area / domain, grid tolerance)
+    arr, own = e.arrival_field(np.array([[10.0, 10.0]]), np.array([0.0]))
+    assert arr.min() < 0.05 and (own[arr < 99] == 0).all()
+    assert abs(float(np.mean(arr <= 0.5)) - math.pi * 0.25 / 400) < 0.0005
+    # phantom: second nucleus born inside first disk is phantom, far one not
+    centres = np.array([[10.0, 10.0], [10.5, 10.0], [18.0, 18.0]])
+    births = np.array([0.0, 1.0, 1.0])
+    assert list(e.phantom_mask(centres, births)) == [False, True, False]
+    # grain density constant: I*Gamma(1/3)/3
+    assert abs(e.I_RATE * math.gamma(1 / 3) / 3 - 0.8527326200761941) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -9591,6 +9611,7 @@ def main():
     check_exp501_502_axelrod()
     check_exp503_504_unseen()
     check_exp505_506_jarzynski()
+    check_exp507_508_kjma()
     print("experiment invariant tests passed")
 
 
