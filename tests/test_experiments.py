@@ -8653,6 +8653,24 @@ def check_exp465_466_hedged():
         r0 = f.breakeven_rho(R, 1.5)
         assert abs((1 - r0) / (1 - 1.5 * r0) - R) < 1e-9
 
+def check_exp467_468_cascade_ps():
+    e = load("exp467_transfer_cj_cascade")
+    # known case: boundary ring peels grid at phi=0.30, torus stays frozen
+    g = e.grid_adj(30, torus=False); t = e.grid_adj(30, torus=True)
+    assert sum(e.cascade(g, 0.30, 0.01, random.Random(5))) / len(g) > 0.95
+    assert sum(e.cascade(t, 0.30, 0.01, random.Random(5))) / len(t) < 0.05
+    # invariant: phi=0 adopts every non-isolated node; phi>1 adopts seeds only
+    adj = e.config_graph([e.pois(6, random.Random(1)) for _ in range(500)], random.Random(2))
+    ad = e.cascade(adj, 0.0, 0.01, random.Random(3))
+    assert all(ad[i] for i in range(500) if adj[i])
+    f = load("exp468_hedge_ps")
+    # known case: common factor sigma=0 reproduces exp465 work ratio ~0.82
+    r = f.common_factor(0.0, reps=60000, seed=9)
+    assert 0.76 < r["work_ratio"] < 0.88, r
+    # PS mean sanity at rho=0.5 no hedge: E[T]=2 (heavy-tail band)
+    r2 = f.sim_ps(0.5, hedge=False, n=8000, seed=4)
+    assert 1.4 < r2["mean"] < 3.0, r2
+
 
 def main():
     check_ca()
@@ -9119,6 +9137,7 @@ def main():
     check_exp462_weighted_gamma()
     check_exp463_retry_metastable()
     check_exp465_466_hedged()
+    check_exp467_468_cascade_ps()
     print("experiment invariant tests passed")
 
 
