@@ -8766,6 +8766,26 @@ def check_exp475_476_sign_matrix():
     assert p > 0.9, p
 
 
+def check_exp477_478_inequality():
+    e = load("exp477_transfer_ab_inequality")
+    # known answers: equal incomes -> all zero; [0..] extremes
+    eq = e.indices([5.0] * 100)
+    assert abs(eq["gini"]) < 1e-12 and abs(eq["atk2"]) < 1e-12
+    assert abs(eq["top1"] - 0.01) < 1e-12
+    # Gini of [1,3] = |1-3|/(2*2*2)=0.25 (independent formula)
+    assert abs(e.indices([1.0, 3.0] * 50)["gini"] - 0.25) < 1e-9
+    # analytic matched-Gini pair separates in opposite directions
+    ln1, pa = e.ln_analytic(1.0), e.pa_analytic(1.461)
+    assert abs(ln1["gini"] - pa["gini"]) < 0.001
+    assert 2.3 < pa["top1"] / ln1["top1"] < 2.8
+    assert ln1["atk2"] - pa["atk2"] > 0.13
+    # scale invariance invariant
+    xs = [1.0, 2.0, 4.0, 8.0, 16.0] * 20
+    a, b = e.indices(xs), e.indices([7 * x for x in xs])
+    for k in ("gini", "atk2", "top1"):
+        assert abs(a[k] - b[k]) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -9236,6 +9256,7 @@ def main():
     check_exp471_472_rate_capacity()
     check_exp473_474_winner()
     check_exp475_476_sign_matrix()
+    check_exp477_478_inequality()
     print("experiment invariant tests passed")
 
 
