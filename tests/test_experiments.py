@@ -7915,6 +7915,38 @@ def check_exp414_xor_linear_core():
     assert r["peeled_frac"] > 0.95, r
 
 
+def check_exp415_elias_fano():
+    e = load("exp415_elias_fano")
+    # known answers: d power of two -> exactly 2+log2 d; d=24 -> 6.5
+    assert e.ef_bits(100000, 6400000) == (8.0, 6)
+    assert e.ef_bits(100000, 2400000) == (6.5, 4)
+    # gamma known lengths
+    assert [e.gamma_len(x) for x in (1, 2, 3, 4, 7, 8)] == [1, 3, 3, 5, 5, 7]
+    # Golomb m=1 is unary; m=power of two is q + 1 + log2 m
+    assert e.golomb_len(5, 1) == 5
+    assert e.golomb_len(1, 8) == 4 and e.golomb_len(9, 8) == 5
+    # EF bits independent of point placement: same n,U any sample
+    rng = random.Random(415)
+    pts, gaps = e.gaps_uniform(2000, 64, rng)
+    assert len(pts) == 2000 and all(g >= 1 for g in gaps)
+    assert e.ef_bits(2000, 128000)[0] == 8.0
+
+
+def check_exp416_ribbon_band():
+    e = load("exp416_ribbon_band")
+    # generous c and wide band: solvable
+    ok, ops = e.ribbon(500, 1.3, 64, random.Random(416))
+    assert ok and ops > 0
+    # skewed starts collapse at c=1.10
+    res = [e.ribbon(1000, 1.10, 64, random.Random(500 + r), skew=True)
+           for r in range(4)]
+    assert not any(ok for ok, _ in res), res
+    # w=16 narrow band fails at c=1.15 (threshold is width-driven)
+    res = [e.ribbon(1000, 1.15, 16, random.Random(600 + r))
+           for r in range(4)]
+    assert sum(ok for ok, _ in res) <= 1, res
+
+
 def main():
     check_ca()
     check_majority()
@@ -8330,6 +8362,8 @@ def main():
     check_exp412_loser_tree_costs()
     check_exp413_aho_corasick()
     check_exp414_xor_linear_core()
+    check_exp415_elias_fano()
+    check_exp416_ribbon_band()
     print("experiment invariant tests passed")
 
 
