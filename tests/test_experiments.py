@@ -8519,6 +8519,27 @@ def check_exp454_sloppy():
     st_, _, _ = e.run(pup=0.5, strict=True, reps=20000, seed=2)
     assert ss > st_ + 0.1
 
+def check_exp455_raft():
+    e = load("exp455_raft_election")
+    # fixed timeout + tiny jitter: everyone self-votes, no majority
+    r = e.elect(N=5, R=10, reps=200, dist="fixed", seed=1)
+    assert r["success"] == 0.0
+    # wide timeout: single round essentially always
+    r = e.elect(N=5, R=50, reps=2000, seed=2)
+    assert r["mean_rounds"] < 1.01 and r["success"] == 1.0
+    # pre-vote eliminates disruptive downtime in the model
+    assert e.disruptive(True) == 0.0 < e.disruptive(False)
+
+
+def check_exp456_order_scatter():
+    e = load("exp456_order_scatter")
+    st_common, share_common = e.run("common", 1, reps=20000, seed=1)
+    st_indep, share_indep = e.run("indep", 1, reps=20000, seed=2)
+    st_rot, _ = e.run("Krot", 2, reps=20000, seed=3)
+    # shared order = hidden quorum; rotation anti-correlates worse than indep
+    assert st_common < 0.005 < st_indep < st_rot
+    assert share_common > share_indep + 0.03
+
 
 def main():
     check_ca()
@@ -8975,6 +8996,8 @@ def main():
     check_exp452_hotkey()
     check_exp453_erasure()
     check_exp454_sloppy()
+    check_exp455_raft()
+    check_exp456_order_scatter()
     print("experiment invariant tests passed")
 
 
