@@ -85,3 +85,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp481+482 救済の崖と動的遅延 | rewrite-exp481-rescue-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798562463212099 (2026-12-30) | - | 毎時間リライト、驚き度3+追試482。当日3本目(上限到達)。25ch定期投稿停止中、note終了 |
 | exp485+486 選別が作る負相関と自己強化 | rewrite-exp485-selection-correlation.md | - | - | - | 毎時間リライト判定、驚き度3+追試486。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
 | exp487+488 臨界パーコレーションの指数と振幅 | rewrite-exp487-percolation.md | - | - | - | 毎時間リライト判定、驚き度3+追試488。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
+| exp491+492 Sidorenko局所安定 | rewrite-exp491-sidorenko.md | - | - | - | 毎時間リライト判定、驚き度4+追試492。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |

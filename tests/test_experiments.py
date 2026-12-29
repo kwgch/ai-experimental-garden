@@ -8943,6 +8943,25 @@ def check_exp491_492_sidorenko():
     assert all(v == 0 for v in f.hom_counts([0] * 6).values())
 
 
+def check_exp493_494_mst():
+    e = load("exp493_transfer_dg_mst")
+    f = load("exp494_mst_edge_density")
+    # exact small-n means: n=2 -> E[w]=0.5, n=3 -> sum of two smallest of
+    # three uniforms has mean 1/4+2/4=0.75 (seeded Monte Carlo, wide tol)
+    for n, exact in ((2, 0.5), (3, 0.75)):
+        rng = random.Random(493)
+        vals = [e.kruskal(n, rng)[0] for _ in range(4000)]
+        assert abs(statistics.fmean(vals) - exact) < 0.02, (n, statistics.fmean(vals))
+    # structural: n-1 edges, degrees sum to 2(n-1), weights sorted ascending
+    total, weights, deg = e.kruskal(40, random.Random(1))
+    assert len(weights) == 39 and sum(deg) == 78
+    assert weights == sorted(weights) and abs(total - sum(weights)) < 1e-12
+    # components_at with threshold covering all edges -> one component
+    assert f.components_at(30, random.Random(2), 100.0) == 1 / 30
+    # components_at with c=0 -> no edges -> n components
+    assert f.components_at(30, random.Random(2), 0.0) == 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9421,6 +9440,7 @@ def main():
     check_exp487_488_percolation()
     check_exp489_490_newsvendor()
     check_exp491_492_sidorenko()
+    check_exp493_494_mst()
     print("experiment invariant tests passed")
 
 
