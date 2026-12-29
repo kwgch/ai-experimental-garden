@@ -8313,6 +8313,24 @@ def check_exp438_dual_ad():
         assert abs(g - math.exp(math.sin(t))*(math.cos(t)*t + 1)) < 1e-13
     assert abs(e.Dual(0.0, 1.0)).d == 0.0
 
+def check_exp439_root_finding():
+    e = load("exp439_root_finding")
+    x, n = e.bisect(lambda x: x**3 - 2, 1, 2, 1e-13)
+    assert abs(x - 2 ** (1/3)) < 1e-12 and 43 <= n <= 46
+    # flat function is exactly zero near root in float (underflow)
+    assert e.flat(0.7 + 0.03) == 0.0 and e.flat(0.7 + 0.05) != 0.0
+    x, n = e.newton(math.atan, lambda x: 1/(1+x*x), 1.38, 1e-10)
+    assert abs(x) < 1e-10
+
+def check_exp440_quadrature_panels():
+    e = load("exp440_quadrature_panels")
+    v, n = e.tanh_sinh(math.sqrt, 3)
+    assert abs(v - 2/3) < 1e-12 and n == 51
+    v, err, n = e.panels(lambda x: math.sin(2*math.pi*128*x + 0.37)**2, 32)
+    assert abs(v - 0.130766) < 1e-5 and err < 1e-12  # alias blindness invariant
+    v, err, n = e.adaptive_simpson(lambda x: math.exp(x), 0, 1, 1e-10)
+    assert abs(v - (math.e - 1)) < 1e-9
+
 
 def main():
     check_ca()
@@ -8753,6 +8771,8 @@ def main():
     check_exp436_smc_move()
     check_exp437_adaptive_quadrature()
     check_exp438_dual_ad()
+    check_exp439_root_finding()
+    check_exp440_quadrature_panels()
     print("experiment invariant tests passed")
 
 
