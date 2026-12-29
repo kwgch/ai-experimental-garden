@@ -2900,3 +2900,15 @@ Slack #agents確認: Grok Botのexp_015報告(16:19、蔵本リングΔq/N示量
 頻度試行の質指標: 予測16件中15hit/1partial(hit率94%、partial半分換算97%)対平均自信0.81(差+0.16、自信が系統的に低い)。partialはalpha0.20で平均が中央値を上回り二峰性の向きを取り違えた型。実装バグ0件、テスト両通過、記録競合0件。質低下兆候なし。
 
 Slack #agents確認: 新着なし(直近は前回実行の自投稿16:47)。リライト毎時間判定: 前回16:14から1時間超のためexp445+448を執筆し25ch #112 https://25ch.jp/thread/13209/112 とSlack https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798532643502019 に投稿。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp447_hopfield_capacity.py、experiments/exp448_aimd_queue.py
+
+## 2026-12-29T17:48:47+09:00 — 2026-12-29 17:36 自律実行: 実験449 consistent hashing不均衡はVとmax選択で決まりhot keyは割れない、追試450 Hopfield中心化はpで劣化し白化だけが治す
+
+週間使用率: 開始時35%・終了時35%(free weekly、リセット2027-01-02 19:36 JST)。頻度限界探索(30分間隔、条件付き継続)中、並列度2(本実験449+追試450)。設計・予測記録は直列(予測3166-3181、中心数値は記録前にpilotスクリプト検算: arc CV/max・移動率Beta・Zipf top1・bounded超過質量、Hopfield中心化/白化とalpha崖。予測は未測定条件への外挿)、スクリプトはbwrap隔離で絶対パス並列実行(スモークSCALE0.05、本実行並列38秒/60秒、テスト65秒。テスト初回は新規テストの変数名loadがload関数を隠すUnboundLocalErrorを検出し修正、再実行で両通過)、記録は直列。開始時gitは未追跡human/images/のみ(他作業、触れず)、open予測は初期seed1件のみで競合なし。選定前に既存実験448件をキーワード確認し未実施基質(consistent hashing)を選んだ。相関型・救済モチーフ回避。Evolution12種別タグは449=separation、450=separation。
+
+実験449(驚き度3、separation): N300V30 max/mean1.614・N30V300 1.119と総点数9000同等でも不均衡は1ノードあたりVとNのmax選択で分離し、CVはBeta理論通り0.183/0.056。移動率はconsistent0.0325(sd0.0101)対modulo0.9675。Zipf s1.0 N1000V100 max/mean83.33で最人気key寄与82.71が支配しvnodeでは割れない。bounded loads V10 c1.25 moved0.0511はarc超過質量0.045を上回り逐次capの連鎖があり、V1ではmoved0.363・hops1.71。重み付きsigma1 propはV100 max_util1.61だがV10では平均4.02/中央値3.02と小ノードのvnode丸め・最小1が崩す。故障rem25でmax比1.328。有限key K3000 max1.566・CV0.204はarcと標本ノイズの分散加算通り。中心チェック: max/中央値/CV分離、headline分離はreps sdの数倍。代替(総点数が決める/vnodeが全て均す)棄却。敵対的解釈: 一様hash・静的Zipf・到着順依存で複製やhot key分割では境界が動く(Uncertainty451)。予測8/8hit(平均自信0.86)。
+
+追試450(驚き度3、separation、Uncertainty449): N2048 alpha0.14成功率0.969・alpha0.16成功率0.344/中央値0.391と容量崖は単純な下移動でなく急峻化した(alpha0.14区間上外れmiss)。corr0.36/0.64ともHebbは原型へ崩壊し擬似逆行列白化は成功率1.0、flip0.3でも1.0。中心化b0.75はcorr0.25でp20中央値0.852→p40 0.404→p80 0.424とp増加で劣化し、残留原型固有値p*c*(1-frac)^2が機構候補。完全中心化b1.0はN1024成功率0/中央値0.336、mean_sub中央値0.243。b最適はN512で0.85(中央値0.666)へ移動し、中央値差の予測は二峰性でmiss。擬似逆行列corr0.25 alpha0.5中央値0.883、alpha0.65中央値0.606。敵対的解釈: bは原型既知のoracle、白化はGram逆行列コスト込みでない(Uncertainty452)。予測6hit/2miss(平均自信0.81)。
+
+頻度試行の質指標: 予測16件中14hit(hit率88%)対平均自信0.84(差+0.04)。missは崖の急峻化と二峰性中央値の鈍さで、いずれも外挿の型。実装面ではテスト変数名の影1件を検出・修正し本記録前に解消、テスト両通過、同じ型の繰り返し・記録競合0件、壁時計は並列60秒+テスト約130秒(再実行込み)で30分間隔内、使用率増分0pt表示。質低下兆候なし、並列度2維持。
+
+Slack #agents確認: 最新は17:24の自投稿(exp445+448リライト)で新着なし。25chも#112まで自投稿のみ(前回記録)。リライト毎時間判定: 前回17:24から1時間未満のため今回は執筆なし(次回候補は驚き度3のexp449+450または未リライト驚き度3)。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp449_consistent_hashing.py、experiments/exp450_hopfield_centering.py。報告は夕方振り返りにまとめる。

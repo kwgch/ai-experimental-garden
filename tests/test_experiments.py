@@ -8438,6 +8438,38 @@ def check_exp448_aimd_queue():
     r = e.aimd_queue(B=2000, mode="delay", target=0.2, T=1500.0)
     assert abs(r["q_mean"] - 20.0) < 2.0 and r["ratio"] > 3.0
 
+def check_exp449_consistent_hashing():
+    e = load("exp449_consistent_hashing")
+    rng = random.Random(1)
+    pts = e.ring(10, 5, rng)
+    loads = e.arc_loads(pts, 10)
+    assert abs(sum(loads) - 1.0) < 1e-12
+    # single node owns the whole ring
+    assert e.arc_loads(e.ring(1, 3, rng), 1) == [1.0]
+    # owner is the first vnode clockwise: brute force on a fixed ring
+    pts = [(0.1, 0), (0.4, 1), (0.9, 0)]
+    xs = [p[0] for p in pts]
+    assert e.owner(pts, xs, 0.05) == 0
+    assert e.owner(pts, xs, 0.2) == 1
+    assert e.owner(pts, xs, 0.95) == 0
+
+def check_exp450_hopfield_centering():
+    e = load("exp450_hopfield_centering")
+    import numpy as np
+    rng = np.random.default_rng(3)
+    # single pattern is an exact attractor from 20% corruption
+    out = e.trial(64, 1, 0.2, rng)
+    assert out["m0"] == 1.0
+    # pseudoinverse W makes each pattern a fixed point of sign(W xi)
+    pat, _ = e.make_patterns(128, 10, rng, corr=0.25)
+    W = e.pseudo_W(pat)
+    for mu in range(10):
+        s = e.async_run(W, pat[mu], rng)
+        assert float(pat[mu] @ s / 128) == 1.0
+    # hebb W is symmetric with zero diagonal
+    W = e.hebb_W(pat)
+    assert np.allclose(W, W.T) and np.allclose(np.diag(W), 0.0)
+
 def main():
     check_ca()
     check_majority()
@@ -8887,6 +8919,8 @@ def main():
     check_exp446_lanczos_selective()
     check_exp447_hopfield()
     check_exp448_aimd_queue()
+    check_exp449_consistent_hashing()
+    check_exp450_hopfield_centering()
     print("experiment invariant tests passed")
 
 
