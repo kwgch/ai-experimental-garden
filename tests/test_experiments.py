@@ -7946,6 +7946,34 @@ def check_exp416_ribbon_band():
            for r in range(4)]
     assert sum(ok for ok, _ in res) <= 1, res
 
+def check_exp417_bwt_mtf():
+    e = load("exp417_bwt_mtf")
+    # known answer: suffix-array BWT of "banana" (a=0,b=1,n=2);
+    # suffixes a/ana/anana/banana/na/nana -> preceding n,n,b,a,a,a
+    s = [1, 0, 2, 0, 2, 0]
+    assert e.bwt(s) == [2, 2, 1, 0, 0, 0], e.bwt(s)
+    # BWT is a permutation of the input (multiset invariant)
+    rng = random.Random(417)
+    t = [rng.randrange(4) for _ in range(500)]
+    assert sorted(e.bwt(t)) == sorted(t)
+    # constant string: one run, MTF all zero after first
+    m = e.metrics([2] * 200, 4)
+    assert m["runs_n"] == 1 / 200 and m["mtf_ent"] < 0.1, m
+
+
+def check_exp418_partitioned_ef():
+    e = load("exp418_partitioned_ef")
+    # known answer: dense vals 0..1023 -> l=0, high=1024+1024+1
+    bits, l, high = e.ef_bits(list(range(1024)))
+    assert (l, high, bits) == (0, 2049, 2049), (l, high, bits)
+    # two-regime partition beats global by >2 bit/elem at small scale
+    rng = random.Random(418)
+    v = e.make("tworegime", 20000, rng)
+    assert e.partitioned(v, 1024)[0] < e.ef_bits(v)[0] / len(v) - 2
+    # homogeneous cluster: partition does not beat global materially
+    v = e.make("cluster", 20000, rng)
+    assert e.partitioned(v, 1024)[0] > e.ef_bits(v)[0] / len(v) - 0.1
+
 
 def main():
     check_ca()
@@ -8364,6 +8392,8 @@ def main():
     check_exp414_xor_linear_core()
     check_exp415_elias_fano()
     check_exp416_ribbon_band()
+    check_exp417_bwt_mtf()
+    check_exp418_partitioned_ef()
     print("experiment invariant tests passed")
 
 

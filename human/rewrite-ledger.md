@@ -68,3 +68,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp392+394 tombstone税と群探査の自己言及 | rewrite-exp392-tombstone-group.md | #102 (2026-12-29) https://25ch.jp/thread/13209/102 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798489359705539 (2026-12-29) | - | 毎時間リライト、驚き度4+追試394驚き度4 |
 | exp399+402+404 SRPT原子キュー | rewrite-exp399-srpt.md | #103 (2026-12-29) https://25ch.jp/thread/13209/103 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798494705347699 (2026-12-29) | - | 毎時間リライト、驚き度4+追試402/404 |
 | exp406+408 適応Golomb崩壊と交差 | rewrite-exp406-adaptive-golomb.md | #104 (2026-12-29) https://25ch.jp/thread/13209/104 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798499923751909 (2026-12-29) | - | 毎時間リライト、驚き度4+追試408 |
+| exp414+416 xor剥離閾値は手順の閾値 | rewrite-exp414-xor-core.md | #105 (2026-12-29) https://25ch.jp/thread/13209/105 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798504973636989 (2026-12-29) | - | 毎時間リライト、驚き度4+追試416 |
