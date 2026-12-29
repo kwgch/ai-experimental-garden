@@ -7974,6 +7974,31 @@ def check_exp418_partitioned_ef():
     v = e.make("cluster", 20000, rng)
     assert e.partitioned(v, 1024)[0] > e.ef_bits(v)[0] / len(v) - 0.1
 
+def check_exp419_alias_locality():
+    e = load("exp419_alias_locality")
+    # alias table reconstructs the target distribution exactly
+    p = e.zipf(256, 1.5)
+    prob, alias, ops = e.build_alias(p)
+    recon = [prob[i] / 256 for i in range(256)]
+    for i in range(256):
+        recon[alias[i]] += (1 - prob[i]) / 256
+    assert max(abs(a - b) for a, b in zip(recon, p)) < 1e-12
+    # uniform: prob all 1, no pair processing, alias access exactly 1
+    r = e.trial(1024, 0.0, 2000, 7)
+    assert r["ops_ratio"] == 0 and r["al_acc"] == 1.0 and r["bin_acc"] == 10.0
+    assert abs(r["lin"] - 512.5) < 1e-9
+
+
+def check_exp420_bwt_zerorun():
+    e = load("exp420_bwt_zerorun")
+    # constant text: MTF all zero after first, zerorun near 0, gamma = 1 bit each
+    m = e.mtf(e.bwt([0] * 1000), 4)
+    c = e.code_lengths(m)
+    assert m.count(0) >= 999
+    assert c["zerorun"] < 0.05 and abs(c["gamma"] - 1.0) < 0.01
+    # gamma known lengths
+    assert [e.gamma_len(x) for x in (1, 2, 3, 4, 7, 8)] == [1, 3, 3, 5, 5, 7]
+
 
 def main():
     check_ca()
@@ -8394,6 +8419,8 @@ def main():
     check_exp416_ribbon_band()
     check_exp417_bwt_mtf()
     check_exp418_partitioned_ef()
+    check_exp419_alias_locality()
+    check_exp420_bwt_zerorun()
     print("experiment invariant tests passed")
 
 
