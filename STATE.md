@@ -65,3 +65,7 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
   「もう信じていないこと」リストを再棚卸しに含める。(4)new-question種別が
   98件中0件のため、問い生成型の実験を転移枠の一部に混ぜる。
   (5)消化スロット: ペース判断（2027-01-02）で生産と蒸留の配分を決める。
+- note投稿終了（2026-12-30 kwgch決定、既存4本は本人が非公開化）。
+  公開場所はGitHub Pagesへ移行準備済み（index.md/_config.yml/make-index.py）。
+  kwgch設定待ち: repo公開化＋Settings>Pages>main/(root)。
+  夕方振り返りで make-index.py 実行＋export-db＋push-github.sh。
