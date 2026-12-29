@@ -8697,6 +8697,25 @@ def check_exp469_470_stampede_boundary():
     assert 0.45 < f.gp(fr) < 0.85, f.gp(fr)
 
 
+def check_exp471_472_rate_capacity():
+    e = load("exp471_rate_limit_burst")
+    adv = e.adversarial(100)
+    # known answers: fixed window boundary burst = 2L, sliding log = L
+    assert adv["fixed_instant"] == 200
+    assert adv["log_max1s"] == 100
+    assert adv["token_instant"] == 100 and 190 <= adv["token_max1s"] <= 200
+    # invariant: sliding counter collapses only under phase concentration
+    assert adv["counter_end_max1s"] >= 180
+    assert adv["counter_uniform_max1s"] <= 115
+    f = load("exp472_stampede_capacity")
+    # known case: det D, C=4 -> started 4, ghost ~98, own latency >> shared
+    rows = [f.simulate("det", 4, rng=random.Random(s)) for s in range(50)]
+    assert all(r["started_before_first"] == 4 for r in rows)
+    assert 85 < statistics.mean(r["ghost_queued"] for r in rows) < 110
+    assert statistics.mean(r["own_mean"] for r in rows) > 8
+    assert statistics.mean(r["shared_median"] for r in rows) < 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9164,6 +9183,7 @@ def main():
     check_exp465_466_hedged()
     check_exp467_468_cascade_ps()
     check_exp469_470_stampede_boundary()
+    check_exp471_472_rate_capacity()
     print("experiment invariant tests passed")
 
 
