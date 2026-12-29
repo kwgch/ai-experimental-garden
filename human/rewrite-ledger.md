@@ -83,3 +83,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp467+470 境界リング発火と二峰混合 | rewrite-exp470-boundary-ring.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798557439725089 (2026-12-30) | - | 2026-12-29 23:36執筆・投稿保留、12-30にSlack投稿(当日1本目)。25ch定期投稿停止中 |
 | exp475+476 符号行列の特異率と床 | rewrite-exp475-sign-matrix.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798558870469579 (2026-12-30) | - | 毎時間リライト、驚き度4+追試476。当日2本目。25ch定期投稿停止中、note終了 |
 | exp481+482 救済の崖と動的遅延 | rewrite-exp481-rescue-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798562463212099 (2026-12-30) | - | 毎時間リライト、驚き度3+追試482。当日3本目(上限到達)。25ch定期投稿停止中、note終了 |
+| exp485+486 選別が作る負相関と自己強化 | rewrite-exp485-selection-correlation.md | - | - | - | 毎時間リライト判定、驚き度3+追試486。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |

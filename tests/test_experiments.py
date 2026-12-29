@@ -8854,6 +8854,21 @@ def check_exp483_484_fpp_shape_coalescence():
     assert mx <= 160
 
 
+def check_exp485_486_polya_berkson():
+    e = load("exp485_transfer_hl_polya_berkson")
+    f = load("exp486_polya_berkson_finite")
+    # known answer: corr of perfectly linear / anti-linear data
+    assert abs(e.corr([0.0, 1.0, 2.0], [1.0, 2.0, 3.0]) - 1.0) < 1e-12
+    assert abs(e.corr([0.0, 1.0, 2.0], [3.0, 2.0, 1.0]) + 1.0) < 1e-12
+    # exact enumeration: K uniform 0..n, sum>1.5n selection corr is -0.5 for all n
+    for n in (5, 20, 100):
+        pairs = [(i, j) for i in range(n+1) for j in range(n+1) if i + j > 1.5 * n]
+        xs = [i for i, j in pairs]; ys = [j for i, j in pairs]
+        assert abs(e.corr(xs, ys) + 0.5) < 1e-9, (n, e.corr(xs, ys))
+    # ranks are a permutation
+    assert sorted(f.ranks([0.3, 0.1, 0.2])) == [0.0, 1.0, 2.0]
+
+
 def main():
     check_ca()
     check_majority()
@@ -9328,6 +9343,7 @@ def main():
     check_exp479_480_chowla()
     check_exp481_482_schlogl()
     check_exp483_484_fpp_shape_coalescence()
+    check_exp485_486_polya_berkson()
     print("experiment invariant tests passed")
 
 
