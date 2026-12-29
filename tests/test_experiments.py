@@ -8000,6 +8000,38 @@ def check_exp420_bwt_zerorun():
     assert [e.gamma_len(x) for x in (1, 2, 3, 4, 7, 8)] == [1, 3, 3, 5, 5, 7]
 
 
+def check_exp421_bitmap_containers():
+    e = load("exp421_bitmap_containers")
+    # single isolated element: roaring array 16 bits,
+    # WAH = zero-fill + literal + zero-fill = 3 words = 96 bits
+    r = e.sizes([100000])
+    assert r["roar"] == 16.0 and r["wah"] == 96.0
+    # one full chunk: bitmap container 65536 bits / 65536 elems = 1 bit/elem
+    r = e.sizes(list(range(65536)))
+    assert abs(r["roar"] - 1.0) < 1e-9 and abs(r["roarrun"] - 32 / 65536) < 1e-9
+    # consecutive run: gamma gap=1 costs 1 bit each after the first
+    r = e.sizes(list(range(1000, 2000)))
+    assert r["gam"] < 1.02 and abs(r["var"] - 8.008) < 1e-9
+
+
+def check_exp422_alias_hybrid():
+    e = load("exp422_alias_hybrid")
+    # hybrid decomposition reconstructs the distribution exactly
+    p = e.zipf(1024, 1.5)
+    K = 128
+    ph = sum(p[:K])
+    tprob, talias = e.build_alias([x / (1 - ph) for x in p[K:]])
+    recon = list(p[:K])
+    tail = [tprob[i] / (1024 - K) * (1 - ph) for i in range(1024 - K)]
+    for i in range(1024 - K):
+        tail[talias[i]] += (1 - tprob[i]) / (1024 - K) * (1 - ph)
+    recon += tail
+    assert max(abs(a - b) for a, b in zip(recon, p)) < 1e-12
+    # uniform: heavy mass is K/m exactly
+    r = e.trial(4096, 0.0, 2000, 7, K=512)
+    assert abs(r["ph"] - 0.125) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -8421,6 +8453,8 @@ def main():
     check_exp418_partitioned_ef()
     check_exp419_alias_locality()
     check_exp420_bwt_zerorun()
+    check_exp421_bitmap_containers()
+    check_exp422_alias_hybrid()
     print("experiment invariant tests passed")
 
 
