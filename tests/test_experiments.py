@@ -8833,6 +8833,27 @@ def check_exp481_482_schlogl():
     assert 0 < d.ramp_delay(0.001) < d.ramp_delay(0.1)
 
 
+def check_exp483_484_fpp_shape_coalescence():
+    import random as _r
+    e = load("exp483_fpp_shape")
+    f = load("exp484_fpp_coalescence")
+    # constant weights: passage time = Manhattan distance (known answer)
+    ts = e.dijkstra_targets("const1", _r.Random(0), targets=[(10, 0), (7, 7), (3, 4)])
+    assert ts == [10.0, 14.0, 7.0], ts
+    # circle gap known answer; flat edge (mu_mid = 1/|mid|) gives 0
+    assert abs(e.convexity_gap(0.43, 0.43, 0.43) - 0.07612046748871326) < 1e-12
+    # coalescence merge finder on synthetic paths (node ids via f.idx)
+    a = [f.idx(0, 5), f.idx(1, 3), f.idx(2, 0), f.idx(3, 0)]
+    b = [f.idx(0, -5), f.idx(1, -2), f.idx(2, 0), f.idx(3, 0)]
+    mx, frac = f.merge_info(a, b)
+    assert mx == 2 and abs(frac - 0.5) < 1e-12
+    # constant-weight geodesics end at target and merge by x=160 at latest
+    paths = f.geodesic_paths("const1", _r.Random(0))
+    assert paths[(0, 0)][-1] == f.idx(160, 0)
+    mx, _ = f.merge_info(paths[(0, 10)], paths[(0, -10)])
+    assert mx <= 160
+
+
 def main():
     check_ca()
     check_majority()
@@ -9306,6 +9327,7 @@ def main():
     check_exp477_478_inequality()
     check_exp479_480_chowla()
     check_exp481_482_schlogl()
+    check_exp483_484_fpp_shape_coalescence()
     print("experiment invariant tests passed")
 
 
