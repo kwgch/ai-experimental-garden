@@ -8736,6 +8736,36 @@ def check_exp473_474_winner():
     assert f.false_positive(3.29, trials=2000) < 0.12
 
 
+def check_exp475_476_sign_matrix():
+    import itertools as _it
+    e = load("exp475_sign_matrix_singularity")
+    # known answers: det [[1,1],[1,-1]]=-2; equal rows -> 0; P_2=1/2
+    assert e.bareiss_det([[1, 1], [1, -1]]) == -2
+    assert e.bareiss_det([[1, -1, 1], [1, -1, 1], [1, 1, 1]]) == 0
+    assert e.exact_p(2) == 0.5
+    # pair-sum k4 test vs brute-force sign patterns on random matrices
+    rng = random.Random(475)
+    for _ in range(200):
+        n = 6
+        m = [[rng.choice((-1, 1)) for _ in range(n)] for _ in range(n)]
+        brute = False
+        vecs = [tuple(r) for r in m] + [tuple(m[i][j] for i in range(n)) for j in range(n)]
+        for vs in (vecs[:n], vecs[n:]):
+            for idx in _it.combinations(range(n), 4):
+                for signs in _it.product((1, -1), repeat=3):
+                    if all(vs[idx[0]][t] + sum(s * vs[idx[k + 1]][t] for k, s in enumerate(signs)) == 0 for t in range(n)):
+                        brute = True
+        assert e.has_k4_dep(m) == brute
+    # sparse expected counts: k=2 term is the pair baseline
+    assert abs(e.sparse_expected(10)[2] - 2 * 10 * 9 / 1024) < 1e-12
+    f = load("exp476_sign_matrix_bias_rect_gf2")
+    import numpy as _np
+    p, _ = f.gf2_singular(_np.random.default_rng(1), 8, 4000)
+    assert 0.62 < p < 0.80, p  # theory ~0.711
+    p, _ = f.mc_p(_np.random.default_rng(2), 8, 4000, 0.9)
+    assert p > 0.9, p
+
+
 def main():
     check_ca()
     check_majority()
@@ -9205,6 +9235,7 @@ def main():
     check_exp469_470_stampede_boundary()
     check_exp471_472_rate_capacity()
     check_exp473_474_winner()
+    check_exp475_476_sign_matrix()
     print("experiment invariant tests passed")
 
 
