@@ -8962,6 +8962,27 @@ def check_exp493_494_mst():
     assert f.components_at(30, random.Random(2), 0.0) == 1.0
 
 
+def check_exp495_496_rotor():
+    e = load("exp495_rotor_aggregation")
+    f = load("exp496_rotor_exit")
+    # known answer: first particle settles at origin with 0 steps
+    coords, paths = e.aggregate(1)
+    assert coords == [(0, 0)] and paths == [0]
+    # structural: n distinct occupied sites including origin
+    coords, paths = e.aggregate(300)
+    assert len(set(coords)) == 300 and (0, 0) in set(coords)
+    assert all(p >= 0 for p in paths)
+    # exact rotation symmetry: allE cluster = clockwise rotation of allN
+    cn, _ = e.aggregate(300, "allN")
+    ce, _ = e.aggregate(300, "allE")
+    assert set(ce) == {(y, -x) for x, y in cn}
+    # exit counts sum to chips; mean steps positive, below trivial bound
+    rot = f.rotor_exits(400, r=8)
+    assert sum(rot["counts"]) == 400 and 0 < rot["mean_steps"] < 1000
+    rw = f.rw_exits(400, r=8, seed=1)
+    assert sum(rw["counts"]) == 400 and 0 < rw["mean_steps"] < 1000
+
+
 def main():
     check_ca()
     check_majority()
@@ -9441,6 +9462,7 @@ def main():
     check_exp489_490_newsvendor()
     check_exp491_492_sidorenko()
     check_exp493_494_mst()
+    check_exp495_496_rotor()
     print("experiment invariant tests passed")
 
 
