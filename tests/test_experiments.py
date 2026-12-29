@@ -8716,6 +8716,26 @@ def check_exp471_472_rate_capacity():
     assert statistics.mean(r["shared_median"] for r in rows) < 1.0
 
 
+def check_exp473_474_winner():
+    e = load("exp473_transfer_fg_winner")
+    # known answers: E[max of 100 N(0,1)]=2.508 (numeric integration),
+    # uniform var1 E[max]=sqrt(3)*99/101=1.698
+    m, med, se, _ = e.bias("gauss", trials=3000)
+    assert 2.35 < m < 2.65, m
+    m, med, se, _ = e.bias("uniform", trials=3000)
+    assert 1.60 < m < 1.80, m
+    # invariant: tau=sigma shrinks bias below null case
+    m_tau, *_ , drop = e.bias("gauss", tau=1.0, trials=3000)
+    assert 1.55 < m_tau < 2.0 and 1.4 < drop < 2.1
+    f = load("exp474_winner_hetero")
+    rh, zh, rt, zt = f.hetero(tau=0.0, trials=2000)
+    assert rh > 0.95 and 0.40 < zh < 0.60
+    raw, shr = f.shrinkage(trials=2000)
+    assert shr < 0.5 * raw
+    assert f.false_positive(1.645, trials=1000) > 0.95
+    assert f.false_positive(3.29, trials=2000) < 0.12
+
+
 def main():
     check_ca()
     check_majority()
@@ -9184,6 +9204,7 @@ def main():
     check_exp467_468_cascade_ps()
     check_exp469_470_stampede_boundary()
     check_exp471_472_rate_capacity()
+    check_exp473_474_winner()
     print("experiment invariant tests passed")
 
 
