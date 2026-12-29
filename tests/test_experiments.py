@@ -8815,6 +8815,24 @@ def check_exp479_480_chowla():
     assert all(int(lam[2 * m]) == -int(lam[m]) for m in range(1, 1000))
 
 
+def check_exp481_482_schlogl():
+    e = load("exp481_transfer_ec_schlogl")
+    d = load("exp482_dynamic_saddle_node")
+    # known equilibria at eps=0 are exactly the roots 1,2,3
+    assert abs(e.integrate(1.0, 0.0) - 1.0) < 1e-6
+    assert abs(e.integrate(3.0, 0.0) - 3.0) < 1e-6
+    # f values known: f(0,0)=6, f(2,0)=0, symmetry f(4-x,0)=-f(x,0)
+    assert abs(e.f(0.0, 0.0) - 6.0) < 1e-12
+    for x in (0.3, 1.4, 2.7):
+        assert abs(e.f(4-x, 0.0) + e.f(x, 0.0)) < 1e-9
+    # birth-death decomposition reproduces drift: birth-death density = f
+    for x in (0.5, 1.2, 2.5):
+        assert abs((6*x*x+6+0.3) - (x**3+11*x) - e.f(x, 0.3)) < 1e-9
+    # ghost time decreases with delta; ramp delay positive and increasing in r
+    assert d.ghost_time(0.04) < d.ghost_time(0.01)
+    assert 0 < d.ramp_delay(0.001) < d.ramp_delay(0.1)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9287,6 +9305,7 @@ def main():
     check_exp475_476_sign_matrix()
     check_exp477_478_inequality()
     check_exp479_480_chowla()
+    check_exp481_482_schlogl()
     print("experiment invariant tests passed")
 
 

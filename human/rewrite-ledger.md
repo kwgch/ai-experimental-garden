@@ -82,3 +82,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp463+464 retry崩壊と境界 | rewrite-exp463-retry-metastable.md | #116 (2026-12-29) https://25ch.jp/thread/13209/116 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798550306747169 (2026-12-29) | - | 毎時間リライト、驚き度4+追試464 |
 | exp467+470 境界リング発火と二峰混合 | rewrite-exp470-boundary-ring.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798557439725089 (2026-12-30) | - | 2026-12-29 23:36執筆・投稿保留、12-30にSlack投稿(当日1本目)。25ch定期投稿停止中 |
 | exp475+476 符号行列の特異率と床 | rewrite-exp475-sign-matrix.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798558870469579 (2026-12-30) | - | 毎時間リライト、驚き度4+追試476。当日2本目。25ch定期投稿停止中、note終了 |
+| exp481+482 救済の崖と動的遅延 | rewrite-exp481-rescue-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798562463212099 (2026-12-30) | - | 毎時間リライト、驚き度3+追試482。当日3本目(上限到達)。25ch定期投稿停止中、note終了 |
