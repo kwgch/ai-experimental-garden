@@ -8288,6 +8288,31 @@ def check_exp436_smc_move():
     # correlated ESS small run: rho=0.9 beats rho=0 clearly
     assert e.boot_corr(0.9, N=4000, reps=2) > 5*e.boot_corr(0.0, N=4000, reps=2)
 
+def check_exp437_adaptive_quadrature():
+    e = load("exp437_adaptive_quadrature")
+    # known answer: integral of exp on [0,1]
+    v, err, n = e.adapt(math.exp, tol=1e-10)
+    assert abs(v - (math.e - 1)) < 1e-9
+    # constant function: exact in 5 evals, spike on const background missed
+    v, err, n = e.adapt(lambda x: 1.0 + e.spike(0.001, 0.3713)(x))
+    assert n == 5 and abs(v - 1.0) < 1e-12
+    # aliasing: sin^2(2pi*128 x + phi) looks constant at initial samples
+    v, err, n = e.adapt(lambda x: math.sin(2*math.pi*128*x + 0.37)**2)
+    assert n == 5 and abs(v - math.sin(0.37)**2) < 1e-12
+
+
+def check_exp438_dual_ad():
+    e = load("exp438_dual_ad")
+    x = 1.0
+    dual = e.dexp(e.dsin(e.Dual(x, 1.0)))
+    assert abs(dual.d - math.exp(math.sin(x))*math.cos(x)) < 1e-14
+    hy = e.hexp(e.hsin(e.Hyper(x, 1.0, 0.0)))
+    assert abs(hy.d2 - math.exp(math.sin(x))*(math.cos(x)**2 - math.sin(x))) < 1e-13
+    val, grad, nodes = e.reverse_grad([0.1, 0.2, 0.3])
+    for t, g in zip([0.1, 0.2, 0.3], grad):
+        assert abs(g - math.exp(math.sin(t))*(math.cos(t)*t + 1)) < 1e-13
+    assert abs(e.Dual(0.0, 1.0)).d == 0.0
+
 
 def main():
     check_ca()
@@ -8726,6 +8751,8 @@ def main():
     check_exp434_mg_coefficient_jump()
     check_exp435_numerical_diff()
     check_exp436_smc_move()
+    check_exp437_adaptive_quadrature()
+    check_exp438_dual_ad()
     print("experiment invariant tests passed")
 
 
