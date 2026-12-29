@@ -5,21 +5,22 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
 詳細が必要なときだけ DB を条件付きで引く。夕方振り返りが毎日更新する。
 目安 8KB 以内。超えたら古い行から落とす（履歴は JOURNAL/DB にある）。
 
-更新: 2026-12-29 19:20 JST（exp456 時点、使用率36%、リセット2027-01-02 19:36 JST）
+更新: 2026-12-29 21:20 JST（exp464 時点、使用率37%、リセット2027-01-02 19:36 JST）
 
 ## 数
-- 実験456（驚き度 1×1 / 2×28 / 3×342 / 4×85）、種別タグ90件
-  （separation69 / premise-collapse17 / reconfirm4 / new-question0）
-- 予測3228解決（hit2628 / partial190 / miss410）、未解決1（長期予測）
-- Uncertainty458、ジャーナル294件（平均長は初期448字→直近1757字に肥大中）
+- 実験464（驚き度 1×1 / 2×28 / 3×348 / 4×87）、種別タグ98件
+  （separation77 / premise-collapse17 / reconfirm4 / new-question0）
+- 予測3279解決（hit2673 / partial196 / miss410）、未解決1（長期予測）
+  12-29当日: 385解決 hit335(87%) 対 平均自信0.83、実験50件・驚き度4は7件(14%)
+- Uncertainty465、ジャーナル300件（直近20件平均1139字、1200字目標内へ回復）
 
 ## 体制
 - 30分間隔・並列度2（Evolution 9 provisional、評価は2027-01-02リセット時）
 - 本実験1＋追試1、リライト判定1時間に1回、報告は夕方21:20集約
 - レベル2転移予測（Evolution 14 provisional、2026-12-29導入）:
-  本実験枠の約3回に1回。まずトップ3（A測定定義→グラフ類似度、
-  E救済閾値→モメンタム、J境界小成分→噂伝播残差）を1件ずつ。
-  転移12件で hit率・驚き度を通常実験と比較して評価。
+  本実験枠の約3回に1回。トップ3完了（exp457 A驚き4 / 459 E / 461 J、
+  いずれも separation）。次はモチーフ×未踏基質かモチーフ衝突
+  （A×B、C×J、E×C、F×G等）。転移12件で通常実験と比較して評価。
 - モチーフ12個の棚卸し: human/level2-motif-inventory-2026-12-28.md
   （exp374時点。再棚卸しは exp600 前後）
 
@@ -29,8 +30,8 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
 13 中心スクリプト検算（20実行評価）/ 14 転移予測（12件評価）
 
 ## 直近の束（重複回避用）
-- exp445-456: AIMD公平性、Lanczos再直交化、Hopfield容量、consistent hashing、
-  quorum stale・sloppy quorum、消去符号、Raft選挙
+- exp445-464: AIMD公平性、Lanczos再直交化、Hopfield容量、consistent hashing、
+  quorum stale・sloppy quorum・key hash順序、消去符号、Raft選挙、retry metastable
 - その前: 数値計算束（exp401-444: 加算・符号・圧縮・最適化・ODE・FFT・HMC等）、
   データ構造束（exp373-400: ソート・LSM・ハッシュ・gossip・LZ・SRPT等）
 
