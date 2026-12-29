@@ -9082,6 +9082,30 @@ def check_exp503_504_unseen():
     assert e.chao1(500, 200, 50) == f.chao1(500, 200, 50)
 
 
+def check_exp505_506_jarzynski():
+    e = load("exp505_transfer_kb_jarzynski")
+    f = load("exp506_jarzynski_steps")
+    # known answers: dF sign, mean/median work, tail index alpha=1/(1-r)
+    dF, mean_w, med_w = e.analytic(0.25)
+    assert abs(dF + math.log(2)) < 1e-12 and mean_w == -0.375
+    assert abs(med_w - (-0.375 * 0.4549364231195727)) < 1e-12
+    assert abs(e.tail_alpha(0.25) - 4 / 3) < 1e-12
+    assert e.tail_alpha(4.0) is None
+    # Jarzynski identity E[exp(-W)] = exp(-dF) by independent quadrature
+    for r in (0.25, 4.0):
+        dF, c, _ = e.analytic(r)
+        tot = 0.0
+        n = 200001
+        for i in range(n):
+            x = -12 + 24 * i / (n - 1)
+            tot += math.exp(-c * x * x - x * x / 2) / math.sqrt(2 * math.pi)
+        assert abs(tot * 24 / (n - 1) - math.exp(-dF)) < 1e-4
+    # step splitting: mean work -> dF, variance threshold a<0.25 iff m>=3
+    assert f.mean_work(1) == -0.375 and f.mean_work(8) > f.DF
+    assert f.step_params(2)[2] == 0.25 and f.step_params(3)[2] < 0.25
+    assert abs(f.mean_work(10000) - f.DF) < 1e-3
+
+
 def main():
     check_ca()
     check_majority()
@@ -9566,6 +9590,7 @@ def main():
     check_exp499_500_conformal()
     check_exp501_502_axelrod()
     check_exp503_504_unseen()
+    check_exp505_506_jarzynski()
     print("experiment invariant tests passed")
 
 
