@@ -8672,6 +8672,31 @@ def check_exp467_468_cascade_ps():
     assert 1.4 < r2["mean"] < 3.0, r2
 
 
+def check_exp469_470_stampede_boundary():
+    e = load("exp469_cache_stampede")
+    # known case: det D, lam=100 -> count ~101; ln2 same mean D -> far fewer
+    rng = random.Random(1)
+    cs = [e.epoch_none(100, "det", rng)[0] for _ in range(2000)]
+    assert 95 < statistics.mean(cs) < 107, statistics.mean(cs)
+    rng = random.Random(2)
+    cs = [e.epoch_none(100, "ln2", rng)[0] for _ in range(2000)]
+    assert statistics.mean(cs) < 8, statistics.mean(cs)
+    # invariant: no jitter -> peak = K; singleflight coalesced retry ~1/(1-p)
+    assert e.peak_concurrency(200, 0, random.Random(3)) == 200
+    rng = random.Random(4)
+    ts = [e.epoch_singleflight(100, "det", rng, 0.1, True)[0] for _ in range(2000)]
+    assert 1.0 < statistics.mean(ts) < 1.25, statistics.mean(ts)
+    f = load("exp470_boundary_ignition")
+    # known case: one boundary seed peels whole grid, one interior seed frozen
+    adj = f.grid_adj(30); ring = f.ring_nodes(30)
+    assert sum(f.cascade_seeds(adj, 0.30, {ring[0]})) == 900
+    assert sum(f.cascade_seeds(adj, 0.30, {15 * 30 + 15})) == 1
+    # invariant: ignition-zone formula bounds L=15 global prob
+    rng = random.Random(25)
+    fr = [f.trial_global(15, 0.30, 0.01, rng) for _ in range(200)]
+    assert 0.45 < f.gp(fr) < 0.85, f.gp(fr)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9138,6 +9163,7 @@ def main():
     check_exp463_retry_metastable()
     check_exp465_466_hedged()
     check_exp467_468_cascade_ps()
+    check_exp469_470_stampede_boundary()
     print("experiment invariant tests passed")
 
 
