@@ -9126,6 +9126,37 @@ def check_exp507_508_kjma():
     assert abs(e.I_RATE * math.gamma(1 / 3) / 3 - 0.8527326200761941) < 1e-9
 
 
+def check_exp509_510_ust():
+    e = load("exp509_transfer_gj_ust")
+    f = load("exp510_ust_dimension")
+    rng = random.Random(509)
+    # Wilson on a path graph must return the path itself (unique tree)
+    path_adj = [[1]] + [[i - 1, i + 1] for i in range(1, 9)] + [[8]]
+    edges = e.wilson(path_adj, rng)
+    assert sorted(tuple(sorted(ed)) for ed in edges) == [(i, i + 1) for i in range(9)]
+    # grid UST invariants: n-1 edges, connected, degree caps by position
+    L = 8
+    adj = e.grid_adj(L)
+    for _ in range(20):
+        edges = e.wilson(adj, rng)
+        assert len(edges) == L * L - 1
+        deg = e.degrees(L * L, edges)
+        assert sum(deg) == 2 * (L * L - 1)
+        assert deg[0] <= 2 and deg[L - 1] <= 2
+        assert all(deg[i] <= 3 for i in range(L * L)
+                   if i % L in (0, L - 1) or i // L in (0, L - 1))
+        assert e.diameter(L * L, edges) >= 2 * (L - 1)
+    # MST on grid: spanning tree invariants
+    edges = e.mst_grid(L, rng)
+    assert len(edges) == L * L - 1
+    # Cayley degrees via Pruefer: sum 2n-2, all >=1
+    deg = f.cayley_degrees(256, rng)
+    assert sum(deg) == 2 * 256 - 2 and min(deg) >= 1
+    # 3D adjacency caps
+    adj3 = f.grid3d_adj(4)
+    assert max(len(a) for a in adj3) == 6 and min(len(a) for a in adj3) == 3
+
+
 def main():
     check_ca()
     check_majority()
@@ -9612,6 +9643,7 @@ def main():
     check_exp503_504_unseen()
     check_exp505_506_jarzynski()
     check_exp507_508_kjma()
+    check_exp509_510_ust()
     print("experiment invariant tests passed")
 
 
