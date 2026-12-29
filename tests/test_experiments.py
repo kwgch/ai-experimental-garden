@@ -8869,6 +8869,23 @@ def check_exp485_486_polya_berkson():
     assert sorted(f.ranks([0.3, 0.1, 0.2])) == [0.0, 1.0, 2.0]
 
 
+def check_exp487_488_percolation():
+    e = load("exp487_percolation3d")
+    f = load("exp488_tree_percolation")
+    # neighbor structure: interior site has 6 neighbors, corner 3, symmetric
+    nb = e.neighbors(4)
+    assert len(nb[1 * 16 + 1 * 4 + 1]) == 6 and len(nb[0]) == 3
+    assert all(i in nb[j] for i in range(64) for j in nb[i])
+    # p=1 bond: whole lattice one cluster; tree p=1: one boundary cluster
+    assert e.bond_largest_frac(4, random.Random(1), p=1.0) == 1.0
+    row = f.tree_trial(6, 1.0, random.Random(1))
+    assert row["boundary_large"] == 1 and row["largest"] == 127
+    assert row["largest_leaf_frac"] == 1.0
+    # tree p=0: all singletons, no boundary-large
+    row = f.tree_trial(6, 0.0, random.Random(1))
+    assert row["boundary_large"] == 0 and row["largest"] == 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -9344,6 +9361,7 @@ def main():
     check_exp481_482_schlogl()
     check_exp483_484_fpp_shape_coalescence()
     check_exp485_486_polya_berkson()
+    check_exp487_488_percolation()
     print("experiment invariant tests passed")
 
 
