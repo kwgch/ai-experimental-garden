@@ -8624,6 +8624,20 @@ def check_exp462_weighted_gamma():
     assert s3[0] < s1[0] and s3[1] > s1[1]
 
 
+def check_exp463_retry_metastable():
+    e = load("exp463_retry_metastable")
+    # no-retry: exactly 1 copy per fresh, zero waste (structural)
+    r = e.simulate("none", horizon=200, seed=7)
+    assert r["copies_per_fresh"] == 1.0 and r["waste_frac"] == 0.0
+    assert r["recovery"] is not None and 10 <= r["recovery"] <= 30
+    # no burst -> no queue buildup, useful tracks fresh
+    r2 = e.simulate("immediate", burst_rate=70.0, horizon=200, seed=7)
+    assert r2["max_queue"] < 50 and r2["useful_per_step"] > 60
+    # budget caps copies per fresh near 1 + budget_frac in overload
+    r3 = e.simulate("budget", horizon=360, seed=7)
+    assert r3["copies_per_fresh"] < 1.3
+
+
 def main():
     check_ca()
     check_majority()
@@ -9087,6 +9101,7 @@ def main():
     check_exp460_key_hash_concurrent()
     check_exp461_transfer_j()
     check_exp462_weighted_gamma()
+    check_exp463_retry_metastable()
     print("experiment invariant tests passed")
 
 
