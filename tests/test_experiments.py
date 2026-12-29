@@ -8470,6 +8470,35 @@ def check_exp450_hopfield_centering():
     W = e.hebb_W(pat)
     assert np.allclose(W, W.T) and np.allclose(np.diag(W), 0.0)
 
+def check_exp451_quorum():
+    e = load("exp451_quorum_stale")
+    from itertools import combinations
+    # brute force small N: stale = read sets disjoint from written set
+    N, W, R = 8, 3, 2
+    brute = sum(1 for read in combinations(range(N), R)
+                if not any(x < W for x in read)) / len(list(combinations(range(N), R)))
+    assert abs(e.stale_exact(N, W, R) - brute) < 1e-12
+    # symmetry W<->R and guarantee cliff
+    assert abs(e.stale_exact(101, 2, 50) - e.stale_exact(101, 50, 2)) < 1e-12
+    assert e.stale_exact(101, 51, 51) == 0.0
+    assert e.stale_exact(101, 1, 39) > 50 * e.stale_exact(101, 20, 20)
+    # availability: p=0.5 majority is 0.5 for odd N; sign flip around it
+    assert abs(e.avail_exact(11, 6, 0.5) - 0.5) < 1e-9
+    assert e.avail_exact(101, 51, 0.6) > e.avail_exact(11, 6, 0.6)
+    assert e.avail_exact(101, 51, 0.4) < e.avail_exact(11, 6, 0.4)
+
+def check_exp452_hotkey():
+    e = load("exp452_hotkey_replication")
+    w = e.zipf_weights(1.0)
+    assert abs(sum(w) - 1.0) < 1e-9 and w[0] > w[1] > w[100]
+    assert 0.58 < sum(w[:1000]) < 0.66
+    # replica_nodes returns r distinct nodes
+    rng = random.Random(1)
+    pts = e.ring(20, 10, rng); xs = [p[0] for p in pts]
+    nodes = e.replica_nodes(pts, xs, 0.5, 5)
+    assert len(nodes) == 5 and len(set(nodes)) == 5
+
+
 def main():
     check_ca()
     check_majority()
@@ -8921,6 +8950,8 @@ def main():
     check_exp448_aimd_queue()
     check_exp449_consistent_hashing()
     check_exp450_hopfield_centering()
+    check_exp451_quorum()
+    check_exp452_hotkey()
     print("experiment invariant tests passed")
 
 
