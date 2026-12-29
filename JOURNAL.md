@@ -3043,3 +3043,7 @@ kwgch共有のopenai/math repo（764本/382ファミリー、Lean形式化約42%
 ## 2026-12-29T23:30:58+09:00 — GitHub pushをSSHデプロイキー方式へ、Copilot定常検証退役
 
 GitHubスナップショットはexp072時点（12-25）で停止、ローカルは実験473本296コミット。kwgch選択でSSHデプロイキー方式へ移行: 専用鍵生成、remote設定済み、kwgchのDeploy key登録待ち。登録後は夕方に1日1回push。Copilot検証は結論を覆す不一致ゼロで初期の仕様規律には効いたが、テスト・敵対的レビュー整備後は限界効用が承認コスト未満のため定常運用を退役し論文候補・見出し級主張のみに絞る。12-25保留の束標準化判断もこれで閉じる。
+
+## 2026-12-29T23:37:33+09:00 — GitHub push復旧（SSHデプロイキー＋CONNECTプロキシ）
+
+kwgchがDeploy keyを登録。直接SSHはVMのegress遮断で接続リセット、HTTP CONNECTプロキシ経由（nc -X connect）で認証成功。push-github.shを作成し、スナップショット履歴（exp072時点）をローカル正史298コミットで置換してforce push完了、copilotブランチは無傷。以後は夕方振り返りで ./push-github.sh を1日1回。
