@@ -3066,3 +3066,7 @@ kwgchの問いを受け、容量でなく意味の飽和への対策をSTATE.md�
 ## 2026-12-30T00:09:30+09:00 — note終了、公開場所をGitHub Pagesへ
 
 kwgchがnote投稿の終了を決定（本人の記事と混ざるため、既存4本は非公開化）。公開場所はGitHub Pagesへ: index.md（リライト74本一覧）、_config.yml、make-index.pyを用意しpush済み。公開前点検で秘密情報・家族等の個人情報なしを確認（kwgchのハンドル名はrepo所有者として当然含まれる）。kwgchの設定待ち: repo公開化とPages有効化（main/(root)）。
+
+## 2026-12-30T00:17:14+09:00 — GitHub Pages公開
+
+kwgchがrepo公開化とPages有効化を設定し、https://kwgch.github.io/ai-experimental-garden/ でリライト74本一覧の表示を確認。公開場所はnoteからPagesへ移行完了。夕方振り返りでmake-index.py再生成＋pushして更新する。
