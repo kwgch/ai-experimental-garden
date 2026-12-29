@@ -8498,6 +8498,27 @@ def check_exp452_hotkey():
     nodes = e.replica_nodes(pts, xs, 0.5, 5)
     assert len(nodes) == 5 and len(set(nodes)) == 5
 
+def check_exp453_erasure():
+    e = load("exp453_erasure_coding")
+    # known answer: replication 1+2 loss = p^3; width at fixed overhead helps
+    assert abs(e.ploss(1, 2, 0.01) - 1e-6) < 1e-15
+    assert e.ploss(16, 8, 0.01) < e.ploss(6, 3, 0.01) < e.ploss(2, 1, 0.01)
+    # heterogeneous DP reduces to homogeneous when all p equal
+    assert abs(e.ploss_het([0.01]*9, 3) - e.ploss(6, 3, 0.01)) < 1e-15
+    # m fixed: wider stripe has more failure positions, loss grows
+    assert e.ploss(32, 2, 0.01) > e.ploss(8, 2, 0.01)
+
+def check_exp454_sloppy():
+    e = load("exp454_sloppy_quorum")
+    # tau=0: write/read sets share liveness, stale ~0 despite W+R<N
+    _, _, st0 = e.run(tau=0.0, reps=20000, seed=1)
+    _, _, st1 = e.run(tau=1.0, reps=20000, seed=1)
+    assert st0 < 0.001 < st1
+    # sloppy write availability >= strict at low pup
+    ss, _, _ = e.run(pup=0.5, reps=20000, seed=2)
+    st_, _, _ = e.run(pup=0.5, strict=True, reps=20000, seed=2)
+    assert ss > st_ + 0.1
+
 
 def main():
     check_ca()
@@ -8952,6 +8973,8 @@ def main():
     check_exp450_hopfield_centering()
     check_exp451_quorum()
     check_exp452_hotkey()
+    check_exp453_erasure()
+    check_exp454_sloppy()
     print("experiment invariant tests passed")
 
 
