@@ -9020,6 +9020,46 @@ def check_exp499_500_conformal():
     assert cov == 0.5 and wid == 2.0
 
 
+def check_exp501_502_axelrod():
+    e = load("exp501_transfer_cj_axelrod")
+    f = load("exp502_axelrod_scaling")
+    # edge counts: open grid 2L(L-1), torus 2L^2, ring n, complete n(n-1)/2
+    assert len(e.grid_edges(16)) == 2 * 16 * 15
+    assert len(e.grid_edges(16, torus=True)) == 2 * 16 * 16
+    assert len(e.ring_edges(256)) == 256
+    assert len(e.complete_edges(64)) == 64 * 63 // 2
+    # q=1: single trait, already monoculture, zero copies
+    culture, copies, capped = e.run_axelrod(16, e.grid_edges(4), 5, 1, random.Random(1))
+    assert copies == 0 and not capped
+    sizes, _ = e.regions(culture, e.grid_edges(4), 5)
+    assert sizes == [16]
+    # absorption invariant: no active edge remains, region sizes sum to n
+    rng = random.Random(7)
+    culture, copies, capped = e.run_axelrod(64, e.grid_edges(8), 5, 8, rng)
+    assert not capped
+    assert all(not (0 < e.similarity_int(culture[u], culture[v], 5) < 5)
+               for u, v in e.grid_edges(8))
+    # encoding cross-check against list similarity
+    rng2 = random.Random(3)
+    for F in (1, 4, 5, 10):
+        for _ in range(200):
+            a = [rng2.randrange(30) for _ in range(F)]
+            b = [rng2.randrange(30) for _ in range(F)]
+            assert e.similarity_int(e.encode(a), e.encode(b), F) == e.similarity(a, b)
+            assert e.decode(e.encode(a), F) == a
+    sizes, per_cell = e.regions(culture, e.grid_edges(8), 5)
+    assert sum(sizes) == 64 and max(per_cell) == sizes[0]
+    # spanning known answers: identical culture spans, checkerboard of
+    # fully-different cultures does not (F=1, alternating traits)
+    same = [[0] * 5 for _ in range(16)]
+    assert f.initial_spanning(same, 4, 5)
+    checker = [[(x + y) % 2] for y in range(4) for x in range(4)]
+    assert not f.initial_spanning(checker, 4, 1)
+    # q50 interpolation known answer
+    out = {4: {"pmono": 0.8}, 6: {"pmono": 0.4}}
+    assert abs(e.q50(out) - 5.5) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -9502,6 +9542,7 @@ def main():
     check_exp495_496_rotor()
     check_exp497_498_path_choice()
     check_exp499_500_conformal()
+    check_exp501_502_axelrod()
     print("experiment invariant tests passed")
 
 
