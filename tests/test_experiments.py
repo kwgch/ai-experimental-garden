@@ -8911,6 +8911,38 @@ def check_exp489_490_newsvendor():
     assert f.sample_quantile(list(range(1, 51)), 0.99) == 50
 
 
+def check_exp491_492_sidorenko():
+    e = load("exp491_sidorenko_local")
+    f = load("exp492_sidorenko_finite")
+    # constant graphon: ratio exactly 1 for every H
+    W = [[0.5] * 4 for _ in range(4)]
+    for h, r in e.ratios(W, 0.5).items():
+        assert abs(r - 1.0) < 1e-12, (h, r)
+    # sign perturbation: C6 ratio = (0.5^6+0.35^6)/0.5^6, P5 (tree) = 1,
+    # and eps -> -eps leaves every bipartite ratio unchanged
+    F = [[1.0, -1.0], [-1.0, 1.0]]
+    rp = e.ratios([[0.5 + 0.35 * F[i][j] for j in range(2)] for i in range(2)], 0.5)
+    rm = e.ratios([[0.5 - 0.35 * F[i][j] for j in range(2)] for i in range(2)], 0.5)
+    assert abs(rp["C6"] - (0.5 ** 6 + 0.35 ** 6) / 0.5 ** 6) < 1e-12
+    assert abs(rp["P5"] - 1.0) < 1e-12
+    for h in rp:
+        assert abs(rp[h] - rm[h]) < 1e-12, h
+    # regular perturbation: coeff4 of C4 is tr(f^4)/c^4 (one C4 subgraph)
+    rng = random.Random(7)
+    Fr = e.random_regular(rng, 5)
+    assert all(abs(sum(row)) < 1e-9 for row in Fr)
+    co = e.poly_coeffs(Fr, 0.5, 0.35)
+    assert abs(co["C4"][4] - e.trace_pow(Fr, 4) / 0.5 ** 4) < 1e-8
+    assert abs(co["C6"][6] - e.trace_pow(Fr, 6) / 0.5 ** 6) < 1e-8
+    # complete graph K6 hom counts: tr Adj^4 = 5^4+5, K23 = 6*125+30*64
+    adj = [(0b111111 ^ (1 << i)) for i in range(6)]
+    hom = f.hom_counts(adj)
+    assert hom["C4"] == 630, hom
+    assert hom["K23"] == 2670, hom
+    # empty graph: all hom counts zero
+    assert all(v == 0 for v in f.hom_counts([0] * 6).values())
+
+
 def main():
     check_ca()
     check_majority()
@@ -9388,6 +9420,7 @@ def main():
     check_exp485_486_polya_berkson()
     check_exp487_488_percolation()
     check_exp489_490_newsvendor()
+    check_exp491_492_sidorenko()
     print("experiment invariant tests passed")
 
 
