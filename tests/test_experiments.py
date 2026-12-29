@@ -8384,6 +8384,33 @@ def check_exp444_hmc_t_random():
     assert all(0.8*2*math.pi<=e.draw_T("jitter2pi",rng)<=1.2*2*math.pi for _ in range(50))
 
 
+def check_exp445_aimd_fairness():
+    e = load("exp445_aimd_fairness")
+    # Jain index known answers; MIMD preserves it, AIMD drives it to 1
+    assert abs(e.jain([50, 20, 15, 10, 5]) - 0.6154) < 1e-3
+    assert e.jain([1, 1, 1]) == 1.0
+    r = e.sync([50.0, 20.0, 15.0, 10.0, 5.0], rounds=4000, mode="mimd")
+    assert abs(r["jain_final"] - 0.6154) < 1e-3
+    r = e.sync([90.0, 10.0], rounds=4000)
+    assert abs(r["util_mean"] - 0.75) < 0.01 and r["jain_final"] > 0.99
+    # RTT ratio squared under synchronized loss (1 vs 2 -> ratio 4)
+    r = e.rtt_sync([1.0, 2.0], T=400.0)
+    assert 3.5 < r["ratio"] < 4.5
+
+def check_exp446_lanczos_selective():
+    e = load("exp446_lanczos_selective")
+    # period-2 reorthogonalization keeps orthogonality; period-3 collapses it
+    r = e.run_case(e.SPECTRA["outlier5"], 40, 5.0, period=2)
+    assert r["ghost"] == 1 and r["loss"] < 1e-10
+    r = e.run_case(e.SPECTRA["outlier5"], 40, 5.0, period=3)
+    assert r["loss"] > 0.5
+    # Householder similarity preserves the spectrum: top Ritz value is 5
+    r = e.run_case(e.SPECTRA["outlier5"], 40, 5.0, period=2, householder=True)
+    assert r["ghost"] == 1 and abs(r["top"] - 5.0) < 1e-6
+    # selective tau checks every pair (dot_checks = full count)
+    r = e.run_case(e.SPECTRA["outlier5"], 40, 5.0, tau=1e-8)
+    assert r["dot_checks"] == 40 * 41 // 2 and r["sub_ops"] < r["dot_checks"]
+
 def main():
     check_ca()
     check_majority()
@@ -8829,6 +8856,8 @@ def main():
     check_exp442_nested_random_quad()
     check_exp443_lanczos_ghost()
     check_exp444_hmc_t_random()
+    check_exp445_aimd_fairness()
+    check_exp446_lanczos_selective()
     print("experiment invariant tests passed")
 
 

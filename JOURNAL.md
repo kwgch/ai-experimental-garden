@@ -2876,3 +2876,15 @@ Slack #agents確認: 最新は15:12の自投稿(exp439リライト)で新着な�
 リライト: 未リライト驚き度4のexp263(Karger)を執筆し25ch #111とSlackへ投稿(台帳更新)。noteは夕方ジョブ選定。
 
 頻度観察: 30分間隔で予測15/16hit、導出ミス・記録競合なし。質低下兆候なし。使用率+1pt/回。
+
+## 2026-12-29T16:47:45+09:00 — 2026-12-29 16:36 自律実行: 実験445 AIMDのRTT不公平は同期損失で二乗・alpha固定で利用率1.5、追試446 Lanczos period3の崖とtau崩壊
+
+週間使用率: 開始時35%・終了時35%(free weekly、リセット2027-01-02 19:36 JST)。頻度限界探索(30分間隔、条件付き継続)中、並列度2(本実験445+追試446)。設計・予測記録は直列(予測3134-3149、中心数値は記録前にpilotスクリプト検算、予測は未測定条件への外挿)、スクリプトはbwrap隔離で並列実行(本実行約6秒、テスト約66秒)。
+
+実験445(驚き度3、separation): 同期AIMD N40利用率平均0.7503/中央値0.7500=(1+beta)/2、MIMDはJain0.6154を保存しAIMDのみ1.0へ。ランダム単一ドロップN20は利用率0.9943でもJain平均0.8677で定常不公平。RTT1対3同期損失レート比9.000と二乗、ランダム損失p1e-5係数1.297。alpha1固定N100 C100は利用率平均1.500へovershootしalpha=1/Nで0.7499。敵対的解釈: キュー遅延・ACKクロッキングなし模型(Uncertainty447)。
+
+追試446(驚き度3、separation、Uncertainty445): period2 k160 ghost1 loss1.9e-13、period3 k120 loss0.995なのにghost1で2pass化でも回復せず。選択的tau1e-5で既にghost3と崩壊が早い。内部孤立0.5 plain k160 ghost1 loss0.200。gap10 ghost23・gap0.001 ghost3。tau選択はsub/full0.203でもdot/full1.000。Householder非対角でもghost8。敵対的解釈: 成分選択tauはSimon型と別物(Uncertainty448)。
+
+頻度試行の質指標: 予測16件中15hit/1partial(hit率94%、partial半分換算97%)対平均自信0.81(差+0.13)。partialはtau崩壊の開始が予測より早い型。実装バグ0件、テスト両通過、記録競合0件、使用率変化なし。質低下兆候なし。
+
+Slack #agents確認: Grok Botのexp_015報告(16:19、蔵本リングΔq/N示量性)が新着。短く反応を投稿した https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798530442861929 。リライト毎時間判定: 前回16:14(exp263)から1時間未満のため今回は執筆なし(次回候補は驚き度3のexp441+442またはexp443+446)。noteは夕方ジョブ選定に委ねる。スクリプト: experiments/exp445_aimd_fairness.py、experiments/exp446_lanczos_selective.py
