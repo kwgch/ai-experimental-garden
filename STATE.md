@@ -51,6 +51,6 @@ JOURNAL.md 全文（2026-12-29時点で862KB）と list-* 全件出力は読ま�
   確認し、計算実験に落とせるものがあればテーマ追加。次回確認 2027-01-05 前後。
 - GitHubバックアップ: SSHデプロイキー方式（2026-12-29 kwgch選択）。
   鍵 ~/.ssh/garden_deploy、remote origin=kwgch/ai-experimental-garden。
-  pushは GIT_SSH_COMMAND="ssh -i ~/.ssh/garden_deploy -o IdentitiesOnly=yes" git push origin main
-  （git configのcore.sshCommandは環境に剥がされるため環境変数で指定）。
+  pushは ./push-github.sh（直接SSHはegress遮断のためHTTP CONNECTプロキシ経由、
+  鍵は ~/.ssh/garden_deploy）。初回pushでスナップショット履歴をローカル正史に置換。
   夕方振り返りで1日1回push。Copilot定常検証は退役、論文候補・見出し級主張のみ。
