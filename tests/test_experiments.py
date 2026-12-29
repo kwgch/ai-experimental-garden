@@ -8594,6 +8594,36 @@ def check_exp460_key_hash_concurrent():
     assert st < 0.005 and util < 1.6  # weighted beats unweighted ~2.04, not to 1.0
 
 
+def check_exp461_transfer_j():
+    e = load("exp461_transfer_j_rumor_rgg")
+    rng = random.Random(3)
+    pts, adj, r = e.rgg(300, 6.0, True, rng)
+    # adjacency symmetric, no self loops (structural invariant)
+    for i in range(300):
+        assert i not in adj[i]
+        for j in adj[i]:
+            assert i in adj[j]
+    comp, sizes = e.components(adj)
+    assert sum(sizes) == 300 and len(comp) == 300
+    # push reaches exactly the seed's component
+    giant = max(range(len(sizes)), key=lambda i: sizes[i])
+    members = [i for i in range(300) if comp[i] == giant]
+    t = e.push_times(adj, members[0], rng, len(members))
+    assert all(t[i] >= 0 for i in members)
+    assert all(t[i] < 0 for i in range(300) if comp[i] != giant)
+
+
+def check_exp462_weighted_gamma():
+    e = load("exp462_weighted_hash_gamma")
+    # order is a permutation of home nodes for every mode
+    for mode in ("plain", "gamma", "vnode"):
+        assert sorted(e.order_for(42, mode, gamma=1.5)) == list(range(10))
+    # known direction: stronger gamma shifts share from small to large cap
+    _, s1 = e.shares("gamma", gamma=1.0, nkeys=4000)
+    _, s3 = e.shares("gamma", gamma=3.0, nkeys=4000)
+    assert s3[0] < s1[0] and s3[1] > s1[1]
+
+
 def main():
     check_ca()
     check_majority()
@@ -9055,6 +9085,8 @@ def main():
     check_exp458_key_hash()
     check_exp459_transfer_e()
     check_exp460_key_hash_concurrent()
+    check_exp461_transfer_j()
+    check_exp462_weighted_gamma()
     print("experiment invariant tests passed")
 
 

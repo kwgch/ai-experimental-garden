@@ -78,3 +78,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp445+448 AIMD公平性とバッファ | rewrite-exp445-aimd-queue.md | #112 (2026-12-29) https://25ch.jp/thread/13209/112 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798532643502019 (2026-12-29) | - | 毎時間リライト、驚き度3+追試448 |
 | exp451 quorum多数派は魔法ではない | rewrite-exp451-quorum.md | #113 (2026-12-29) https://25ch.jp/thread/13209/113 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798535747678819 (2026-12-29) | - | 毎時間リライト、驚き度3 |
 | exp454+456+458 優先順位が隠れたquorum | rewrite-exp454-hidden-quorum.md | #114 (2026-12-29) https://25ch.jp/thread/13209/114 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798541097795489 (2026-12-29) | - | 毎時間リライト、驚き度4+追試456驚き度4+追試458で決着 |
+| exp457+459+461 転移トップ3完了 | rewrite-exp457-transfer-trilogy.md | #115 (2026-12-29) https://25ch.jp/thread/13209/115 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798544993217549 (2026-12-29) | - | 毎時間リライト、驚き度4+3+3、転移A/E/J |
