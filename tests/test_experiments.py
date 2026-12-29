@@ -8886,6 +8886,31 @@ def check_exp487_488_percolation():
     assert row["boundary_large"] == 0 and row["largest"] == 1
 
 
+def check_exp489_490_newsvendor():
+    e = load("exp489_transfer_ik_newsvendor")
+    f = load("exp490_newsvendor_saa")
+    # known answers: normal r=9 optimum is z_0.9, C*=(r+1)phi(z)
+    z = e.qstar("normal", 9)
+    assert abs(z - 1.2815515655446004) < 1e-12
+    assert abs(e.cost_normal(z, 9) - 10 * e.phi(z)) < 1e-12
+    # first-order condition by finite difference for each demand shape
+    for dist in ["normal", "lognormal", "pareto", "uniform"]:
+        q = e.qstar(dist, 9)
+        h = 1e-6 * max(1.0, q)
+        slope = (e.COSTS[dist](q + h, 9) - e.COSTS[dist](q - h, 9)) / (2 * h)
+        assert abs(slope) < 1e-4, (dist, slope)
+        # width endpoints really sit at (1+eps) of optimum
+        lo, hi = e.width(e.COSTS[dist], q, 9, 0.01)
+        assert abs(e.COSTS[dist](q - lo, 9) / e.COSTS[dist](q, 9) - 1.01) < 1e-6
+        assert abs(e.COSTS[dist](q + hi, 9) / e.COSTS[dist](q, 9) - 1.01) < 1e-6
+    # uniform cost is exactly quadratic inside support: symmetric width
+    lo, hi = e.width(e.cost_uniform, e.qstar("uniform", 9), 9, 0.01)
+    assert abs(lo - hi) < 1e-9 and abs(lo - 0.06) < 1e-9
+    # sample quantile definition: ceil(p*n)-th order statistic
+    assert f.sample_quantile(list(range(1, 51)), 0.9) == 45
+    assert f.sample_quantile(list(range(1, 51)), 0.99) == 50
+
+
 def main():
     check_ca()
     check_majority()
@@ -9362,6 +9387,7 @@ def main():
     check_exp483_484_fpp_shape_coalescence()
     check_exp485_486_polya_berkson()
     check_exp487_488_percolation()
+    check_exp489_490_newsvendor()
     print("experiment invariant tests passed")
 
 
