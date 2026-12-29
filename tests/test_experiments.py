@@ -8153,6 +8153,43 @@ def check_exp428_nm_restart_coord():
     r3 = e.nm_restart(e.sphere, [1.0] * 5, 60000, 1e-10)
     assert r3["f"] < 1e-10 and r3["ev"] <= 60000
 
+def check_exp429_fft_convolution():
+    e = load("exp429_fft_convolution")
+    rng = random.Random(429)
+    # exact packing vs naive brute force (independent implementation)
+    for n in (1, 5, 64):
+        a = [rng.randrange(1000) for _ in range(n)]
+        b = [rng.randrange(1000) for _ in range(n)]
+        assert e.conv_exact(a, b) == e.conv_naive(a, b)
+        approx = e.conv_fft(a, b)
+        assert all(round(x) == y for x, y in zip(approx, e.conv_naive(a, b)))
+    # known answer: delta convolution is identity shift
+    assert e.conv_exact([0, 0, 1], [3, 4]) == [0, 0, 3, 4]
+    # ops invariants
+    bf, size = e.fft_butterflies(16384)
+    assert size == 32768 and bf == 737280
+    assert e.karatsuba_mults(4096) == 531441
+    # split9 with per-part rounding is exact at small scale
+    rows = e.split_trial(256, 18, reps=2)
+    assert all(r[0] == 0.0 and r[2] == 0.0 for r in rows)
+
+
+def check_exp430_rotation_mixing():
+    e = load("exp430_rotation_mixing")
+    # theta=0 all modes coincide with axis-aligned ellipsoid; f(0)=0
+    for mode in ("pairs", "chain", "extreme", "none"):
+        f = e.make_rotated(20, 0.0, mode)
+        assert f([0.0] * 20) == 0.0
+        assert abs(f([1.0] + [0.0] * 19) - 1.0) < 1e-12
+    # pairs rotation at pi/4: coord still converges (weight ratio ~2)
+    rng = random.Random(1020)
+    x0 = [rng.uniform(-2, 2) for _ in range(20)]
+    r = e.coord(e.make_rotated(20, math.pi / 4, "pairs"), x0)
+    assert r["f"] < 1e-8 and r["ev"] < 6000
+    # extreme pair small angle breaks coord within budget
+    r2 = e.coord(e.make_rotated(20, 0.01, "extreme"), x0)
+    assert r2["f"] > 1e-8
+
 
 def main():
     check_ca()
@@ -8583,6 +8620,8 @@ def main():
     check_exp426_bfs_alpha_phase()
     check_exp427_stiff_ode()
     check_exp428_nm_restart_coord()
+    check_exp429_fft_convolution()
+    check_exp430_rotation_mixing()
     print("experiment invariant tests passed")
 
 

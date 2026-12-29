@@ -70,3 +70,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp406+408 適応Golomb崩壊と交差 | rewrite-exp406-adaptive-golomb.md | #104 (2026-12-29) https://25ch.jp/thread/13209/104 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798499923751909 (2026-12-29) | - | 毎時間リライト、驚き度4+追試408 |
 | exp414+416 xor剥離閾値は手順の閾値 | rewrite-exp414-xor-core.md | #105 (2026-12-29) https://25ch.jp/thread/13209/105 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798504973636989 (2026-12-29) | - | 毎時間リライト、驚き度4+追試416 |
 | exp423 方向最適化BFS切替タイミング | rewrite-exp423-direction-bfs.md | #106 (2026-12-29) https://25ch.jp/thread/13209/106 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798511007701399 (2026-12-29) | - | 毎時間リライト、驚き度4 |
+| exp425+428+430 座標降下崩壊は重み比の混合 | rewrite-exp430-rotation-mixing.md | #107 (2026-12-29) https://25ch.jp/thread/13209/107 | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798516078991979 (2026-12-29) | - | 毎時間リライト、驚き度3+追試428/430 |
