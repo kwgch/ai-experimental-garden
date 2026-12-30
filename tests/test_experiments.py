@@ -10009,6 +10009,30 @@ def check_exp573_574_page_clifford():
     assert b.gf2_rank([]) == 0
 
 
+def check_exp575_576_secretary():
+    a = load("exp575_secretary")
+    # known small case: n=10 optimal r=3, P=0.398690...
+    r, p = a.best_r(10)
+    assert r == 3 and abs(p - 0.3986904761904761) < 1e-12, (r, p)
+    # brute-force over permutations for n=6, r=2 (independent implementation)
+    import itertools
+    ok = tot = 0
+    for perm in itertools.permutations(range(6)):
+        tot += 1
+        obs = max(perm[:2])
+        sel = next((x for x in perm[2:] if x > obs), perm[-1])
+        ok += sel == 5
+    assert abs(ok / tot - a.success_prob(6, 2)) < 1e-12, (ok / tot, a.success_prob(6, 2))
+    # value DP known values V1=1/2, V2=5/8, monotone to 1
+    V = a.value_dp(50)
+    assert abs(V[1] - 0.5) < 1e-15 and abs(V[2] - 0.625) < 1e-15
+    assert all(V[i] < V[i + 1] < 1 for i in range(1, 50))
+    # finite-n correction shrinks like 1/n
+    _, p100 = a.best_r(100)
+    _, p10000 = a.best_r(10000)
+    assert 0 < p10000 - 1 / math.e < (p100 - 1 / math.e) / 50
+
+
 def main():
     check_ca()
     check_majority()
@@ -10528,6 +10552,7 @@ def main():
     check_exp569_570_perceptron()
     check_exp571_572_pagerank_dangling()
     check_exp573_574_page_clifford()
+    check_exp575_576_secretary()
     print("experiment invariant tests passed")
 
 
