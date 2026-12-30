@@ -9899,6 +9899,33 @@ def check_exp565_566_ea():
     assert abs(cmid - 1.0) < 1e-9
 
 
+def check_exp567_568_schnakenberg():
+    import sys as _sys
+    _sys.path.insert(0, str(EXP))
+    a = load("exp567_schnakenberg")
+    load("exp568_schnakenberg_sweep")
+    import numpy as np
+    # known answer: steady state (1, 0.9) is exact, J trace/det
+    assert abs(a.U0 - 1.0) < 1e-12 and abs(a.V0 - 0.9) < 1e-12
+    assert abs(a.A - a.U0 + a.U0 ** 2 * a.V0) < 1e-12
+    assert abs(a.B - a.U0 ** 2 * a.V0) < 1e-12
+    # independent dispersion via numpy eigenvalues of J - q diag(1,d)
+    for d, k in ((20.0, 0.4867), (5.0, 0.0), (10.0, 0.5644)):
+        q = k * k
+        ev = np.linalg.eigvals(a.J - q * np.diag([1.0, d]))
+        _, lam = a.lam_max(d)
+        assert abs(max(ev.real) - lam) < 2e-3, (d, ev, lam)
+    # threshold dc root: lam_max crosses 0 between 8 and 9
+    assert a.lam_max(8.0)[1] < 0 < a.lam_max(9.0)[1]
+    # homogeneous state invariant under simulation (no noise)
+    u, v, rms0, _, _ = a.simulate(20.0, n=64, t_final=5.0, noise=0.0)
+    assert rms0 == 0.0 and float(np.std(u)) < 1e-12
+    # dominant_mode on a pure cosine recovers its mode
+    x = np.arange(512)
+    m, wl = a.dominant_mode(np.cos(2 * np.pi * 10 * x / 512))
+    assert m == 10 and abs(wl - 12.8) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -10414,6 +10441,7 @@ def main():
     check_exp561_562_ldpc()
     check_exp563_564_sandpile()
     check_exp565_566_ea()
+    check_exp567_568_schnakenberg()
     print("experiment invariant tests passed")
 
 
