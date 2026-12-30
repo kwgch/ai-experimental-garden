@@ -9228,6 +9228,27 @@ def check_exp515_516_contact():
     assert len(e.torus2d_edges(10)) == 200
 
 
+
+def check_exp517_518_anderson():
+    e = load("exp517_transfer_fc_anderson")
+    # exact periodic gamma: gap E=0, band E=1, outer gap E=2.2
+    assert abs(e.periodic_gamma_exact(0.0) - 0.24747) < 1e-4
+    assert e.periodic_gamma_exact(1.0) == 0.0
+    assert abs(e.periodic_gamma_exact(2.2) - 0.37519) < 1e-4
+    # numeric Lyapunov on periodic sequence matches exact (known solution)
+    seq = [0.5 if i % 2 == 0 else -0.5 for i in range(20000)]
+    g, _ = e.lyapunov(0.0, seq)
+    assert abs(g - e.periodic_gamma_exact(0.0)) < 1e-3
+    g, _ = e.lyapunov(1.0, seq)
+    assert g < 1e-3
+    # clean chain eps=0 inside band: gamma 0
+    g, _ = e.lyapunov(0.0, [0.0] * 20000)
+    assert abs(g) < 1e-3
+    # weak-disorder formula ratio sin^2
+    r = e.weak_disorder_gamma(1.5, 1/12) / e.weak_disorder_gamma(0.0, 1/12)
+    assert abs(r - 2.2857) < 1e-3
+
+
 def main():
     check_ca()
     check_majority()
@@ -9718,6 +9739,7 @@ def main():
     check_exp511_512_records_cycles()
     check_exp513_514_friendship()
     check_exp515_516_contact()
+    check_exp517_518_anderson()
     print("experiment invariant tests passed")
 
 
