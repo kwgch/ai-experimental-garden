@@ -10285,6 +10285,34 @@ def check_exp595_596_hawkes():
     assert abs(statistics.mean(draws) - 0.9) < 0.03
 
 
+def check_exp597_598_felsenstein():
+    sys.path.insert(0, str(EXP))
+    a = load("exp597_felsenstein")
+    b = load("exp598_felsenstein_boundary")
+    # known answer: closed-form informative probabilities equal exact
+    # enumeration over internal states, for several parameter sets
+    for p, q, r in [(0.30, 0.05, 0.05), (0.15, 0.15, 0.05), (0.40, 0.10, 0.20), (0.0, 0.0, 0.0)]:
+        cf = a.closed_form(p, q, r)
+        ex = a.informative(a.exact_patterns(p, q, r))
+        for x, y in zip(cf, ex):
+            assert abs(x - y) < 1e-12, (p, q, r, cf, ex)
+        pat = a.exact_patterns(p, q, r)
+        assert abs(sum(pat.values()) - 1.0) < 1e-12
+    # known answer: no flips at all -> no informative patterns
+    assert a.closed_form(0.0, 0.0, 0.0) == (0.0, 0.0, 0.0)
+    # sign condition: diff = (1/4)[c(a^2+b^2)-2ab]
+    pt, pw, _ = a.closed_form(0.30, 0.05, 0.05)
+    assert abs((pw - pt) - 0.03825) < 1e-12
+    # thresholds from bisection on exact enumeration match quadratic roots
+    p_star = b.bisect(lambda p: b.diff_exact(p, 0.05, 0.05), 0.05, 0.45)
+    assert abs(p_star - 0.2179449471770336) < 1e-8
+    r_star = b.bisect(lambda r: b.diff_exact(0.30, 0.05, r), 0.01, 0.45)
+    assert abs(r_star - 0.1288659793814433) < 1e-8
+    # invariant: simulate with zero flip probs -> all leaves equal, tie always
+    res = a.simulate(0.0, 0.0, 0.0, 50, 20, 1)
+    assert res["pars_tie"] == 1.0 and res["pt_freq"] == 0.0 and res["pw_freq"] == 0.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -10815,6 +10843,7 @@ def main():
     check_exp591_592_cuckoo()
     check_exp593_594_bose_einstein()
     check_exp595_596_hawkes()
+    check_exp597_598_felsenstein()
     print("experiment invariant tests passed")
 
 
