@@ -9926,6 +9926,37 @@ def check_exp567_568_schnakenberg():
     assert m == 10 and abs(wl - 12.8) < 1e-9
 
 
+def check_exp569_570_perceptron():
+    import sys as _sys
+    _sys.path.insert(0, str(EXP))
+    a = load("exp569_perceptron_capacity")
+    b = load("exp570_capacity_scaling")
+    import numpy as np
+    # Cover known answers: f(2N,N)=0.5 exactly; f(P,1)=2^{1-P}; monotone in P
+    for n in (1, 5, 60):
+        assert abs(a.cover_fraction(2 * n, n) - 0.5) < 1e-9, n
+    assert abs(a.cover_fraction(4, 1) - 0.125) < 1e-12
+    vals = [a.cover_fraction(p, 20) for p in range(20, 61, 5)]
+    assert all(x > y for x, y in zip(vals, vals[1:])), vals
+    # independent brute force: all labelings of 6 points in R^3 (general
+    # position) separable count / 64 equals Cover f(6,3)
+    rng = np.random.default_rng(7)
+    x = rng.standard_normal((6, 3))
+    cnt = 0
+    for mask in range(64):
+        y = np.array([1.0 if (mask >> i) & 1 else -1.0 for i in range(6)])
+        if a.max_margin_t(x, y) > 1e-7:
+            cnt += 1
+    assert abs(cnt / 64 - a.cover_fraction(6, 3)) < 1e-12, (cnt,)
+    # LP sign: separable pair t>0, contradictory duplicates t<=0
+    xs = np.array([[1.0, 0.0], [-1.0, 0.0]])
+    assert a.max_margin_t(xs, np.array([1.0, -1.0])) > 0.9
+    xd = np.array([[1.0, 0.0], [1.0, 0.0]])
+    assert a.max_margin_t(xd, np.array([1.0, -1.0])) <= 1e-9
+    # width shrinks with N (exact Cover)
+    assert b.width(240)[2] < b.width(60)[2] < b.width(30)[2]
+
+
 def main():
     check_ca()
     check_majority()
@@ -10442,6 +10473,7 @@ def main():
     check_exp563_564_sandpile()
     check_exp565_566_ea()
     check_exp567_568_schnakenberg()
+    check_exp569_570_perceptron()
     print("experiment invariant tests passed")
 
 
