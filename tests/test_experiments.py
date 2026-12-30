@@ -9713,6 +9713,20 @@ def check_exp555_556_potts():
     assert abs(float(e0[len(e0)//2:].mean()) + 0.2) < 0.03
 
 
+def check_exp557_558_path_delay():
+    a = load("exp557_transfer_b_path_delay")
+    # known answers: mean fixed by construction, median at base mass
+    assert abs(a.branch_xm(0.1, 1.5) - 55/3) < 1e-12
+    assert a.quantile_mixture(0.1, 1.5, 0.5) == 5.0
+    assert abs(a.quantile_mixture(0.1, 1.5, 0.99) - 85.096) < 0.01
+    # gate invariant: q <= 1-p collapses to base; just above jumps over xm
+    assert a.quantile_mixture(0.01, 1.5, 0.99) == 5.0
+    assert a.quantile_mixture(0.011, 1.5, 0.99) > a.branch_xm(0.011, 1.5)
+    assert a.quantile_mixture(0.001, 2.5, 0.999) == 5.0
+    # monotonic in p, decreasing in q above gate (mean fixed)
+    assert a.quantile_mixture(0.02, 1.5, 0.99) > a.quantile_mixture(0.2, 1.5, 0.99)
+
+
 def main():
     check_ca()
     check_majority()
@@ -10223,6 +10237,7 @@ def main():
     check_exp551_552_xy_bkt()
     check_exp553_554_knapsack()
     check_exp555_556_potts()
+    check_exp557_558_path_delay()
     print("experiment invariant tests passed")
 
 
