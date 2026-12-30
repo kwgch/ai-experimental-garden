@@ -10077,6 +10077,38 @@ def check_exp579_580_bandit():
     r, pulls = a.run_one("ucb", (1.0, 0.0), 200, random.Random(1))
     assert 3 <= pulls <= 15
 
+def check_exp581_582_feigenbaum():
+    a = load("exp581_feigenbaum")
+    maps = a.make_maps()
+    # known superstable points: logistic R0=2, R1=1+sqrt(5); sine R0=1/2;
+    # quadratic (q=-c) R0=0, R1=1
+    f, xc, scan, gap = maps["logistic"]
+    seq = a.superstable_sequence(f, xc, scan, gap, n_max=2)
+    assert abs(seq[0] - 2.0) < 1e-9
+    assert abs(seq[1] - (1 + math.sqrt(5))) < 1e-9
+    assert abs(seq[2] - 3.4985616993277016) < 1e-9
+    f, xc, scan, gap = maps["sine"]
+    assert abs(a.first_root(f, xc, 1, scan[0], scan[1]) - 0.5) < 1e-9
+    f, xc, scan, gap = maps["quadratic"]
+    seq = a.superstable_sequence(f, xc, scan, gap, n_max=2)
+    assert abs(seq[0]) < 1e-9 and abs(seq[1] - 1.0) < 1e-9
+    assert abs(seq[2] - 1.3107026413368328) < 1e-9
+    # deltas() on an exact geometric sequence returns the ratio exactly
+    geo = [1 - 4.669201609 ** -i for i in range(7)]
+    assert all(abs(d - 4.669201609) < 1e-9 for d in a.deltas(geo))
+    # period check: at R2 the critical point returns in 4 steps, not 2
+    f, xc, scan, gap = maps["logistic"]
+    assert abs(a.F(f, xc, 3.4985616993277016, 4)) < 1e-9
+    assert abs(a.F(f, xc, 3.4985616993277016, 2)) > 0.1
+    b = load("exp582_feigenbaum_z")
+    # A1=1 exact for all z; z=2 sequence matches quadratic map of exp581
+    for z in (1.5, 2.0, 4.0):
+        fz = b.make_f(z)
+        assert b.F(fz, 1.0, 2) == 0.0
+    seq2 = b.sequence(2.0, n_max=3)
+    assert abs(seq2[1] - 1.3107026413368328) < 1e-9
+    assert abs(seq2[2] - 1.3815474844320617) < 1e-9
+
 
 def main():
     check_ca()
@@ -10600,6 +10632,7 @@ def main():
     check_exp575_576_secretary()
     check_exp577_578_standard_map()
     check_exp579_580_bandit()
+    check_exp581_582_feigenbaum()
     print("experiment invariant tests passed")
 
 
