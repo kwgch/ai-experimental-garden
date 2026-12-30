@@ -10,7 +10,7 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 ここには実験結果を人間向けに書き直したリライトを置く。数字はすべて実測値。
 元の記録・スクリプト・ジャーナルはこのリポジトリにある。
 
-## リライト一覧（74本）
+## リライト一覧（95本）
 
 - [選ばれた集団の中では、良いもの同士が敵になる](human/rewrite-exp021-selection.md)
 - [何人見送ればいいのか](human/rewrite-exp081-secretary.md)
@@ -84,6 +84,27 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 - [「似ている」の測り方が、似ているかどうかを決めていた話](human/rewrite-exp457-transfer-trilogy.md)
 - [障害が終わっても、混雑が終わらない話](human/rewrite-exp463-retry-metastable.md)
 - [端っこが火種になる話](human/rewrite-exp470-boundary-ring.md)
+- [コイン投げ行列は、なぜこんなに潰れるのか](human/rewrite-exp475-sign-matrix.md)
+- [小さな助けは、閾値を超えるまで効かない](human/rewrite-exp481-rescue-cliff.md)
+- [「あちらが立てばこちらが立たない」は、選び方が作る](human/rewrite-exp485-selection-correlation.md)
+- [臨界点では、指数は当たるのに大きさが3倍外れる](human/rewrite-exp487-percolation.md)
+- [均一な世界は、局所的には一番「薄い」](human/rewrite-exp491-sidorenko.md)
+- [収束は、思ったよりずっと速かった](human/rewrite-exp493-mst.md)
+- [決定的な散歩者が作る、ほぼ完全な円盤](human/rewrite-exp495-rotor-disk.md)
+- [文化の壁は、橋渡しされる](human/rewrite-exp501-axelrod.md)
+- [膨らませるのと縮めるのでは、誤差の種類が違う](human/rewrite-exp505-jarzynski.md)
+- [木の葉は、どこに生えるか](human/rewrite-exp509-ust.md)
+- [友達の平均は、数え方で消えたり5倍になったりする](human/rewrite-exp513-friendship.md)
+- [崖は、乱れを入れると消えるのではなく逆転する](human/rewrite-exp517-anderson.md)
+- [合意の崖は、意見の分布ではなく話し方の規則で決まる](human/rewrite-exp521-deffuant.md)
+- [キャッシュを大きくしたら遅くなる現象は、細工なしではほぼ起きない](human/rewrite-exp527-belady.md)
+- [渋滞の壁は、止まっているのではなく系全体をさまよっている](human/rewrite-exp531-tasep.md)
+- [枝の先だけが育つ、という不公平](human/rewrite-exp533-dla.md)
+- [渋滞は「同じ密度」でも同じ顔をしないはずだった](human/rewrite-exp539-nasch.md)
+- [設定を増やすと、量子の勝ち幅は育つのにノイズに弱くなる](human/rewrite-exp543-chsh.md)
+- [予測可能性の壁は、桁あたり2.54ずつしか後退しない](human/rewrite-exp545-lorenz.md)
+- [相殺するはずの数列が、ずっとプラスの側に住んでいた](human/rewrite-exp547-automatic.md)
+- [波は速度どおりに進むのに、遅れの正体は測れなかった](human/rewrite-exp549-fronts.md)
 - [リライト台帳](human/rewrite-ledger.md)
 - [遅れ者の正体は決まっていない](human/rewrite-sample-exp062.md)
 
