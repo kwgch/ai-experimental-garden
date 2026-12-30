@@ -9174,6 +9174,35 @@ def check_exp511_512_records_cycles():
     assert f.record_count([2, 0, 3, 1]) == 2
 
 
+def check_exp513_514_friendship():
+    e = load("exp513_transfer_ab_friendship")
+    f = load("exp514_zeta_friendship_scaling")
+    rng = random.Random(513)
+    # regular graph: every definition collapses to 4, no paradox
+    degs = [4] * 200
+    m = e.metrics(degs, *e.pair_neighbour_sums(degs, "random", rng))
+    assert m["edge_end"] == 4.0 and m["per_node_neigh"] == 4.0
+    assert m["frac_paradox"] == 0.0 and m["med_edge"] == 4
+    # edge-end identity on a known sequence: (1+1+9+9)/8 = 2.5
+    degs = [1, 1, 3, 3]
+    m = e.metrics(degs, *e.pair_neighbour_sums(degs, "assortative", rng))
+    assert m["edge_end"] == 2.5 and m["frac_paradox"] == 0.0
+    # mixture assortative: neighbour mean = own degree; disassortative: low
+    # nodes all see hubs, per-node mean near analytic 20.36 (n=1000 scale)
+    degs = [2] * 900 + [22] * 100
+    m_a = e.metrics(degs, *e.pair_neighbour_sums(degs, "assortative", rng))
+    m_d = e.metrics(degs, *e.pair_neighbour_sums(degs, "disassortative", rng))
+    assert m_a["edge_end"] == m_d["edge_end"] == 13.0
+    assert abs(m_a["per_node_neigh"] - 4.0) < 0.05
+    assert abs(m_d["per_node_neigh"] - 20.364) < 0.1
+    assert m_d["frac_paradox"] == 0.9 and m_d["med_edge"] == 22
+    # zeta sampler: s=3.5 mean zeta(2.5)/zeta(3.5) = 1.191, median degree 1
+    cdf = f.zeta_cdf(3.5, 100000)
+    sample = f.sample_zeta(cdf, 20000, random.Random(514))
+    assert abs(statistics.mean(sample) - 1.191) < 0.03
+    assert statistics.median(sample) == 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -9662,6 +9691,7 @@ def main():
     check_exp507_508_kjma()
     check_exp509_510_ust()
     check_exp511_512_records_cycles()
+    check_exp513_514_friendship()
     print("experiment invariant tests passed")
 
 
