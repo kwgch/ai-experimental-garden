@@ -10204,6 +10204,29 @@ def check_exp589_590_eprocess():
     assert r["m_tau_median"] >= 20  # overshoot only upward
 
 
+def check_exp591_592_cuckoo():
+    sys.path.insert(0, str(EXP))
+    a = load("exp591_cuckoo")
+    b = load("exp592_cuckoo_scaling")
+    # tree component: s vertices, s-1 edges -> exactly one free slot
+    comps = a.components([(0, 3), (1, 3), (1, 4)], 6)
+    assert (4, 3) in comps  # s=4 vertices, s-1=3 edges: one free slot
+    # path insertion: chain lengths known by hand
+    # edges (0,2),(1,2): second item displaces first to slot0 -> chain 1 via 2? start1 free -> 0
+    chains, fails = a.insert_all([(0, 2), (1, 2), (0, 1)], 3)
+    assert fails == 0 and chains[0] == 0 and chains[1] == 0
+    # triangle of 3 slots, 4th edge must fail (excess)
+    chains, fails = a.insert_all([(0, 1), (1, 2), (0, 2), (0, 1)], 3)
+    assert fails == 1 and chains[-1] == -1
+    # forced chain: fill 0,1 then insert (0,1) fails; insert (0,2) chain via 0->? occupant of 0 is (0,1) alt 1 occupied by (1,2) alt 2 free? construct:
+    chains, fails = a.insert_all([(0, 1), (1, 2), (0, 2)], 4)
+    assert fails == 0
+    # matching known answers
+    assert b.matching_size([[0], [0], [1]], 2) == 2
+    assert b.matching_size([[0, 1], [0], [1, 2]], 3) == 3
+    assert b.alpha50([0.4, 0.5], [0.0, 1.0]) == 0.45
+
+
 def main():
     check_ca()
     check_majority()
@@ -10731,6 +10754,7 @@ def main():
     check_exp585_586_voronoi()
     check_exp587_588_bh()
     check_exp589_590_eprocess()
+    check_exp591_592_cuckoo()
     print("experiment invariant tests passed")
 
 
