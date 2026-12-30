@@ -10227,6 +10227,32 @@ def check_exp591_592_cuckoo():
     assert b.alpha50([0.4, 0.5], [0.0, 1.0]) == 0.45
 
 
+def check_exp593_594_bose_einstein():
+    import random as _random
+    from math import comb as _comb
+    sys.path.insert(0, str(EXP))
+    a = load("exp593_bose_einstein_occupancy")
+    b = load("exp594_be_scaling")
+    rng = _random.Random(1)
+    # invariant: counts always sum to n, length m
+    for _ in range(200):
+        cs = a.be_counts(rng, 20, 20)
+        assert len(cs) == 20 and sum(cs) == 20 and all(c >= 0 for c in cs)
+        cs = a.dm_counts(rng, 20, 20, 0.5)
+        assert sum(cs) == 20
+        cs = b.mb_counts(rng, 100, 100)
+        assert sum(cs) == 100
+    # known answer: BE empty-box probability (m-1)/(n+m-1); exact enumeration
+    # small case n=2,m=3: compositions C(4,2)=6, empty counts by hand:
+    # (2,0,0)x3 ->2, (1,1,0)x3 ->1, mean empty=1.5 = m*(m-1)/(n+m-1)=3*2/4
+    comps = [(2,0,0),(0,2,0),(0,0,2),(1,1,0),(1,0,1),(0,1,1)]
+    assert len(comps) == _comb(4, 2)
+    assert abs(sum(sum(1 for c in cs if c == 0) for cs in comps)/6 - 1.5) < 1e-12
+    # stats helper known answer
+    s = a.stats_from_counts([(2,0,0),(1,1,0)], 3)
+    assert s["empty_mean"] == 1.5 and s["pairs_mean"] == 0.5 and s["max_mean"] == 1.5
+
+
 def main():
     check_ca()
     check_majority()
@@ -10755,6 +10781,7 @@ def main():
     check_exp587_588_bh()
     check_exp589_590_eprocess()
     check_exp591_592_cuckoo()
+    check_exp593_594_bose_einstein()
     print("experiment invariant tests passed")
 
 
