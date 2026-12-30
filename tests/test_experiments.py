@@ -9203,6 +9203,31 @@ def check_exp513_514_friendship():
     assert statistics.median(sample) == 1
 
 
+def check_exp515_516_contact():
+    e = load("exp515_contact_process")
+    rng = random.Random(515)
+    edges = e.ring_edges(50)
+    # single infected on a ring: exactly 2 SI edges, cond neighbour 0
+    init = [False] * 50; init[0] = True
+    c = e.Contact(50, edges, init, rng)
+    assert len(c.si) == 2 and c.cond_neighbour() == 0.0
+    # all infected: no SI edges, cond neighbour 1
+    c = e.Contact(50, edges, [True] * 50, rng)
+    assert len(c.si) == 0 and c.cond_neighbour() == 1.0
+    # SI list invariant under random flips (brute-force cross-check)
+    for _ in range(200):
+        c.flip(rng.randrange(50))
+        brute = sum(1 for u, v in edges if c.state[u] != c.state[v])
+        assert len(c.si) == brute
+        assert len(c.infected) == sum(c.state)
+    # lam=0: pure recovery, rho(t) ~ exp(-t) known answer
+    rows = [e.trial(500, e.ring_edges(500), 0.0, [1.0], [True] * 500, rng)[0][0]
+            for _ in range(8)]
+    assert abs(statistics.mean(rows) - math.exp(-1)) < 0.03
+    # 2D torus edge count invariant
+    assert len(e.torus2d_edges(10)) == 200
+
+
 def main():
     check_ca()
     check_majority()
@@ -9692,6 +9717,7 @@ def main():
     check_exp509_510_ust()
     check_exp511_512_records_cycles()
     check_exp513_514_friendship()
+    check_exp515_516_contact()
     print("experiment invariant tests passed")
 
 
