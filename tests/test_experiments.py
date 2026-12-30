@@ -10135,6 +10135,33 @@ def check_exp583_584_kde():
     assert 0 < mw < 0.5
 
 
+def check_exp585_586_voronoi():
+    sys.path.insert(0, str(EXP))
+    a = load("exp585_poisson_voronoi")
+    # known answer: neighbors at (+-2,0),(0,+-2) -> cell [-1,1]^2
+    poly, _ = a.cell([(2.0, 0.0), (-2.0, 0.0), (0.0, 2.0), (0.0, -2.0)])
+    area, per, sides, cent = a.polygon_stats(poly)
+    assert abs(area - 4.0) < 1e-9 and abs(per - 8.0) < 1e-9 and sides == 4
+    assert abs(cent[0]) < 1e-9 and abs(cent[1]) < 1e-9
+    # known answer: 6 neighbors at distance 2 -> regular hexagon,
+    # inradius 1, area 2*sqrt(3), perimeter 4*sqrt(3), Q = pi*sqrt(3)/6
+    neigh = [(2 * math.cos(k * math.pi / 3), 2 * math.sin(k * math.pi / 3))
+             for k in range(6)]
+    poly, _ = a.cell(neigh)
+    area, per, sides, cent = a.polygon_stats(poly)
+    assert abs(area - 2 * math.sqrt(3)) < 1e-9 and sides == 6
+    assert abs(per - 4 * math.sqrt(3)) < 1e-9
+    assert abs(4 * math.pi * area / per**2 - math.pi * math.sqrt(3) / 6) < 1e-9
+    # structural invariant: square lattice cells tile with area 1, 4 sides
+    pts = [(i + 0.5, j + 0.5) for i in range(12) for j in range(12)]
+    cells = a.cells_for(pts, 3.0, 9.0, 6.0)
+    assert cells and all(abs(c["area"] - 1.0) < 1e-9 for c in cells)
+    assert all(c["sides"] == 4 for c in cells)
+    assert all(len(c["sharing"]) == 4 for c in cells)
+    b = load("exp586_voronoi_shape")
+    assert b is not None
+
+
 def main():
     check_ca()
     check_majority()
@@ -10659,6 +10686,7 @@ def main():
     check_exp579_580_bandit()
     check_exp581_582_feigenbaum()
     check_exp583_584_kde()
+    check_exp585_586_voronoi()
     print("experiment invariant tests passed")
 
 
