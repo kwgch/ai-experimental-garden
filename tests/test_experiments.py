@@ -9309,6 +9309,28 @@ def check_exp523_524_bak_sneppen():
     assert abs(r3["mean_fit"] - 2 / 3) < 0.03
 
 
+def check_exp525_526_coalescent():
+    a = load("exp525_transfer_fg_coalescent")
+    b = load("exp526_wf_coalescent_discrete")
+    # known answers: E[H_n]=2(1-1/n), Var saturates, T2 share ~0.86
+    m, v = a.theory(100)
+    assert abs(m - 1.98) < 1e-12
+    assert abs(v - 1.159471) < 1e-5
+    assert abs(a.theory(10)[0] - 1.8) < 1e-12
+    # determinism + invariants on a small run
+    r1 = a.simulate(50, 300, 7)
+    r2 = a.simulate(50, 300, 7)
+    assert r1["mean"] == r2["mean"]
+    assert 0.0 <= r1["p_t2_max"] <= 1.0
+    assert r1["length_mean"] > r1["mean"]  # total length exceeds height
+    # expected distinct parents: exact formula limits
+    assert abs(b.expected_distinct(1, 200) - 1.0) < 1e-9
+    assert abs(b.expected_distinct(100, 200) - 78.85) < 0.05
+    w = b.simulate(20, 50, 30, 3)
+    assert w["height_mean"] > 0
+    assert 0.0 <= w["p_any_multi"] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9803,6 +9825,7 @@ def main():
     check_exp519_520_may_leonard()
     check_exp521_522_deffuant()
     check_exp523_524_bak_sneppen()
+    check_exp525_526_coalescent()
     print("experiment invariant tests passed")
 
 
