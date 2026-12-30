@@ -9249,6 +9249,29 @@ def check_exp517_518_anderson():
     assert abs(r - 2.2857) < 1e-3
 
 
+
+def check_exp519_520_may_leonard():
+    e = load("exp519_may_leonard")
+    # interior equilibrium is a fixed point (known solution)
+    s = 1 / 2.8
+    tr = e.simulate(1.2, 0.6, T=10, init=(s, s, s))
+    assert all(abs(v - s) < 1e-9 for _, p in tr for v in p)
+    # cyclic permutation symmetry: permuted init -> permuted trajectory
+    tr1 = e.simulate(1.8, 0.6, T=20, init=(0.4, 0.3, 0.2))
+    tr2 = e.simulate(1.8, 0.6, T=20, init=(0.2, 0.4, 0.3))
+    for (_, p), (_, q) in zip(tr1, tr2):
+        assert abs(q[0] - p[2]) < 1e-9 and abs(q[1] - p[0]) < 1e-9 and abs(q[2] - p[1]) < 1e-9
+    # log and density integration agree where densities are O(1)
+    trl = e.simulate(1.2, 0.6, T=20, log=True)
+    assert abs(trl[-1][1][0] - e.simulate(1.2, 0.6, T=20)[-1][1][0]) < 1e-6
+    # dwell extraction on synthetic switches
+    e2 = load("exp520_heteroclinic_dwell")
+    fake = [(float(t), [1.0, 0.0, 0.0] if t < 10 else [0.0, 1.0, 0.0] if t < 30 else [0.0, 0.0, 1.0])
+            for t in range(60)]
+    dw, sw = e2.dwells(fake)
+    assert sw == [10.0, 30.0] and dw == [20.0]
+
+
 def main():
     check_ca()
     check_majority()
@@ -9740,6 +9763,7 @@ def main():
     check_exp513_514_friendship()
     check_exp515_516_contact()
     check_exp517_518_anderson()
+    check_exp519_520_may_leonard()
     print("experiment invariant tests passed")
 
 
