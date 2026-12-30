@@ -10369,6 +10369,28 @@ def check_exp603_604_planted_clique():
     assert b.cleanup_recall(C, 0.5, v, 20, mask) == 1.0
 
 
+def check_exp605_606_tent():
+    sys.path.insert(0, str(EXP))
+    a = load("exp605_tent_finite_precision")
+    b = load("exp606_tent_precision_scaling")
+    # known answers: 0.75 -> 0.5 -> 1 -> 0 (3 steps); 0.5 -> 1 -> 0; 1/8 -> 4
+    assert a.collapse_time(0.75) == 3
+    assert a.collapse_time(0.5) == 2
+    assert a.collapse_time(0.125) == 4
+    assert a.collapse_time(0.0) == 0
+    # exact enumeration b=8: mean collapse time = b, max = b+1, half at max
+    ts = [b.collapse_time_fraction(k, 8) for k in range(256)]
+    assert sum(ts) / len(ts) == 8.0
+    assert max(ts) == 9
+    assert sum(t == 9 for t in ts) == 128
+    # logistic r=4 fixed point x=0.75; slope<2 tent never reaches 1
+    assert 4.0 * 0.75 * 0.25 == 0.75
+    assert a.tent_step(0.5, slope=1.99) < 1.0
+    # endpoint formula
+    for k in (10, 20, 40):
+        assert b.endpoint_time(k) == k + 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -10903,6 +10925,7 @@ def main():
     check_exp599_600_condorcet()
     check_exp601_602_permutation_cycles()
     check_exp603_604_planted_clique()
+    check_exp605_606_tent()
     print("experiment invariant tests passed")
 
 
