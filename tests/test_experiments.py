@@ -9557,6 +9557,36 @@ def check_exp545_546_lorenz():
     assert s["median"] == 2.5 and s["mean"] == 2.5
 
 
+def check_exp547_548_automatic():
+    a = load("exp547_automatic_cancellation")
+    # known answers: first 8 signs of each sequence
+    assert a.tm_signs(8) == [1, -1, -1, 1, -1, 1, 1, -1]
+    assert a.rs_signs(8) == [1, 1, 1, -1, 1, 1, -1, 1]
+    # independent implementation: direct definitions on n<256
+    tm_direct = [1 if bin(n).count("1") % 2 == 0 else -1 for n in range(256)]
+    def rs_overlap(n):  # overlapping "11" occurrences (str.count would miss overlaps)
+        b = bin(n)[2:]
+        return 1 if sum(1 for i in range(len(b) - 1) if b[i:i + 2] == "11") % 2 == 0 else -1
+    rs_direct = [rs_overlap(n) for n in range(256)]
+    assert a.tm_signs(256) == tm_direct
+    assert a.rs_signs(256) == rs_direct
+    # structural: TM pair cancellation, RS endpoint doubling every two bits
+    assert a.partial_stats(a.tm_signs(1024), 1024)["max_abs"] == 1
+    assert a.partial_stats(a.rs_signs(16), 16)["endpoint"] == 4
+    assert a.partial_stats(a.rs_signs(64), 64)["endpoint"] == 8
+    # chunk-table random walk: max at least endpoint magnitude scale, positive
+    m = a.random_walk_max(4096, random.Random(7))
+    assert 0 < m <= 4096
+    b = load("exp548_rs_autocorr_blocks")
+    assert b.rs_signs(256) == rs_direct
+    # aligned block sums, small case: block 16 over 256 -> values in {-4,0,4}
+    bs = b.block_sums(b.rs_signs(256), 16, 16)
+    assert set(bs) <= {-4, 0, 4}
+    assert all(v == 0 for v in b.block_sums(b.tm_signs(256), 16, 16))
+    pm = b.prefix_maxima(b.rs_signs(256), [4, 6, 8])
+    assert pm[4] >= 4 and pm[8] >= pm[6] >= pm[4]
+
+
 def main():
     check_ca()
     check_majority()
@@ -10062,6 +10092,7 @@ def main():
     check_exp541_542_resistance()
     check_exp543_544_chsh()
     check_exp545_546_lorenz()
+    check_exp547_548_automatic()
     print("experiment invariant tests passed")
 
 
