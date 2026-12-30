@@ -9957,6 +9957,27 @@ def check_exp569_570_perceptron():
     assert b.width(240)[2] < b.width(60)[2] < b.width(30)[2]
 
 
+def check_exp571_572_pagerank_dangling():
+    a = load("exp571_transfer_a_pagerank_dangling")
+    # known case: 2-node, 0->1, 1 dangling, alpha=0.85.
+    # S: r1=(0.15/2+0.85*r0)/0.15 ... solve via linear equations independently
+    edges=[(0,1)]; outdeg=[1,0]
+    # U: r0=0.075+0.85*r1/2 ; r1=0.075+0.85*r0+0.85*r1/2 ; r0+r1=1
+    # from r0: r0=0.075+0.425(1-r0) -> r0=0.5/1.425
+    ru=a.pagerank(2,edges,outdeg,0.85,'U')
+    assert abs(ru[0]-0.5/1.425)<1e-9 and abs(sum(ru)-1)<1e-9, ru
+    rs=a.pagerank(2,edges,outdeg,0.85,'S')
+    # r0=0.075, r1=0.925 by mass conservation
+    assert abs(rs[0]-0.075)<1e-9 and abs(rs[1]-0.925)<1e-9, rs
+    rd=a.pagerank(2,edges,outdeg,0.85,'D')
+    assert abs(rd[0]-0.075)<1e-9 and sum(rd)<1, rd
+    # invariant: no dangling -> all modes identical
+    e2=[(0,1),(1,0)]; o2=[1,1]
+    vs=[a.pagerank(2,e2,o2,0.85,m) for m in 'USD']
+    assert max(abs(vs[0][i]-vs[1][i]) for i in range(2))<1e-9
+    assert max(abs(vs[0][i]-vs[2][i]) for i in range(2))<1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -10474,6 +10495,7 @@ def main():
     check_exp565_566_ea()
     check_exp567_568_schnakenberg()
     check_exp569_570_perceptron()
+    check_exp571_572_pagerank_dangling()
     print("experiment invariant tests passed")
 
 
