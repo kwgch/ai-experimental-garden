@@ -10162,6 +10162,31 @@ def check_exp585_586_voronoi():
     assert b is not None
 
 
+def check_exp587_588_bh():
+    sys.path.insert(0, str(EXP))
+    import numpy as np
+    a = load("exp587_bh_fdr")
+    b = load("exp588_bh_scaling")
+    # known answer: m=4 q=0.1 thresholds .025/.05/.075/.1
+    assert a.bh_R_sorted(np.array([0.01, 0.04, 0.5, 0.9]), 0.1) == 2
+    assert a.bh_R_sorted(np.array([0.03, 0.04, 0.5, 0.9]), 0.1) == 2
+    assert a.bh_R_sorted(np.array([0.03, 0.06, 0.5, 0.9]), 0.1) == 0
+    assert a.bh_R_sorted(np.array([0.9, 0.95, 0.99, 1.0]), 0.1) == 0
+    # matrix version agrees with sorted version row-wise
+    rng = np.random.default_rng(1)
+    P = rng.random((50, 30))
+    R, _ = a.bh_R_matrix(P, 0.1)
+    for i in range(50):
+        assert R[i] == a.bh_R_sorted(np.sort(P[i]), 0.1)
+        assert b.bh_R_matrix(P[i:i+1], 0.1)[0] == R[i]
+    # spacing construction: R in {0,1} exactly
+    m = 200
+    u = rng.random(500)
+    Ps = (u[:, None] + np.arange(m)[None, :] / m) % 1.0
+    Rs = b.bh_R_matrix(Ps, 0.1)
+    assert set(np.unique(Rs)).issubset({0, 1})
+
+
 def main():
     check_ca()
     check_majority()
@@ -10687,6 +10712,7 @@ def main():
     check_exp581_582_feigenbaum()
     check_exp583_584_kde()
     check_exp585_586_voronoi()
+    check_exp587_588_bh()
     print("experiment invariant tests passed")
 
 
