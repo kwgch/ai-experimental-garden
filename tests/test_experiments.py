@@ -10347,6 +10347,28 @@ def check_exp601_602_permutation_cycles():
     assert abs(fixed / tot - 1.0) < 1e-12
 
 
+def check_exp603_604_planted_clique():
+    sys.path.insert(0, str(EXP))
+    a = load("exp603_planted_clique")
+    b = load("exp604_planted_clique_scaling")
+    import numpy as np
+    # known answer: complete graph planted in empty background -> leading
+    # eigenvector is uniform on the clique, overlap^2 = 1, lambda = (k-1)/2
+    # for p=0.5 centering with A=clique block only.
+    rng = np.random.default_rng(0)
+    C, deg, mask = a.gen(50, 10, p=0.0, rng=rng)
+    # p=0 centering: C = A, lambda = k-1 = 9
+    lam, v = a.leading(C, rng)
+    assert abs(lam - 9.0) < 1e-4
+    assert abs(float((v @ (mask / np.sqrt(10))) ** 2) - 1.0) < 1e-6
+    # invariant: planted block is a clique, degrees of planted >= k-1
+    C, deg, mask = a.gen(200, 20, p=0.5, rng=np.random.default_rng(1))
+    assert deg[:20].min() >= 19
+    # cleanup known answer: perfect spectral vector -> cleanup recall 1
+    v = mask / np.sqrt(20)
+    assert b.cleanup_recall(C, 0.5, v, 20, mask) == 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -10880,6 +10902,7 @@ def main():
     check_exp597_598_felsenstein()
     check_exp599_600_condorcet()
     check_exp601_602_permutation_cycles()
+    check_exp603_604_planted_clique()
     print("experiment invariant tests passed")
 
 
