@@ -9619,6 +9619,37 @@ def check_exp549_550_fronts():
 
 
 
+def check_exp551_552_xy_bkt():
+    import numpy as np
+    a = load("exp551_xy_bkt")
+    b = load("exp552_bkt_finite_size")
+    # uniform field: no vortices, helicity exactly 1
+    th = np.full((8, 8), 0.7)
+    assert np.abs(a.vortex_charges(th)).sum() == 0
+    assert abs(a.helicity([64.0] * 5, [0.0] * 5, beta=2.0, n=64) - 1.0) < 1e-12
+    # single vortex on torus: total signed winding 0, at least one +- pair
+    yy, xx = np.mgrid[0:16, 0:16]
+    th = np.arctan2(yy - 7.5, xx - 7.5)
+    q = a.vortex_charges(th)
+    assert q.sum() == 0 and (q == 1).sum() >= 1 and (q == -1).sum() >= 1
+    assert set(np.unique(q)) <= {-1, 0, 1}
+    # crossing: synthetic linear gap, exact root
+    ts = [0.8, 0.9, 1.0]
+    ups = [2 * t / math.pi + (0.95 - t) for t in ts]
+    assert abs(b.crossing(ts, ups) - 0.95) < 1e-12
+    # WM fit recovers synthetic Tc_inf / a / c
+    ls = [8, 16, 32, 64]
+    tcs = [0.893 + 1.7 / (math.log(L) + 2.0) ** 2 for L in ls]
+    sse, tc_inf, av, c = b.wm_fit(ls, tcs)
+    assert sse < 1e-12 and abs(tc_inf - 0.893) < 1e-6 and abs(c - 2.0) < 0.051
+    # smoke MC: low T stiffer and more ordered than high T
+    lo = a.run_mc(8, 0.3, burn=200, prod=2000, seed=1)
+    hi = a.run_mc(8, 2.0, burn=200, prod=2000, seed=2)
+    assert lo["upsilon"] > 0.7 > hi["upsilon"]
+    assert lo["m_mean"] > hi["m_mean"] and lo["vortex"] < hi["vortex"]
+
+
+
 def main():
     check_ca()
     check_majority()
@@ -10126,6 +10157,7 @@ def main():
     check_exp545_546_lorenz()
     check_exp547_548_automatic()
     check_exp549_550_fronts()
+    check_exp551_552_xy_bkt()
     print("experiment invariant tests passed")
 
 
