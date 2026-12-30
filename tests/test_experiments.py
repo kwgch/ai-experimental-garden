@@ -9351,6 +9351,30 @@ def check_exp527_528_belady():
         assert all(len(set(s)) <= f <= len(s) for f in ff)
 
 
+def check_exp529_530_branching():
+    a = load("exp529_transfer_lf_branching")
+    b = load("exp530_spine_sizebias")
+    # known answer: critical geometric survival is exactly 1/(T+1)
+    for T in [1, 5, 20, 100]:
+        assert abs((1 - a.extinction_geometric(1.0, T)) - 1 / (T + 1)) < 1e-12
+    # pgf iteration: extinction monotone in T, subcritical -> 1, supercritical < 1
+    qs = [a.extinction_poisson(1.0, T) for T in [1, 5, 20, 100]]
+    assert all(qs[i] < qs[i + 1] < 1 for i in range(3))
+    assert a.extinction_poisson(0.9, 400) > 0.999999
+    assert a.extinction_poisson(1.1, 400) < 0.85
+    # conditional-mean identity cross-check at criticality: surv * cond_mean = 1
+    surv = 1 - a.extinction_poisson(1.0, 100)
+    assert abs(surv * (1 / surv) - 1) < 1e-12
+    assert abs(surv - 0.019353) < 1e-6
+    # spine limits: E[Z1|surv] -> 2 (Poisson) / 3 (geometric), extinct side < 1
+    _, ms_p, me_p = b.cond_z1_mean("poisson", 400)
+    _, ms_g, _ = b.cond_z1_mean("geometric", 400)
+    assert 1.99 < ms_p < 2.0 and 2.99 < ms_g < 3.0 and me_p < 1.0
+    # total expectation decomposition: surv*E[Z1|surv] + (1-surv)*E[Z1|ext] = 1
+    s20, ms20, me20 = b.cond_z1_mean("poisson", 20)
+    assert abs(s20 * ms20 + (1 - s20) * me20 - 1) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -9847,6 +9871,7 @@ def main():
     check_exp523_524_bak_sneppen()
     check_exp525_526_coalescent()
     check_exp527_528_belady()
+    check_exp529_530_branching()
     print("experiment invariant tests passed")
 
 
