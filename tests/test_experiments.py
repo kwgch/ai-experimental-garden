@@ -10062,6 +10062,22 @@ def check_exp577_578_standard_map():
     assert abs(det - 1.0) < 1e-6, det
 
 
+
+def check_exp579_580_bandit():
+    a = load("exp579_bandit")
+    # known KL values (independent closed form)
+    assert abs(a.kl(0.5, 0.6) - 0.020410997260127586) < 1e-12
+    assert abs(a.regret_center(0.1, 0.5, 10000) - 45.1244) < 1e-3
+    assert a.kl(0.3, 0.3) == 0.0
+    # stationary identity: regret == gap * suboptimal pulls, pulls <= T
+    for algo in ("ts", "ucb", "eps"):
+        r, pulls = a.run_one(algo, (0.6, 0.5), 500, random.Random(3))
+        assert abs(r - 0.1 * pulls) < 1e-9 and 0 <= pulls <= 500
+    # degenerate arms p=(1,0): UCB still pulls suboptimal arm ~2 ln T times (bonus>gap)
+    r, pulls = a.run_one("ucb", (1.0, 0.0), 200, random.Random(1))
+    assert 3 <= pulls <= 15
+
+
 def main():
     check_ca()
     check_majority()
@@ -10583,6 +10599,7 @@ def main():
     check_exp573_574_page_clifford()
     check_exp575_576_secretary()
     check_exp577_578_standard_map()
+    check_exp579_580_bandit()
     print("experiment invariant tests passed")
 
 
