@@ -9375,6 +9375,28 @@ def check_exp529_530_branching():
     assert abs(s20 * ms20 + (1 - s20) * me20 - 1) < 1e-9
 
 
+def check_exp531_532_tasep():
+    a = load("exp531_open_tasep_phases")
+    b = load("exp532_shock_diffusion")
+    # corr/acf known answers
+    assert abs(b.corr([1, 2, 3, 4], [2, 4, 6, 8]) - 1.0) < 1e-12
+    assert abs(b.corr([1, 2, 3, 4], [8, 6, 4, 2]) + 1.0) < 1e-12
+    assert b.acf([1.0, -1.0] * 50, 1) < -0.99
+    # short LD run: invariants only (current and densities are probabilities)
+    r = a.run_condition(0.2, 0.8, burn=500, measure=4000, seed=7, init="low")
+    assert 0.0 <= r["J"] <= 1.0
+    for k in ["bulk", "quarter", "threequarter", "rho1", "rhoN"]:
+        assert 0.0 <= r[k] <= 1.0
+    # LD bulk must sit well below HD bulk even in a short run
+    r_hd = a.run_condition(0.8, 0.2, burn=500, measure=4000, seed=8, init="high")
+    assert r["bulk"] < 0.4 < 0.6 < r_hd["bulk"]
+    # shock estimator: sd positive and mean inside the system on a short run
+    s, mid = b.run_shock(0.2, burn=1000, measure=20000, seed=9)
+    summ = b.summarize(0.2, s, mid)
+    assert summ["sd_s"] > 1.0 and 0 < summ["mean_s"] < 127
+    assert -1.0 <= summ["corr_mid"] <= 1.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9872,6 +9894,7 @@ def main():
     check_exp525_526_coalescent()
     check_exp527_528_belady()
     check_exp529_530_branching()
+    check_exp531_532_tasep()
     print("experiment invariant tests passed")
 
 
