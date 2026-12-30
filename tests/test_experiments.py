@@ -9292,6 +9292,23 @@ def check_exp521_522_deffuant():
     assert r["nclusters"] == 1
 
 
+def check_exp523_524_bak_sneppen():
+    a = load("exp523_bak_sneppen")
+    b = load("exp524_bak_sneppen_avalanche")
+    # avalanche runs: known answer on a hand-made sequence
+    assert b.avalanche_sizes([0.4, 0.4, 0.9, 0.3, 0.9, 0.2, 0.2, 0.2], 0.5) == [2, 1, 3]
+    assert b.avalanche_sizes([0.9, 0.9], 0.5) == []
+    # determinism and fitness range / heap consistency via snapshot stats
+    r1 = a.run(50, 2000, 10000, 7, "spatial2")
+    r2 = a.run(50, 2000, 10000, 7, "spatial2")
+    assert r1["fit"] == r2["fit"]
+    assert all(0.0 <= x < 1.0 for x in r1["fit"])
+    assert 0.0 <= r1["comp_below_rate"] <= 1.0
+    # random-neighbour steady state is uniform[1/3,1]: mean near 2/3
+    r3 = a.run(200, 20000, 20000, 11, "random2")
+    assert abs(r3["mean_fit"] - 2 / 3) < 0.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -9785,6 +9802,7 @@ def main():
     check_exp517_518_anderson()
     check_exp519_520_may_leonard()
     check_exp521_522_deffuant()
+    check_exp523_524_bak_sneppen()
     print("experiment invariant tests passed")
 
 
