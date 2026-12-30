@@ -9439,6 +9439,40 @@ def check_exp535_536_ballistic():
     assert all(x >= 0 for x in h) and ck[50][1] > 50
     assert a.width(h) > 0
 
+def check_exp537_538_zero_range():
+    a = load("exp537_zero_range_condensation")
+    # weights known answer: w_n = prod k/(k+b); b=4: w1=1/5, w2=(1/5)(2/6)
+    w = a.weights(4.0, 5)
+    assert abs(w[1] - 0.2) < 1e-12 and abs(w[2] - 0.2 / 3) < 1e-12
+    # independent mode: w_n = 1/n!
+    wi = a.weights(0.0, 5, mode="independent")
+    assert abs(wi[4] - 1 / 24) < 1e-12
+    assert a.rho_c_exact(4.0) == 0.5 and a.rho_c_exact(3.0) == 1.0
+    # exact sampler conserves particles; small case brute-force mean of max
+    import itertools, random as _r
+    L, N, b = 3, 4, 4.0
+    w = a.weights(b, N); dp = a.dp_table(w, L, N)
+    rng = _r.Random(1)
+    for _ in range(50):
+        occ = a.sample_one(dp, w, L, N, rng)
+        assert sum(occ) == N and len(occ) == L
+    tot = 0.0; emax = 0.0
+    for occ in itertools.product(range(N + 1), repeat=L):
+        if sum(occ) != N: continue
+        p = 1.0
+        for k in occ: p *= w[k]
+        tot += p; emax += p * max(occ)
+    rng = _r.Random(2)
+    est = sum(max(a.sample_one(dp, w, L, N, rng)) for _ in range(4000)) / 4000
+    assert abs(est - emax / tot) < 0.08, (est, emax / tot)
+    # dynamics conserves particles and Fenwick pick stays in range
+    d = load("exp538_condensate_formation")
+    assert d.u(0) == 0.0 and abs(d.u(1) - 5.0) < 1e-12
+    res = d.simulate(20, 2, 4.0, 5000, seed=3, checkpoints=[2500])
+    assert sum(res["occ"]) == 40 and 0 < res["final_maxfrac"] <= 1
+    fw = d.Fenwick([1.0, 2.0, 3.0])
+    assert fw.pick(0.0) == 0 and fw.pick(5.99) == 2
+
 
 def main():
     check_ca()
@@ -9940,6 +9974,7 @@ def main():
     check_exp531_532_tasep()
     check_exp533_534_dla()
     check_exp535_536_ballistic()
+    check_exp537_538_zero_range()
     print("experiment invariant tests passed")
 
 
