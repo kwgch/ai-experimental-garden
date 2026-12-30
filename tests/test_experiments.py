@@ -9331,6 +9331,26 @@ def check_exp525_526_coalescent():
     assert 0.0 <= w["p_any_multi"] <= 1.0
 
 
+def check_exp527_528_belady():
+    a = load("exp527_belady_anomaly")
+    # known answers: classic Belady string
+    assert [a.fifo_faults(a.CLASSIC, k) for k in range(1, 7)] == [12, 12, 9, 10, 5, 5]
+    assert [a.lru_faults(a.CLASSIC, k) for k in range(1, 7)] == [12, 12, 10, 8, 5, 5]
+    assert [a.opt_faults(a.CLASSIC, k) for k in range(1, 7)] == [12, 9, 7, 6, 5, 5]
+    assert abs(a.static_hit(1.0, 20, 3) - 0.509579) < 1e-6
+    # invariants: LRU/OPT monotone in k, OPT <= others, faults in [distinct, L]
+    rng = random.Random(527)
+    for _ in range(200):
+        s = [rng.randrange(6) for _ in range(30)]
+        lf = [a.lru_faults(s, k) for k in range(1, 7)]
+        of = [a.opt_faults(s, k) for k in range(1, 7)]
+        ff = [a.fifo_faults(s, k) for k in range(1, 7)]
+        assert all(lf[i + 1] <= lf[i] for i in range(5))
+        assert all(of[i + 1] <= of[i] for i in range(5))
+        assert all(of[i] <= lf[i] and of[i] <= ff[i] for i in range(6))
+        assert all(len(set(s)) <= f <= len(s) for f in ff)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9826,6 +9846,7 @@ def main():
     check_exp521_522_deffuant()
     check_exp523_524_bak_sneppen()
     check_exp525_526_coalescent()
+    check_exp527_528_belady()
     print("experiment invariant tests passed")
 
 
