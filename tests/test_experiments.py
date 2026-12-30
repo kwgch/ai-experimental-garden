@@ -9474,6 +9474,28 @@ def check_exp537_538_zero_range():
     assert fw.pick(0.0) == 0 and fw.pick(5.99) == 2
 
 
+
+def check_exp539_540_nasch():
+    import numpy as np
+    a = load("exp539_nasch_fundamental")
+    rng = np.random.default_rng(0)
+    # known answer: single car, p=0 -> speed vmax exactly
+    r = a.simulate(100, 1, 5, 0.0, 50, 10, rng, init="uniform")
+    assert r["mean_speed"] == 5.0 and r["stopped_frac"] == 0.0
+    # known answer: rho=1/6 equally spaced, p=0 -> v=5, q=5/6 triangular peak
+    r = a.simulate(12, 2, 5, 0.0, 50, 10, rng, init="uniform")
+    assert r["mean_speed"] == 5.0
+    # known answer: full ring rho=1 -> nobody moves
+    r = a.simulate(20, 20, 5, 0.5, 50, 10, rng, init="uniform")
+    assert r["mean_speed"] == 0.0 and r["stopped_frac"] == 1.0
+    # invariant: speeds bounded, stopped fraction in [0,1] under randomization
+    r = a.simulate(200, 60, 5, 0.5, 300, 100, rng)
+    assert 0.0 <= r["mean_speed"] <= 5.0 and 0.0 <= r["stopped_frac"] <= 1.0
+    b = load("exp540_nasch_metastable")
+    qs, stopped = b.run_branch(200, 0.10, 0.5, "megajam", reps=2, steps=200, burn=100)
+    assert all(0.0 <= q <= 0.5 for q in qs) and all(0 <= s <= 20 for s in stopped)
+
+
 def main():
     check_ca()
     check_majority()
@@ -9975,6 +9997,7 @@ def main():
     check_exp533_534_dla()
     check_exp535_536_ballistic()
     check_exp537_538_zero_range()
+    check_exp539_540_nasch()
     print("experiment invariant tests passed")
 
 
