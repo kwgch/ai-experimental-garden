@@ -9587,6 +9587,38 @@ def check_exp547_548_automatic():
     assert pm[4] >= 4 and pm[8] >= pm[6] >= pm[4]
 
 
+def check_exp549_550_fronts():
+    import numpy as np
+    a = load("exp549_fisher_kpp_pulled")
+    b = load("exp550_allee_pushed")
+    # front_pos: exact interpolation on a linear profile
+    x = np.arange(0.0, 10.0, 1.0)
+    u = 1.0 - x / 10.0
+    assert abs(a.front_pos(x, u, 0.5) - 5.0) < 1e-12
+    # bramson_fit recovers synthetic coefficients exactly
+    t = np.arange(50.0, 310.0, 10.0)
+    m = 2 * t + 1.25 - 1.5 * np.log(t) - 3 * math.sqrt(math.pi) / np.sqrt(t)
+    coef, rms = a.bramson_fit(t, m, c=2.0)
+    assert abs(coef[0] - 1.25) < 1e-9 and abs(coef[1] + 1.5) < 1e-9
+    assert abs(coef[2] + 3 * math.sqrt(math.pi)) < 1e-9 and rms < 1e-9
+    # Allee exact wave: PDE residual -c u' - u'' - u(1-u)(u-a) = 0
+    for av in (0.1, 0.25, 0.6):
+        c = b.exact_speed(av)
+        for z in (-4.0, -1.0, 0.0, 2.5):
+            uu = 1.0 / (1.0 + math.exp(z / math.sqrt(2.0)))
+            up = -uu * (1 - uu) / math.sqrt(2.0)
+            upp = 0.5 * uu * (1 - uu) * (1 - 2 * uu)
+            resid = -c * up - upp - uu * (1 - uu) * (uu - av)
+            assert abs(resid) < 1e-12
+    assert abs(b.exact_width() - 2 * math.sqrt(2.0) * math.log(9.0)) < 1e-12
+    assert b.exact_speed(0.5) == 0.0 and b.exact_speed(0.6) < 0
+    # smoke: short KPP run, front advances and stays ordered m09<m05<m01
+    tt, mm, m01, m09 = a.simulate(dx=0.5, dt=0.02, t_end=30.0, x_max=200.0)
+    assert mm[-1] > mm[0] > 0
+    assert all(lo < mid < hi for lo, mid, hi in zip(m09, mm, m01))
+
+
+
 def main():
     check_ca()
     check_majority()
@@ -10093,6 +10125,7 @@ def main():
     check_exp543_544_chsh()
     check_exp545_546_lorenz()
     check_exp547_548_automatic()
+    check_exp549_550_fronts()
     print("experiment invariant tests passed")
 
 
