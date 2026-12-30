@@ -9517,6 +9517,25 @@ def check_exp541_542_resistance():
     assert abs(comm - 2 * len(e) * a.resistance(n, e, idx(0, 0), idx(4, 4))) < 1e-6
 
 
+def check_exp543_544_chsh():
+    a = load("exp543_chsh")
+    # known answers: deterministic S always +-2, quantum 2sqrt2, E=cos(a-b)
+    assert sorted(set(a.all_deterministic())) == [-2, 2]
+    S, Es = a.quantum_S()
+    assert abs(S - 2 * math.sqrt(2)) < 1e-12
+    assert abs(a.quantum_E(0.3, 1.1) - math.cos(0.3 - 1.1)) < 1e-12
+    assert abs(a.quantum_S(v=0.5)[0] - math.sqrt(2)) < 1e-12
+    assert abs(a.quantum_S(delta=math.pi / 4)[0] - 2.0) < 1e-12
+    b = load("exp544_chained_bell")
+    # known answers: N=2 reduces to CHSH, deterministic max = bound, v_c rises
+    assert abs(b.quantum_S(2) - 2 * math.sqrt(2)) < 1e-12
+    assert b.deterministic_max(3) == 4
+    assert b.deterministic_max(4) == 6
+    assert b.v_crit(2) < b.v_crit(5) < b.v_crit(20) < 1.0
+    gaps = [b.quantum_S(N) - b.classical_bound(N) for N in (2, 3, 5, 10, 20)]
+    assert gaps == sorted(gaps) and gaps[-1] < 2.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -10020,6 +10039,7 @@ def main():
     check_exp537_538_zero_range()
     check_exp539_540_nasch()
     check_exp541_542_resistance()
+    check_exp543_544_chsh()
     print("experiment invariant tests passed")
 
 
