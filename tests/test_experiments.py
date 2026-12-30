@@ -9977,6 +9977,37 @@ def check_exp571_572_pagerank_dangling():
     assert max(abs(vs[0][i]-vs[1][i]) for i in range(2))<1e-9
     assert max(abs(vs[0][i]-vs[2][i]) for i in range(2))<1e-9
 
+def check_exp573_574_page_clifford():
+    import math as _m
+    a = load("exp573_page_curve")
+    # known: A=1 -> S=0 exactly; A=B=2 Page mean = H_4 - H_2 - 1/4
+    assert abs(a.page_mean_entropy(1, 8)) < 1e-12
+    expect = (1/3 + 1/4) - 0.25
+    assert abs(a.page_mean_entropy(2, 2) - expect) < 1e-12, a.page_mean_entropy(2, 2)
+    # deficit at half split approaches 0.5 nat from below, monotone in size
+    d = [k*_m.log(2) - a.page_mean_entropy(2**k, 2**k) for k in (2, 4, 6)]
+    assert d[0] < d[1] < d[2] < 0.5, d
+    # sampled entropy bounds: 0 <= S <= ln A, Renyi2 <= von Neumann pointwise is false
+    # in general per-sample? S2 <= S_vN holds (Renyi decreasing in alpha).
+    sv, s2 = a.sample_entropies(4, 16, 30, seed=1)
+    assert all(-1e-9 <= v <= _m.log(4) + 1e-9 for v in sv)
+    assert all(y <= x + 1e-9 for x, y in zip(sv, s2))
+    b = load("exp574_real_clifford_entanglement")
+    # product state |00>: gens Z0,Z1 -> S=0 for m=1
+    assert b.stabilizer_entropy([(0, 1), (0, 2)], 2, 1) == 0
+    # Bell pair: gens XX, ZZ -> S=1
+    assert b.stabilizer_entropy([(0b11, 0), (0, 0b11)], 2, 1) == 1
+    # GHZ 3 qubits: gens XXX, ZZ I, I ZZ -> m=1 entropy 1
+    assert b.stabilizer_entropy([(0b111, 0), (0, 0b011), (0, 0b110)], 3, 1) == 1
+    # circuit-built Bell: H on q0 then CNOT 0->1 from |00>
+    gens = [(0, 1), (0, 2)]
+    gens = b.apply_h(gens, 0)
+    gens = b.apply_cnot(gens, 0, 1)
+    assert b.stabilizer_entropy(gens, 2, 1) == 1, gens
+    # gf2 rank known cases
+    assert b.gf2_rank([0b101, 0b010, 0b111]) == 2
+    assert b.gf2_rank([]) == 0
+
 
 def main():
     check_ca()
@@ -10496,6 +10527,7 @@ def main():
     check_exp567_568_schnakenberg()
     check_exp569_570_perceptron()
     check_exp571_572_pagerank_dangling()
+    check_exp573_574_page_clifford()
     print("experiment invariant tests passed")
 
 

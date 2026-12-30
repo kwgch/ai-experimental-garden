@@ -83,7 +83,7 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp467+470 境界リング発火と二峰混合 | rewrite-exp470-boundary-ring.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798557439725089 (2026-12-30) | - | 2026-12-29 23:36執筆・投稿保留、12-30にSlack投稿(当日1本目)。25ch定期投稿停止中 |
 | exp475+476 符号行列の特異率と床 | rewrite-exp475-sign-matrix.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798558870469579 (2026-12-30) | - | 毎時間リライト、驚き度4+追試476。当日2本目。25ch定期投稿停止中、note終了 |
 | exp481+482 救済の崖と動的遅延 | rewrite-exp481-rescue-cliff.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798562463212099 (2026-12-30) | - | 毎時間リライト、驚き度3+追試482。当日3本目(上限到達)。25ch定期投稿停止中、note終了 |
-| exp485+486 選別が作る負相関と自己強化 | rewrite-exp485-selection-correlation.md | - | - | - | 毎時間リライト判定、驚き度3+追試486。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
+| exp485+486 選別が作る負相関と自己強化 | rewrite-exp485-selection-correlation.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798645449262199 (2026-12-31) | - | 毎時間リライト判定、驚き度3+追試486。12-31にSlack投稿(当日1本目、滞留最古)。25ch定期投稿停止中、note終了 |
 | exp487+488 臨界パーコレーションの指数と振幅 | rewrite-exp487-percolation.md | - | - | - | 毎時間リライト判定、驚き度3+追試488。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
 | exp491+492 Sidorenko局所安定 | rewrite-exp491-sidorenko.md | - | - | - | 毎時間リライト判定、驚き度4+追試492。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
 | exp493+494 MST不足はn=50で消える | rewrite-exp493-mst.md | - | - | - | 毎時間リライト判定、驚き度4+追試494。Slack当日3本上限のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
@@ -105,3 +105,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp553+554 ナップサックの割れ目は代替で消える | rewrite-exp553-knapsack.md | - | - | - | 毎時間リライト判定、驚き度4+追試554。Slack当日3本上限のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
 | exp557+558 平均同点でも中央値半分・p99は5.7倍 | rewrite-exp557-path-delay.md | - | - | - | 毎時間リライト判定(22:36)、驚き度4+追試558驚き度4。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
 | exp559+560 候補3人で均衡が消え棄権で戻る | rewrite-exp559-hotelling.md | - | - | - | 毎時間リライト判定(23:36)、驚き度3+追試560驚き度4。Slack当日3本上限到達のため投稿保留(翌日以降)。25ch定期投稿停止中、note終了 |
+| exp571+572 行き止まり定義がtop20を乗っ取る | rewrite-exp571-pagerank-dangling.md | - | - | - | 毎時間リライト判定(00:36)、驚き度4+追試572。Slack投稿は滞留順のため保留(翌日以降)。25ch定期投稿停止中、note終了 |
