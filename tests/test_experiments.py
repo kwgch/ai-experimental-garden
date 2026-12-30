@@ -10033,6 +10033,35 @@ def check_exp575_576_secretary():
     assert 0 < p10000 - 1 / math.e < (p100 - 1 / math.e) / 50
 
 
+def check_exp577_578_standard_map():
+    a = load("exp577_standard_map")
+    # K=0 known answer: p never changes, MSD exactly 0
+    res = a.run_ensemble(0.0, n=500, t_max=50, seed=5, checkpoints=(50,))
+    assert res[50]["msd"] == 0.0 and res[50]["max_abs"] == 0.0
+    # independent scalar implementation, same initial ensemble
+    import numpy as np
+    K, n, t_max, seed = 1.2, 300, 60, 7
+    rng = np.random.default_rng(seed)
+    xs = rng.uniform(0.0, 2 * math.pi, n)
+    ps = rng.uniform(-math.pi, math.pi, n)
+    p0 = ps.copy()
+    for _ in range(t_max):
+        ps = ps + K * np.sin(xs)
+        xs = np.mod(xs + ps, 2 * math.pi)
+    msd_scalar = float(np.mean((ps - p0) ** 2))
+    res = a.run_ensemble(K, n=n, t_max=t_max, seed=seed, checkpoints=(t_max,))
+    assert abs(res[t_max]["msd"] - msd_scalar) < 1e-9, (res[t_max]["msd"], msd_scalar)
+    # area preservation of one step: Jacobian determinant is 1
+    x0, p_0, eps = 0.7, -0.3, 1e-6
+    def step(x, p):
+        p1 = p + K * math.sin(x)
+        return x + p1, p1
+    xa, pa = step(x0 + eps, p_0); xb, pb = step(x0 - eps, p_0)
+    xc, pc = step(x0, p_0 + eps); xd, pd = step(x0, p_0 - eps)
+    det = ((xa - xb) * (pc - pd) - (xc - xd) * (pa - pb)) / (4 * eps * eps)
+    assert abs(det - 1.0) < 1e-6, det
+
+
 def main():
     check_ca()
     check_majority()
@@ -10553,6 +10582,7 @@ def main():
     check_exp571_572_pagerank_dangling()
     check_exp573_574_page_clifford()
     check_exp575_576_secretary()
+    check_exp577_578_standard_map()
     print("experiment invariant tests passed")
 
 
