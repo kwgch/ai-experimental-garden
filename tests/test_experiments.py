@@ -9727,6 +9727,29 @@ def check_exp557_558_path_delay():
     assert a.quantile_mixture(0.02, 1.5, 0.99) > a.quantile_mixture(0.2, 1.5, 0.99)
 
 
+def check_exp559_560_hotelling():
+    a = load("exp559_hotelling")
+    # known answers: quartile shares, center tie split, outer jump gain
+    assert a.shares([0.25, 0.5, 0.75]) == [0.375, 0.25, 0.375]
+    assert a.shares([0.5, 0.5]) == [0.5, 0.5]
+    assert abs(a.mover_share(0.49, [0.5, 0.75]) - 0.495) < 1e-12
+    # shares sum to 1 without alienation for random configs (invariant)
+    import random as _r
+    rng = _r.Random(559)
+    for _ in range(200):
+        cfg = [rng.choice(a.GRID) for _ in range(3)]
+        assert abs(sum(a.shares(cfg)) - 1.0) < 1e-9
+    # alienation: quartile turnout at r=0.2 is 0.9; optimal outer deviation
+    # at r=0.3 is a'=r with share (r+0.5)/2=0.4, so quartile is not Nash,
+    # while at r=0.25 the deviation share equals 0.375 (threshold r*=1/4)
+    assert abs(sum(a.shares([0.25, 0.5, 0.75], r=0.2)) - 0.9) < 1e-12
+    assert abs(a.mover_share(0.30, [0.5, 0.75], r=0.3) - 0.4) < 1e-12
+    assert abs(a.mover_share(0.25, [0.5, 0.75], r=0.25) - 0.375) < 1e-12
+    # beta CDF known values
+    assert abs(a.cdf_beta_half(0.25) - 1/3) < 1e-12
+    assert abs(a.cdf_beta_2(0.25) - 0.15625) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -10238,6 +10261,7 @@ def main():
     check_exp553_554_knapsack()
     check_exp555_556_potts()
     check_exp557_558_path_delay()
+    check_exp559_560_hotelling()
     print("experiment invariant tests passed")
 
 
