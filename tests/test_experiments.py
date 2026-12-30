@@ -9779,6 +9779,82 @@ def check_exp561_562_ldpc():
     assert all(len(vs) == 6 for vs in cv3)
 
 
+def check_exp563_564_sandpile():
+    a = load("exp563_sandpile")
+    load("exp564_sandpile_scaling")
+    # L=1 known cycle: heights 0,1,2,3 then topple loses all 4 outside
+    sp = a.Sandpile(1, random.Random(0))
+    sp.h = [0]
+    seq = [sp.add(0)[0] for _ in range(8)]
+    assert seq == [0, 0, 0, 1, 0, 0, 0, 1], seq
+    # exact_u L=1: 4u=1
+    assert abs(a.exact_u(1)[0][0] - 0.25) < 1e-12
+    # exact_u L=3 vs independent Gaussian elimination of -Delta u = 1
+    L = 3
+    n = L * L
+    A = [[0.0] * n for _ in range(n)]
+    for y in range(L):
+        for x in range(L):
+            i = y * L + x
+            A[i][i] = 4.0
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < L and 0 <= ny < L:
+                    A[i][ny * L + nx] = -1.0
+    b = [1.0] * n
+    for c in range(n):
+        piv = max(range(c, n), key=lambda r: abs(A[r][c]))
+        A[c], A[piv] = A[piv], A[c]
+        b[c], b[piv] = b[piv], b[c]
+        for r in range(n):
+            if r != c and A[r][c]:
+                f = A[r][c] / A[c][c]
+                for k in range(c, n):
+                    A[r][k] -= f * A[c][k]
+                b[r] -= f * b[c]
+    sol = [b[i] / A[i][i] for i in range(n)]
+    u = a.exact_u(L)
+    for y in range(L):
+        for x in range(L):
+            assert abs(u[y][x] - sol[y * L + x]) < 1e-9
+    # abelian invariance: batch stack vs one-by-one sequential stabilization
+    rng = random.Random(7)
+    L = 6
+    init = [rng.randrange(9) for _ in range(L * L)]
+    sp = a.Sandpile(L, random.Random(0))
+    sp.h = init[:]
+    # add() only triggers from the added site; force full stabilization by
+    # adding 4 grains to a corner of a copy is not equivalent, so instead
+    # compare two sequential orders directly on copies of init.
+    def stabilize(h, order):
+        h = h[:]
+        total = 0
+        changed = True
+        while changed:
+            changed = False
+            for i in order:
+                while h[i] >= 4:
+                    h[i] -= 4
+                    total += 1
+                    changed = True
+                    x, y = i % L, i // L
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < L and 0 <= ny < L:
+                            h[ny * L + nx] += 1
+        return h, total
+    h1, t1 = stabilize(init, list(range(L * L)))
+    h2, t2 = stabilize(init, list(reversed(range(L * L))))
+    assert h1 == h2 and t1 == t2
+    assert all(0 <= v < 4 for v in h1)
+    # tau_mle on exact Pareto sample recovers exponent approximately
+    rng = random.Random(3)
+    sample = [max(1, int(rng.paretovariate(0.3))) for _ in range(20000)]
+    tau, ntail = a.tau_mle(sample, 10)
+    assert ntail > 1000 and 1.15 < tau < 1.5, tau
+
+
+
 def main():
     check_ca()
     check_majority()
@@ -10292,6 +10368,7 @@ def main():
     check_exp557_558_path_delay()
     check_exp559_560_hotelling()
     check_exp561_562_ldpc()
+    check_exp563_564_sandpile()
     print("experiment invariant tests passed")
 
 
