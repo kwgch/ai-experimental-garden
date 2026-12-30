@@ -10330,6 +10330,23 @@ def check_exp599_600_condorcet():
     assert abs(b.conv_majority([0.6] * 11) - a.binom_majority(11, 0.6)) < 1e-12
 
 
+def check_exp601_602_permutation_cycles():
+    sys.path.insert(0, str(EXP))
+    a = load("exp601_transfer_ab_permutation_cycles")
+    import itertools
+    n = 7; tot = 0; ncyc = 0; elem = 0; over = 0; fixed = 0
+    for perm in itertools.permutations(range(n)):
+        lens = a.cycle_lengths(list(perm))
+        assert sum(lens) == n  # invariant: cycles partition the set
+        tot += 1; ncyc += len(lens); elem += a.elem_cycle_len(list(perm))
+        over += max(lens) > n / 2; fixed += lens.count(1)
+    H = sum(1.0 / k for k in range(1, n + 1))
+    assert abs(ncyc / tot - H) < 1e-12          # known answer E[#cycles]=H_n
+    assert abs(elem / tot - (n + 1) / 2) < 1e-12  # element cycle uniform 1..n
+    assert abs(over / tot - a.exact_p_largest_over_half(n)) < 1e-12
+    assert abs(fixed / tot - 1.0) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -10862,6 +10879,7 @@ def main():
     check_exp595_596_hawkes()
     check_exp597_598_felsenstein()
     check_exp599_600_condorcet()
+    check_exp601_602_permutation_cycles()
     print("experiment invariant tests passed")
 
 
