@@ -9535,6 +9535,27 @@ def check_exp543_544_chsh():
     gaps = [b.quantum_S(N) - b.classical_bound(N) for N in (2, 3, 5, 10, 20)]
     assert gaps == sorted(gaps) and gaps[-1] < 2.0
 
+def check_exp545_546_lorenz():
+    a = load("exp545_lorenz")
+    # known answers: fixed points, Hopf rho, KY at lam=0.9056, origin unstable eq
+    cp, cm = a.fixed_points(28.0)
+    assert abs(cp[0] - math.sqrt(72)) < 1e-12 and cp[2] == 27.0
+    assert all(abs(v) < 1e-12 for v in a.deriv(cp, 28.0))
+    assert abs(a.hopf_rho() - 24.736842105263154) < 1e-9
+    assert abs(a.ky_dimension(0.9056) - 2.0621) < 1e-3
+    assert a.ky_dimension(0.0) == 2.0
+    # rho=23 settles to a fixed point (below bistable window)
+    d, _ = a.settle_distance(rho=23.0, T=300.0)
+    assert d < 1e-3
+    b = load("exp546_lorenz_horizon")
+    # structural: larger delta0 separates no later from same point (same direction)
+    pts = b.attractor_points(2)
+    t_small = b.separation_time(pts[0], 1e-8, 1.0)
+    t_big = b.separation_time(pts[0], 1e-4, 1.0)
+    assert 0 < t_big < t_small < 40
+    s = b.summarize([1.0, 2.0, 3.0, 4.0])
+    assert s["median"] == 2.5 and s["mean"] == 2.5
+
 
 def main():
     check_ca()
@@ -10040,6 +10061,7 @@ def main():
     check_exp539_540_nasch()
     check_exp541_542_resistance()
     check_exp543_544_chsh()
+    check_exp545_546_lorenz()
     print("experiment invariant tests passed")
 
 
