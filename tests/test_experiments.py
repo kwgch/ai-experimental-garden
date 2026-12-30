@@ -10187,6 +10187,23 @@ def check_exp587_588_bh():
     assert set(np.unique(Rs)).issubset({0, 1})
 
 
+
+def check_exp589_590_eprocess():
+    sys.path.insert(0, str(EXP))
+    a = load("exp589_transfer_lb_eprocess")
+    # known answer: fixed horizon t=23 needs 18 heads, P=sum_{k>=18} C(23,k)/2^23
+    k, p = a.fixed_horizon(0.5, 20, 23)
+    assert k == 18 and abs(p - 0.005311012268066406) < 1e-15
+    # tilted probability is exactly (1+lam)/2; drift positive for lam in (0,1)
+    for lam in (0.1, 0.25, 0.5, 0.9):
+        pt, drift, tau = a.tilted(lam, 20)
+        assert pt == (1 + lam) / 2 and drift > 0 and tau > 0
+    # Ville bound on a small run + no unresolved paths
+    r = a.simulate(0.5, 20, 20000, 7)
+    assert r["unresolved"] == 0 and r["p_hit"] < 0.05 + 3 * r["se"]
+    assert r["m_tau_median"] >= 20  # overshoot only upward
+
+
 def main():
     check_ca()
     check_majority()
@@ -10713,6 +10730,7 @@ def main():
     check_exp583_584_kde()
     check_exp585_586_voronoi()
     check_exp587_588_bh()
+    check_exp589_590_eprocess()
     print("experiment invariant tests passed")
 
 
