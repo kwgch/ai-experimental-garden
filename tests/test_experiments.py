@@ -9649,6 +9649,42 @@ def check_exp551_552_xy_bkt():
     assert lo["m_mean"] > hi["m_mean"] and lo["vortex"] < hi["vortex"]
 
 
+def check_exp553_554_knapsack():
+    import itertools
+
+    import numpy as np
+
+    a = load("exp553_transfer_je_knapsack_gap")
+    b = load("exp554_knapsack_capacity_sweep")
+    rng = np.random.default_rng(7)
+    # brute-force cross-check of DP on small instances; LP >= IP >= greedy;
+    # swap rescue never worsens greedy and never beats IP
+    for _ in range(30):
+        n = 16
+        w = rng.integers(1, 101, n)
+        v = rng.integers(1, 101, n)
+        cap = 160
+        brute = max(
+            sum(int(v[i]) for i in idx)
+            for r in range(n + 1)
+            for idx in itertools.combinations(range(n), r)
+            if sum(int(w[i]) for i in idx) <= cap
+        )
+        assert a.ip_dp(w, v, cap) == brute
+        lp, thr, taken = a.lp_solve(w, v, cap)
+        g, chosen = a.greedy(w, v, cap)
+        s, _ = a.swap_rescue(w, v, cap, chosen)
+        assert lp >= brute >= s >= g
+    # known answer: v = w fills LP exactly to capacity
+    w = np.array([30, 40, 50])
+    lp, _, _ = a.lp_solve(w, w.copy(), 100)
+    assert abs(lp - 100.0) < 1e-9 and a.ip_dp(w, w.copy(), 100) == 90
+    # theory centers on both branches
+    t, lp_c = b.theory(0.1)
+    assert abs(t - 1.2909944487358056) < 1e-12 and abs(lp_c - 0.2581988897471611) < 1e-12
+    t, lp_c = b.theory(0.35)
+    assert abs(t - 0.45) < 1e-12 and abs(lp_c - 0.46625) < 1e-12
+
 
 def main():
     check_ca()
@@ -10158,6 +10194,7 @@ def main():
     check_exp547_548_automatic()
     check_exp549_550_fronts()
     check_exp551_552_xy_bkt()
+    check_exp553_554_knapsack()
     print("experiment invariant tests passed")
 
 
