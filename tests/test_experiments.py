@@ -9854,6 +9854,50 @@ def check_exp563_564_sandpile():
     assert ntail > 1000 and 1.15 < tau < 1.5, tau
 
 
+def check_exp565_566_ea():
+    import sys as _sys
+    _sys.path.insert(0, str(EXP))
+    a = load("exp565_ea_onemax")
+    load("exp566_ea_scaling")
+    # known answer n=1, c=1: half the time already optimal, else 1 step
+    m, _ = a.exact_mean(1, 1.0)
+    assert abs(m - 0.5) < 1e-12, m
+    assert abs(a.rls_exact_mean(1) - 0.5) < 1e-12
+    # independent brute force for n=3: full transition enumeration over d,
+    # solve E[T_d] by backward substitution with untruncated pmfs
+    n, c = 3, 0.9
+    p = c / n
+    E = [0.0] * (n + 1)
+    for d in range(1, n + 1):
+        pk, p_stay = {}, 0.0
+        for x in range(d + 1):
+            px = math.comb(d, x) * p ** x * (1 - p) ** (d - x)
+            for y in range(n - d + 1):
+                py = math.comb(n - d, y) * p ** y * (1 - p) ** (n - d - y)
+                if x > y:
+                    pk[x - y] = pk.get(x - y, 0.0) + px * py
+                else:
+                    p_stay += px * py
+        E[d] = (1.0 + sum(pr * E[d - k] for k, pr in pk.items())) / (1.0 - p_stay)
+    brute = sum(math.comb(n, d) * 0.5 ** n * E[d] for d in range(n + 1))
+    m3, _ = a.exact_mean(n, c)
+    assert abs(m3 - brute) < 1e-9, (m3, brute)
+    # transition probabilities are a sub-probability
+    for d in (1, 50, 199, 200):
+        pk, p_stay = a.net_probs(200, d, 0.005)
+        assert abs(sum(pk.values()) + p_stay - 1.0) < 1e-9
+        assert all(k >= 1 for k in pk)
+    # regression centers (exact DP, exp565)
+    m200, _ = a.exact_mean(200, 1.0)
+    assert abs(m200 - 2509.83) < 0.5, m200
+    assert abs(a.rls_exact_mean(200) - 1036.98) < 0.5
+    # flat_interval on a synthetic symmetric log-quadratic recovers symmetry
+    cs = [math.exp(-1 + 0.1 * i) for i in range(21)]
+    vals = [1.0 + math.log(c) ** 2 for c in cs]
+    lo, hi, cmid = a.flat_interval(cs, vals, 0.05)
+    assert abs(math.log(hi) + math.log(lo)) < 0.02, (lo, hi)
+    assert abs(cmid - 1.0) < 1e-9
+
 
 def main():
     check_ca()
@@ -10369,6 +10413,7 @@ def main():
     check_exp559_560_hotelling()
     check_exp561_562_ldpc()
     check_exp563_564_sandpile()
+    check_exp565_566_ea()
     print("experiment invariant tests passed")
 
 
