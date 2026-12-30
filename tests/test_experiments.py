@@ -9423,6 +9423,23 @@ def check_exp533_534_dla():
     assert h["P"] == len(b.perimeter(occ))
 
 
+def check_exp535_536_ballistic():
+    a = load("exp535_transfer_fd_ballistic")
+    # slope known answer: w = t^(1/3) exactly
+    assert abs(a.slope_loglog([(t, t ** (1 / 3)) for t in (8, 64, 512)]) - 1 / 3) < 1e-12
+    # width known answer and skewness sign on a right-skewed sample
+    assert abs(a.width([0, 2]) - 1.0) < 1e-12
+    assert a.skewness([0] * 9 + [10]) > 0
+    # RD: mean height equals t exactly (each deposition adds 1 to total)
+    ck, h = a.grow(64, 50, seed=1, checkpoints=[50], mode="rd")
+    assert abs(ck[50][1] - 50) < 1e-9
+    assert sum(h) == 64 * 50
+    # BD: heights never decrease and mean grows faster than RD (side sticking)
+    ck, h = a.grow(64, 50, seed=1, checkpoints=[50])
+    assert all(x >= 0 for x in h) and ck[50][1] > 50
+    assert a.width(h) > 0
+
+
 def main():
     check_ca()
     check_majority()
@@ -9922,6 +9939,7 @@ def main():
     check_exp529_530_branching()
     check_exp531_532_tasep()
     check_exp533_534_dla()
+    check_exp535_536_ballistic()
     print("experiment invariant tests passed")
 
 
