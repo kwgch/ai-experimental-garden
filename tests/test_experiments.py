@@ -10110,6 +10110,31 @@ def check_exp581_582_feigenbaum():
     assert abs(seq2[2] - 1.3815474844320617) < 1e-9
 
 
+def check_exp583_584_kde():
+    sys.path.insert(0, str(EXP))
+    a = load("exp583_kde_bandwidth_transfer")
+    # known answer: MISE -> int f^2 = 1/(2 sqrt(pi)) as h -> inf (fhat -> 0
+    # pointwise is false, but exact formula: e_pair, e_cross -> 0 slowly;
+    # at h=50 MISE is within 0.01 of int f^2 from below/above check sign-free)
+    assert abs(a.mise_kde(200.0, 2000) - 1 / (2 * math.sqrt(math.pi))) < 0.01
+    # MISE positive and optimum beats half/double (structural invariant)
+    h, m = a.golden_min(lambda h: a.mise_kde(h, 2000))
+    assert 0 < m < a.mise_kde(h / 2, 2000) < a.mise_kde(2 * h, 2000)
+    # histogram MISE positive, optimum interior
+    w, mw = a.golden_min(lambda w: a.mise_hist(w, 2000), 0.02, 3.0)
+    assert 0 < mw < a.mise_hist(w / 2, 2000)
+    assert mw < a.mise_hist(2 * w, 2000)
+    b = load("exp584_bandwidth_asymmetry_scaling")
+    # known answer: f_1(0.5) = f_1(2) = 1.25 exactly; f_p(1) = 1 for all p
+    assert abs(b.f_p(1.0, 0.5) - 1.25) < 1e-12
+    assert abs(b.f_p(1.0, 2.0) - 1.25) < 1e-12
+    for p in (0.5, 2.0, 4.0):
+        assert abs(b.f_p(p, 1.0) - 1.0) < 1e-12
+    # Exp histogram MISE positive at optimum
+    w, mw = a.golden_min(lambda w: b.mise_hist_exp(w, 2000), 0.02, 3.0)
+    assert 0 < mw < 0.5
+
+
 def main():
     check_ca()
     check_majority()
@@ -10633,6 +10658,7 @@ def main():
     check_exp577_578_standard_map()
     check_exp579_580_bandit()
     check_exp581_582_feigenbaum()
+    check_exp583_584_kde()
     print("experiment invariant tests passed")
 
 
