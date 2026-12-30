@@ -9272,6 +9272,26 @@ def check_exp519_520_may_leonard():
     assert sw == [10.0, 30.0] and dw == [20.0]
 
 
+def check_exp521_522_deffuant():
+    import random as _r
+    e = load("exp521_transfer_hc_deffuant")
+    # eps>=1: every pair interacts, consensus at conserved mean (known answer)
+    init = [0.1, 0.4, 0.9, 0.2]
+    r = e.deffuant(4, 1.0, 0.5, _r.Random(1), init=list(init))
+    assert r["nclusters"] == 1
+    assert abs(statistics.fmean(r["x"]) - statistics.fmean(init)) < 1e-9
+    # two far points never interact
+    r = e.deffuant(2, 0.1, 0.5, _r.Random(2), init=[0.0, 1.0], cap=20000)
+    assert r["nclusters"] == 2 and r["x"] == [0.0, 1.0]
+    # mean conservation in general (pairwise symmetric moves)
+    rng = _r.Random(3); init = [rng.random() for _ in range(50)]
+    r = e.deffuant(50, 0.2, 0.3, rng, init=list(init))
+    assert abs(statistics.fmean(r["x"]) - statistics.fmean(init)) < 1e-9
+    # HK with eps>=1 collapses to the mean in one step
+    r = e.hk(4, 1.0, _r.Random(4), init=list(init[:4]))
+    assert r["nclusters"] == 1
+
+
 def main():
     check_ca()
     check_majority()
@@ -9764,6 +9784,7 @@ def main():
     check_exp515_516_contact()
     check_exp517_518_anderson()
     check_exp519_520_may_leonard()
+    check_exp521_522_deffuant()
     print("experiment invariant tests passed")
 
 
