@@ -9750,6 +9750,35 @@ def check_exp559_560_hotelling():
     assert abs(a.cdf_beta_2(0.25) - 0.15625) < 1e-12
 
 
+def check_exp561_562_ldpc():
+    a = load("exp561_ldpc_bec")
+    b = load("exp562_ldpc_degrees")
+    # known DE thresholds for regular rate-1/2 ensembles
+    assert abs(a.de_threshold(3, 6) - 0.42944) < 5e-4
+    assert abs(b.de_threshold(4, 8) - 0.38345) < 5e-4
+    assert abs(b.de_threshold(2, 4) - 1/3) < 5e-4
+    assert a.de_residual(0.40, 3, 6) < 1e-9
+    assert abs(a.de_residual(0.46, 3, 6) - 0.3439) < 2e-3
+    # tiny peeling: chain check0={v0}, check1={v0,v1} recovers both;
+    # cycle check0={v0,v1}, check1={v0,v1} recovers none (stopping set)
+    vc = [[0, 1], [1]]
+    cv = [[0], [0, 1]]
+    assert a.peeling_residual_count(vc, cv, [True, True]) == 0
+    vc2 = [[0, 1], [0, 1]]
+    cv2 = [[0, 1], [0, 1]]
+    assert a.peeling_residual_count(vc2, cv2, [True, True]) == 2
+    # GE solves the stopping set above only if rank is full: it is not
+    # (two identical rows), but a triangle system is solvable
+    assert not a.ge_solvable(cv2, [0, 1])
+    assert a.ge_solvable([[0, 1], [1, 2], [0]], [0, 1, 2])
+    assert not a.ge_solvable([[0, 1], [1, 2], [0, 2]], [0, 1, 2])  # rank 2
+    # regular construction degree invariant
+    import random as _r
+    vc3, cv3 = a.build_regular(600, 3, 6, _r.Random(1))
+    assert all(len(cs) == 3 for cs in vc3)
+    assert all(len(vs) == 6 for vs in cv3)
+
+
 def main():
     check_ca()
     check_majority()
@@ -10262,6 +10291,7 @@ def main():
     check_exp555_556_potts()
     check_exp557_558_path_delay()
     check_exp559_560_hotelling()
+    check_exp561_562_ldpc()
     print("experiment invariant tests passed")
 
 
