@@ -9496,6 +9496,27 @@ def check_exp539_540_nasch():
     assert all(0.0 <= q <= 0.5 for q in qs) and all(0 <= s <= 20 for s in stopped)
 
 
+def check_exp541_542_resistance():
+    a = load("exp541_effective_resistance")
+    # known answers: K_n R=2/n, cycle antipode n/4, path n-1, triangle 2/3
+    assert abs(a.resistance(10, a.complete(10), 0, 1) - 0.2) < 1e-9
+    assert abs(a.resistance(10, a.cycle(10), 0, 5) - 2.5) < 1e-9
+    assert abs(a.resistance(10, a.path(10), 0, 9) - 9.0) < 1e-9
+    assert abs(a.resistance(3, a.complete(3), 0, 1) - 2 / 3) < 1e-9
+    # invariant: adding an edge never increases resistance (Rayleigh)
+    base = a.resistance(20, a.cycle(20), 0, 10)
+    assert a.resistance(20, a.cycle(20) + [(0, 10)], 0, 10) < base
+    b = load("exp542_hitting_asymmetry")
+    # known answers: star center->leaf 2m-1, cycle antipode d(n-d), path (n-1)^2
+    assert abs(b.hitting(11, b.star(11), 0, 1) - 19.0) < 1e-9
+    assert abs(b.hitting(10, a.cycle(10), 0, 5) - 25.0) < 1e-9
+    assert abs(b.hitting(10, a.path(10), 0, 9) - 81.0) < 1e-9
+    # commute identity on a small grid: H(a->b)+H(b->a) = 2mR
+    n, e, idx = a.grid(5)
+    comm = b.hitting(n, e, idx(0, 0), idx(4, 4)) + b.hitting(n, e, idx(4, 4), idx(0, 0))
+    assert abs(comm - 2 * len(e) * a.resistance(n, e, idx(0, 0), idx(4, 4))) < 1e-6
+
+
 def main():
     check_ca()
     check_majority()
@@ -9998,6 +10019,7 @@ def main():
     check_exp535_536_ballistic()
     check_exp537_538_zero_range()
     check_exp539_540_nasch()
+    check_exp541_542_resistance()
     print("experiment invariant tests passed")
 
 
