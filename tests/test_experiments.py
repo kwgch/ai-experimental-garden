@@ -10253,6 +10253,38 @@ def check_exp593_594_bose_einstein():
     assert s["empty_mean"] == 1.5 and s["pairs_mean"] == 0.5 and s["max_mean"] == 1.5
 
 
+def check_exp595_596_hawkes():
+    import random as _random
+    sys.path.insert(0, str(EXP))
+    a = load("exp595_transfer_bg_hawkes")
+    b = load("exp596_hawkes_scaling")
+    # known answer: Borel(eta) pmf sums to 1, mean 1/(1-eta),
+    # size-biased mean 1/(1-eta)^2, P(S=1)=e^-eta
+    for eta in (0.5, 0.9):
+        st = a.borel_stats(eta)
+        assert abs(st["total"] - 1.0) < 1e-9
+        assert abs(st["mean"] - 1.0 / (1 - eta)) < 1e-6
+        assert abs(st["sb_mean"] - 1.0 / (1 - eta) ** 2) < 1e-4
+        assert abs(st["p1"] - math.exp(-eta)) < 1e-12
+    assert a.borel_stats(0.9)["median"] == 2
+    assert a.borel_stats(0.9)["sb_median"] == 50
+    # recurrence table (exp596) agrees with direct pmf (exp595)
+    cdf = b.borel_cdf_table(0.9)
+    assert abs(cdf[-1] - 1.0) < 1e-8
+    assert abs(cdf[0] - a.borel_pmf(0.9, 1)) < 1e-15
+    assert abs((cdf[1] - cdf[0]) - a.borel_pmf(0.9, 2)) < 1e-12
+    # invariant: eta=0 -> every cluster is a singleton, counts are Poisson-ish
+    rng = _random.Random(3)
+    assert all(a.cluster_size(rng, 0.0) == 1 for _ in range(50))
+    counts, imm, share = a.hawkes_window(rng, 0.0, 1.0, 100, 0, [10, 100])
+    assert counts[1] == imm and 0 <= counts[0] <= counts[1]
+    assert share == (1.0 / counts[1] if counts[1] else share)
+    # poisson sampler known answer: mean of Poisson(0.9) draws
+    rng = _random.Random(4)
+    draws = [a.poisson_small(rng, 0.9) for _ in range(20000)]
+    assert abs(statistics.mean(draws) - 0.9) < 0.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -10782,6 +10814,7 @@ def main():
     check_exp589_590_eprocess()
     check_exp591_592_cuckoo()
     check_exp593_594_bose_einstein()
+    check_exp595_596_hawkes()
     print("experiment invariant tests passed")
 
 
