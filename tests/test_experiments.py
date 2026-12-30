@@ -10313,6 +10313,23 @@ def check_exp597_598_felsenstein():
     assert res["pars_tie"] == 1.0 and res["pt_freq"] == 0.0 and res["pw_freq"] == 0.0
 
 
+def check_exp599_600_condorcet():
+    sys.path.insert(0, str(EXP))
+    a = load("exp599_condorcet_correlated")
+    b = load("exp600_condorcet_scaling")
+    # known answers: n=1 accuracy = p; p=0.5 majority = 0.5 for any odd n
+    assert abs(a.binom_majority(1, 0.6) - 0.6) < 1e-12
+    assert abs(a.binom_majority(101, 0.5) - 0.5) < 1e-12
+    # beta-binomial pmf normalizes and mean is mu (invariant)
+    pmf = a.bb_pmf(101, 0.6, 0.1)
+    assert abs(sum(pmf) - 1.0) < 1e-10
+    assert abs(sum(k * v for k, v in enumerate(pmf)) / 101 - 0.6) < 1e-10
+    # ceiling bounds finite-n accuracy from above for mu>0.5
+    assert a.bb_majority(101, 0.6, 0.1) < a.beta_ceiling(0.6, 0.1) < 1.0
+    # heterogeneous convolution reduces to binomial when all p equal
+    assert abs(b.conv_majority([0.6] * 11) - a.binom_majority(11, 0.6)) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -10844,6 +10861,7 @@ def main():
     check_exp593_594_bose_einstein()
     check_exp595_596_hawkes()
     check_exp597_598_felsenstein()
+    check_exp599_600_condorcet()
     print("experiment invariant tests passed")
 
 
