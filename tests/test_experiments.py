@@ -9157,6 +9157,23 @@ def check_exp509_510_ust():
     assert max(len(a) for a in adj3) == 6 and min(len(a) for a in adj3) == 3
 
 
+def check_exp511_512_records_cycles():
+    e = load("exp511_records")
+    f = load("exp512_permutation_cycles")
+    # known records: strictly increasing all records, decreasing only first
+    assert e.records([1, 3, 2, 5, 4]) == (3, 4, 5)
+    assert e.records([5, 4, 3]) == (1, 1, 5)
+    assert e.records([1, 2, 3, 4]) == (4, 4, 4)
+    # rank invariance under monotone transform
+    rng = random.Random(511)
+    us = [rng.random() for _ in range(500)]
+    assert e.records(us)[:2] == e.records([1 / (1 - u) for u in us])[:2]
+    # identity permutation: n cycles, largest 1, n fixed; single cycle: 1 cycle
+    assert f.cycle_stats(list(range(10))) == (10, 1, 10)
+    assert f.cycle_stats([(i + 1) % 10 for i in range(10)]) == (1, 10, 0)
+    assert f.record_count([2, 0, 3, 1]) == 2
+
+
 def main():
     check_ca()
     check_majority()
@@ -9644,6 +9661,7 @@ def main():
     check_exp505_506_jarzynski()
     check_exp507_508_kjma()
     check_exp509_510_ust()
+    check_exp511_512_records_cycles()
     print("experiment invariant tests passed")
 
 
