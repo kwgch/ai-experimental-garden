@@ -9686,6 +9686,33 @@ def check_exp553_554_knapsack():
     assert abs(t - 0.45) < 1e-12 and abs(lp_c - 0.46625) < 1e-12
 
 
+
+def check_exp555_556_potts():
+    import math as _math
+    import statistics as _st
+    a = load("exp555_potts_scaling")
+    b = load("exp556_potts_first_order")
+    # exact critical couplings
+    assert abs(_math.log(1 + _math.sqrt(2)) - 0.881373587019543) < 1e-12
+    assert abs(_math.log(1 + _math.sqrt(3)) - 1.005052538742381) < 1e-12
+    # invariants: m in [0,1], e in [-2,0]
+    ms, es, cs = a.wolff_run(3, 12, _math.log(1 + _math.sqrt(3)), 4000, 1)
+    assert all(0.0 <= m <= 1.0 for m in ms)
+    assert all(-2.0 <= e <= 0.0 for e in es)
+    assert all(1 <= c <= 144 for c in cs)
+    # known answer: Potts e_c = -(1+1/sqrt(q)); q=2 -> -1.7071 (finite L=16, loose)
+    ms2, es2, _ = a.wolff_run(2, 16, _math.log(1 + _math.sqrt(2)), 20000, 2)
+    assert abs(_st.fmean(es2) + (1 + 1/_math.sqrt(2))) < 0.06, _st.fmean(es2)
+    # independent implementation cross-check: Metropolis vs Wolff mean e, q=3 L=16
+    e_hist = b.run(3, 16, _math.log(1 + _math.sqrt(3)), 16, 20000, 3, "random")
+    e_metro = float(e_hist[len(e_hist)//2:].mean())
+    _, es3, _ = a.wolff_run(3, 16, _math.log(1 + _math.sqrt(3)), 20000, 4)
+    assert abs(e_metro - _st.fmean(es3)) < 0.05, (e_metro, _st.fmean(es3))
+    # known answer: beta=0 random q=10 -> e = -2/q
+    e0 = b.run(10, 16, 0.0, 8, 3000, 5, "random")
+    assert abs(float(e0[len(e0)//2:].mean()) + 0.2) < 0.03
+
+
 def main():
     check_ca()
     check_majority()
@@ -10195,6 +10222,7 @@ def main():
     check_exp549_550_fronts()
     check_exp551_552_xy_bkt()
     check_exp553_554_knapsack()
+    check_exp555_556_potts()
     print("experiment invariant tests passed")
 
 
