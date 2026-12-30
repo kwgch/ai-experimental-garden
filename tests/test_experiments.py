@@ -9396,6 +9396,32 @@ def check_exp531_532_tasep():
     assert summ["sd_s"] > 1.0 and 0 < summ["mean_s"] < 127
     assert -1.0 <= summ["corr_mid"] <= 1.0
 
+def check_exp533_534_dla():
+    a = load("exp533_dla_vs_eden")
+    b = load("exp534_harmonic_measure")
+    # slope known answer: y = x^0.585 exactly
+    pts = [(m, m ** 0.585) for m in (100, 1000, 10000)]
+    assert abs(a.slope_loglog(pts) - 0.585) < 1e-12
+    # perimeter known answers: single cell 4, 2x2 block 8
+    assert len(b.perimeter({(0, 0)})) == 4
+    assert len(b.perimeter({(0, 0), (1, 0), (0, 1), (1, 1)})) == 8
+    # participation: uniform counts over n sites -> Neff ~ n (unbiased est.)
+    assert abs(b.participation([100] * 50, 5000) - 50.5) < 1.0
+    # single site taking all -> Neff = 1
+    assert abs(b.participation([5000], 5000) - 1.0) < 1e-9
+    # small growth invariants + Eden more compact than DLA at same M
+    dla = a.grow_dla(400, seed=1, checkpoints=(100, 200, 400))
+    eden = a.grow_eden(400, seed=1, checkpoints=(100, 200, 400))
+    assert dla["rg_final"] > eden["rg_final"]
+    assert 0.0 < dla["land_median"] <= 1.05
+    assert -1.0 <= dla["aniso4"] <= 1.0
+    # harmonic sampling on a small frozen Eden cluster: ratios in [0,1]
+    occ, rmax = b.grow_eden(300, seed=2)
+    h = b.harmonic(occ, rmax, w=500, seed=3)
+    assert 0.0 < h["neff_over_P"] <= 1.05
+    assert 0.0 <= h["never_hit_frac"] <= 1.0
+    assert h["P"] == len(b.perimeter(occ))
+
 
 def main():
     check_ca()
@@ -9895,6 +9921,7 @@ def main():
     check_exp527_528_belady()
     check_exp529_530_branching()
     check_exp531_532_tasep()
+    check_exp533_534_dla()
     print("experiment invariant tests passed")
 
 
