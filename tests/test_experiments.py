@@ -11383,6 +11383,7 @@ def main():
     check_exp639_640_parking()
     check_exp641_642_phase_retrieval()
     check_exp643_644_buffon()
+    check_exp645_646_german_tank()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11406,6 +11407,24 @@ def check_exp643_644_buffon():
     # independent check: short straight needle P(cross) = 2L/pi at L=0.5
     r = a.simulate("straight", 0.5, reps=40000, seed=7)
     assert abs((1 - r["p0"]) - 1 / math.pi) < 4 * math.sqrt(0.25 / 40000)
+
+
+def check_exp645_646_german_tank():
+    sys.path.insert(0, str(EXP))
+    a = load("exp645_german_tank")
+    # known answer: equally spaced sample, every estimator agrees exactly
+    e = a.estimators([10, 20, 30])
+    assert e["unbiased_max"] == 39.0 and e["mean_est"] == 39.0
+    assert e["minmax_est"] == 39.0 and e["range_est"] == 39.0
+    # structural invariant: range estimator is exactly offset-invariant,
+    # max estimator shifts by a*(k+1)/k
+    s = [3, 17, 42, 90, 128]
+    e0, e1 = a.estimators(s), a.estimators([x + 500 for x in s])
+    assert abs(e1["range_est"] - e0["range_est"]) < 1e-9
+    assert abs((e1["unbiased_max"] - e0["unbiased_max"]) - 500 * 6 / 5) < 1e-9
+    # independent check: E[max] = k(N+1)/(k+1) for sampling without replacement
+    r = a.run(N=100, k=10, reps=20000, seed=7)
+    assert abs(r["mle_max"]["mean"] - 10 * 101 / 11) < 1.5
 
 
 if __name__ == "__main__":
