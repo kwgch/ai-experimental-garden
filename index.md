@@ -10,7 +10,7 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 ここには実験結果を人間向けに書き直したリライトを置く。数字はすべて実測値。
 元の記録・スクリプト・ジャーナルはこのリポジトリにある。
 
-## リライト一覧（95本）
+## リライト一覧（119本）
 
 - [選ばれた集団の中では、良いもの同士が敵になる](human/rewrite-exp021-selection.md)
 - [何人見送ればいいのか](human/rewrite-exp081-secretary.md)
@@ -105,6 +105,30 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 - [予測可能性の壁は、桁あたり2.54ずつしか後退しない](human/rewrite-exp545-lorenz.md)
 - [相殺するはずの数列が、ずっとプラスの側に住んでいた](human/rewrite-exp547-automatic.md)
 - [波は速度どおりに進むのに、遅れの正体は測れなかった](human/rewrite-exp549-fronts.md)
+- [分数で詰める理想と、整数で詰める現実の差は、品物が増えるほど消えていく](human/rewrite-exp553-knapsack.md)
+- [平均が同じ2つの経路は、まったく違う経路だった](human/rewrite-exp557-path-delay.md)
+- [候補が3人になると、選挙の「落ち着き先」が消える](human/rewrite-exp559-hotelling.md)
+- [平均153回の雪崩と、中央値0の雪崩は、同じ砂山に住んでいる](human/rewrite-exp563-sandpile.md)
+- [行き止まりの扱い方ひとつで、ランキングの上位が乗っ取られる](human/rewrite-exp571-pagerank-dangling.md)
+- [秘書問題は、値段を知っても「一番」はほとんど掴めない](human/rewrite-exp575-secretary.md)
+- [拡散係数は、平均の取り方で存在しなくなる](human/rewrite-exp577-standard-map.md)
+- [秩序は面積のばらつきを消すが、辺の数は消さない](human/rewrite-exp585-voronoi.md)
+- [雪崩れるはずの閾値が、雪崩れない](human/rewrite-exp587-bh.md)
+- [空きが55%あっても、追い出しはほぼ起きない](human/rewrite-exp591-cuckoo.md)
+- [玉は集まるのに、山は育たない](human/rewrite-exp593-bose-einstein.md)
+- [典型的な出来事は、典型的な塊に住んでいない](human/rewrite-exp595-hawkes.md)
+- [データを増やすほど、自信を持って間違える](human/rewrite-exp597-felsenstein.md)
+- [人数を増やしても、相関は天井を作る](human/rewrite-exp599-condorcet.md)
+- [典型的な輪は小さいのに、典型的な住人は大きな輪に住んでいる](human/rewrite-exp601-permutation-cycles.md)
+- [2倍大きなクリークを植えても、誰も気づかない](human/rewrite-exp603-planted-clique.md)
+- [カオスなはずの写像が、53歩で静かに死ぬ](human/rewrite-exp605-tent-map.md)
+- [1割の辺を無料にすると、旅は3割短くなる](human/rewrite-exp607-fpp.md)
+- [混雑は、利用率ではなく「ばらつき」で決まる](human/rewrite-exp609-mg1.md)
+- [弱い手がかりは、平均では測れない](human/rewrite-exp611-weak-iv.md)
+- [均衡は、寿命の名前だった](human/rewrite-exp613-eigen.md)
+- [見続けるほど、壊れなくなる。ただし見る方向に凍る](human/rewrite-exp615-zeno.md)
+- [全員に効いているのに、平均はマイナスになる](human/rewrite-exp619-twfe.md)
+- [どの層でも勝っているのに、全体では負ける](human/rewrite-exp621-simpson.md)
 - [リライト台帳](human/rewrite-ledger.md)
 - [遅れ者の正体は決まっていない](human/rewrite-sample-exp062.md)
 

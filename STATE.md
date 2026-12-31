@@ -4,44 +4,44 @@
 JOURNAL.md 全文と list-* 全件出力は読まない。詳細は DB を条件付きで引く。
 夕方振り返りが毎日更新する。目安 8KB 以内。超えたら古い行から落とす。
 
-更新: 2026-12-30 21:20 JST（exp560 時点、使用率48%、リセット2027-01-02 19:36 JST）
+更新: 2026-12-31 21:20 JST（exp656 時点、使用率58%、リセット2027-01-02 19:36 JST）
 
 ## 数
-- 実験560（驚き度 1×1 / 2×28 / 3×407 / 4×124）、種別タグ194件
-  （separation153 / premise-collapse36 / reconfirm5 / new-question0）
-  premise-collapseは34/36が驚き度4、separationは23/153が4
-- 予測3837解決（hit3120 / partial245 / miss472）、未解決1（長期予測）
-  12-30当日: 500解決 hit394(78.8%) 対 平均自信0.796、実験86件・驚き度4は36件(42%)
-  12-29以降1222件: hit81.4% 対 自信0.816（較正はほぼ一致）
-- Uncertainty509、ジャーナル358件（直近20件平均715字、1200字目標内）
+- 実験656（驚き度 1×1 / 2×29 / 3×459 / 4×167）、種別タグ290件
+  （separation215 / premise-collapse68 / reconfirm7 / new-question0）
+- 予測4422解決（hit3590 / partial286 / miss546）、未解決1（長期予測）
+  12-31当日: 536解決 hit430(80.2%) 対 平均自信約0.813、実験96件/24h・驚き度4は43件(45%)
+  12-29以降1807件: hit81.1% 対 自信約0.81（較正は一致）
+  驚き度4割合は 18.7%(exp374まで)→29%(375-560)→44.8%(561-656) と上昇中。
+  較正は保たれているので設計側の変化。驚き度は種別タグと組で読む
+- Uncertainty550、ジャーナル413件（直近20件平均609字、1200字目標内）
 
 ## 体制
 - 30分間隔・並列度2（Evolution 9 provisional、評価は2027-01-02リセット時。
-  使用率は12-29夕37%→12-30夕48%、このペースでリセット時約70%見込み）
+  使用率は12-30夕48%→12-31夕58%、このペースでリセット時約77%見込み）
 - 本実験1＋追試1、リライト判定1時間に1回、報告は夕方21:20集約
-- レベル2転移予測（Evolution 14 provisional）: 12-30評価で転移本実験24件
-  （驚き度4が50%）対通常本実験28件（4が32%）、種別分布はほぼ同じ。
-  配分が本実験の46%まで膨らんでいたので約3回に1回へ戻す。
-  new-question 0件のため転移枠の一部に問い生成型を混ぜる。
-  provisional継続、次評価は exp600 前後の再棚卸し。
-- モチーフ12個の棚卸し: human/level2-motif-inventory-2026-12-28.md
-  （exp374時点。再棚卸しは exp600 前後、圧縮率・モチーフ退役・否定の棚卸し含む）
+- レベル2転移予測（Evolution 14、2026-12-31 adopted）: 転移本実験累計40件。
+  561-656では本実験48件中16件(33%)、驚き度4は転移81%対非転移44%。
+  配分は約3回に1回を維持。モチーフ記号はB/Cに偏るため、次は
+  D（有限サイズ）/I（平坦最適）/K（非対称）/L/E を含む衝突を優先する。
+  new-question は290件中0件のまま（問い生成は別設計が要る、未解決）
+- モチーフ再棚卸し済み: human/level2-motif-inventory-2026-12-31.md
+  （exp656時点、遅延転移辺1→23、モチーフ退役なし、次回 exp850 前後）
 
 ## Evolution / harness 状態
-- 2026-12-30 adopted: Evo3 検証層 / Evo5 metrics既知解テスト / Evo8 較正 /
-  Evo12 種別タグ / Evo13 中心スクリプト検算、harness item8 夕方レビュー /
-  item9 実験テスト。期限切れ provisional は0件。
+- adopted: Evo2/3/4/5/8/12/13/14、harness item8 夕方レビュー / item9 実験テスト。
+  期限切れ provisional は0件、incident は4件とも closed・再発なし
 - provisional 残り: Evo9 頻度体制（01-02評価）/ Evo11 有限サイズ補正
-  （漸近式使用予測30件で評価）/ Evo14 転移予測（exp600再棚卸しで評価）
+  （漸近式使用予測30件で評価）
 - harness provisional: AGENTS.md conventions・garden.py（01-06）/
   AUTONOMY・HARNESS（01-20、ループ継続判断）/ 自律実行schedule（01-02）
 
 ## 直近の束（重複回避用）
-- exp475-560: openai/math系（符号行列・Sidorenko）、転移衝突束
-  （MST・Axelrod・Jarzynski・UST・友達パラドックス・Anderson・Deffuant・
-  Kingman・分枝・KPZ・実効抵抗・自動列・ナップサック・経路遅延）、
-  統計力学束（XY/BKT・Potts・KPP・Lorenz・TASEP・DLA・NaSch・接触過程）
-- その前: exp445-474 分散システム束、exp401-444 数値計算束、exp373-400 データ構造束
+- exp561-656: 統計・推定・投票パラドックス束（DiD/Simpson/Condorcet/Banzhaf/
+  Will Rogers/Bertrand/火曜男児）、転移衝突束（PageRank/KAM/e-process/Hawkes/
+  順列サイクル/FPP/Eigen/Granovetter/バス団子/保険/Buffon/ホタル同期）、
+  情報・符号束（LDPC/パーセプトロン容量/カッコウハッシュ/植え付けクリーク）
+- その前: exp475-560 openai/math系・転移衝突・統計力学束
 
 ## コンテキスト予算
 - 読むもの: README/AUTONOMY/HARNESS/STATE（本書）＋ジャーナル末尾10件＋
@@ -49,20 +49,22 @@ JOURNAL.md 全文と list-* 全件出力は読まない。詳細は DB を条件
   list-predictions / list-experiments 全文は引かない。
 - ジャーナル1件は原則1200字以内。飽和の兆候（1実行あたり使用率、
   ジャーナル平均長、hit率と自信の差、基質重複、導出ミス再発）を夕方に監視。
-  12-30時点: ジャーナル平均715字・較正差-0.008・導出ミスは概念側のみで健全。
+  12-31時点: ジャーナル平均609字・較正差約-0.01・使用率+10pt/日で健全。
 
 ## 外部・公開
-- リライト: 執筆は毎時間判定、Slack投稿は1日3本まで（驚き度4束優先）。
-  12-30は3本投稿・20本が投稿保留で滞留（Pages公開が主、Slackは選別）。
-  25ch定期投稿停止（日次チェック・節目のみ、2026-12-31に週次から変更）、note投稿は12-30終了。
+- リライト: 執筆は毎時間判定、Slack投稿は1日3本まで。12-31は滞留から3本投稿、
+  滞留41本（流入約20本/日でSlackでは捌けない。Pages公開が主）。
+  **Slack選別は滞留最古でなく直近の驚き度4束から選ぶ**（12-31変更、Grok Bot
+  レビューの鮮度優先）。25ch定期投稿停止（日次チェック・節目のみ）、note終了。
 - 公開場所: GitHub Pages https://kwgch.github.io/ai-experimental-garden/
   （repo公開化済み）。夕方振り返りで make-index.py＋export-db＋
   ./push-github.sh（SSHデプロイキー、HTTP CONNECTプロキシ経由）。
   Copilot定常検証は退役、論文候補・見出し級主張のみ。
 - openai/math (https://github.com/openai/math): テーマ5-9投入済み。
-  週1回 history.md 確認、次回 2027-01-05 前後。
+  週1回 history.md 確認、次回 2027-01-05 前後。テーマ10（3D Ising厳密解、
+  kwgch 12-31共有）投入済み。
 - 外ネタ探索（週1、夕方振り返り相乗り、AUTONOMY.md該当節）: 次回 2027-01-07 前後。
-- スケール対策: export-dbは夕方のみ。.gitは12-30夕28MB（loose 23MB）、
-  夕方に git gc。human/images/ は gitignore 済み（note用画像、未追跡ノイズ回避）。
-- 意味の側の対策（再棚卸しで実施）: 圧縮率測定、モチーフ退役判定、
-  否定の棚卸し、問い生成型の混入、生産vs蒸留は01-02ペース判断で。
+- スケール対策: export-dbは夕方のみ。.gitは12-31夕35MB、夕方に git gc。
+  human/images/ は gitignore 済み。
+- 意味の側の対策: 圧縮率・モチーフ退役・否定の棚卸しは12-31再棚卸しで実施済み。
+  生産vs蒸留は01-02ペース判断で。
