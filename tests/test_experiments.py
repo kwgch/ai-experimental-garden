@@ -11400,6 +11400,7 @@ def main():
     check_exp673_674_kaprekar()
     check_exp675_676_delaunay()
     check_exp677_678_kelly()
+    check_exp679_680_crp()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11809,6 +11810,26 @@ def check_exp677_678_kelly():
     assert a.p_beats(0.2, 0.1, 1000) > a.p_beats(0.2, 0.1, 100) > 0.5
     # pmf normalization
     assert abs(sum(a.binom_pmf(50, 0.6)) - 1) < 1e-12
+
+
+def check_exp679_680_crp():
+    a = load("exp679_crp")
+    b = load("exp680_crp_scaling")
+    # invariants: every rep seats exactly n, at least one table
+    s = a.simulate(alpha=1.0, n=100, reps=500, seed=1)
+    assert (s.sum(axis=1) == 100).all()
+    assert (s[:, 0] >= 1).all()
+    # exact K mean: alpha=1 is H_n
+    assert abs(a.exact_K_mean(1.0, 1000) - sum(1/i for i in range(1, 1001))) < 1e-12
+    assert abs(b.exact_K_mean(2.0, 1000) - 12.9729) < 1e-3
+    # simulation near exact centers (loose, seed-fixed)
+    st = a.stats(a.simulate(alpha=1.0, n=1000, reps=4000, seed=2), 1000)
+    assert abs(st["K"]["mean"] - 7.4855) < 0.25
+    assert abs(st["singletons"]["mean"] - 1.0) < 0.15
+    assert 0.55 < st["largest_frac"]["mean"] < 0.70
+    # uniform alternative is far less concentrated
+    lf, sing = a.uniform_tables(reps=2000)
+    assert lf < 0.22 and sing == 0.0
 
 
 if __name__ == "__main__":
