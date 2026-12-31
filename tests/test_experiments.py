@@ -10798,6 +10798,37 @@ def check_exp639_640_parking():
     assert r["success_rate"] > 0.5
 
 
+def check_exp641_642_phase_retrieval():
+    sys.path.insert(0, str(EXP))
+    a = load("exp641_phase_retrieval"); b = load("exp642_phase_retrieval_sweeps")
+    import numpy as np
+    rng = np.random.default_rng(7)
+    # sign invariance and known answers for relerr
+    x = rng.standard_normal(16); x = x / np.linalg.norm(x)
+    assert a.relerr(x, x) == 0.0 and a.relerr(-x, x) == 0.0
+    assert abs(a.relerr(np.zeros(16), x) - 1.0) < 1e-12
+    # gradient vanishes at +-x: wirtinger started there stays there
+    A = rng.standard_normal((64, 16)); y = np.abs(A @ x)
+    for z0 in (x, -x):
+        z, _ = a.wirtinger(A, y, iters=50, z0=z0)
+        assert a.relerr(z, x) < 1e-12
+    # sign oracle with m=n recovers exactly (independent linear algebra)
+    A2 = rng.standard_normal((16, 16))
+    assert a.oracle(A2, x, np.sign(A2 @ x)) < 1e-10
+    # alpha50 interpolation known answer
+    assert abs(b.alpha50([2.0, 3.0, 4.0], [0.0, 0.5, 1.0]) - 3.0) < 1e-12
+    assert b.alpha50([2.0, 3.0], [0.9, 1.0]) is None
+    # backtracking: even mu=1.0 stays finite and does not increase objective
+    z_big, _ = a.wirtinger(A, y, mu=1.0, iters=100)
+    assert np.all(np.isfinite(z_big))
+    z_init, _ = a.spectral_init(A, y)
+    assert a.objective(A, y, z_big) <= a.objective(A, y, z_init) + 1e-12
+    # spectral init norm matches sqrt(mean y^2) by construction
+    z0, lam = a.spectral_init(A, y)
+    assert abs(np.linalg.norm(z0) - np.sqrt(np.mean(y ** 2))) < 1e-10
+    assert lam > 0
+
+
 def main():
     check_ca()
     check_majority()
@@ -11350,6 +11381,7 @@ def main():
     check_exp635_636_kleinberg()
     check_exp637_638_insurance()
     check_exp639_640_parking()
+    check_exp641_642_phase_retrieval()
     print("experiment invariant tests passed")
 
 
