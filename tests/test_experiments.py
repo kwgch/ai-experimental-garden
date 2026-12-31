@@ -10415,6 +10415,30 @@ def check_exp607_608_fpp():
         assert times[0.0][i] >= times[0.3][i] >= times[0.6][i] >= 0.0
 
 
+def check_exp609_610_mg1():
+    import numpy as np
+    a = load("exp609_mg1_queue")
+    rng = np.random.default_rng(1)
+    service = rng.exponential(1.0, size=500)
+    inter = rng.exponential(1.1, size=501)
+    naive = [0.0]
+    for i in range(499):
+        naive.append(max(0.0, naive[-1] + service[i] - inter[i + 1]))
+    inter2 = inter[1:]
+    w2 = a.waits(service, inter2)
+    assert np.allclose(w2, naive, atol=1e-9)
+    assert (w2 >= 0).all()
+    assert abs(a.pk(0.9, 0) - 4.5) < 1e-12
+    assert abs(a.pk(0.9, 1) - 9.0) < 1e-12
+    assert abs(a.pk(0.9, 4) - 76.5) < 1e-12
+    w3 = a.waits(np.ones(100), np.full(100, 2.0))
+    assert (w3 == 0).all()
+    b = load("exp610_pareto_queue")
+    s = b.pareto_service(np.random.default_rng(2), 200_000, 2.5)
+    assert abs(s.mean() - 1.0) < 0.02
+    assert s.min() >= 0.6 - 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -10951,6 +10975,7 @@ def main():
     check_exp603_604_planted_clique()
     check_exp605_606_tent()
     check_exp607_608_fpp()
+    check_exp609_610_mg1()
     print("experiment invariant tests passed")
 
 
