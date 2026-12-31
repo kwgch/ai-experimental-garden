@@ -10439,6 +10439,29 @@ def check_exp609_610_mg1():
     assert s.min() >= 0.6 - 1e-12
 
 
+def check_exp611_612_weak_iv():
+    import numpy as np
+    a = load("exp611_weak_iv")
+    z = np.array([1.0, -1.0, 2.0]); x = np.array([1.0, 0.0, 1.0]); y = np.array([2.0, 1.0, -1.0])
+    ols, iv = a.iv_ols(z, x, y)
+    assert abs(ols - 0.5) < 1e-12 and abs(iv - (-1.0 / 3.0)) < 1e-12  # known answer
+    # strong instrument: IV concentrates near truth 0, OLS near rho/(1+pi^2)
+    ols2, iv2 = a.simulate(n=200, pi=2.0, rho=0.6, reps=4000, seed=3)
+    assert abs(np.median(iv2)) < 0.05
+    assert abs(ols2.mean() - 0.6 / 5.0) < 0.02
+    b = load("exp612_many_weak_iv")
+    # LIML vs brute-force grid minimization of the ratio on random sums
+    rng = np.random.default_rng(4)
+    Z = rng.standard_normal((80, 5)); v = rng.standard_normal(80); u = 0.6 * v + 0.8 * rng.standard_normal(80)
+    x = 0.3 * Z.sum(axis=1) + v; y = u
+    Q, _ = np.linalg.qr(Z)
+    qx, qy = Q.T @ x, Q.T @ y
+    liml = b.liml_from_sums(qy @ qy, qy @ qx, qx @ qx, y @ y, y @ x, x @ x)
+    grid = np.linspace(-3, 3, 12001)
+    ratio = ((qy @ qy) - 2 * grid * (qy @ qx) + grid**2 * (qx @ qx)) / ((y @ y) - 2 * grid * (y @ x) + grid**2 * (x @ x))
+    assert abs(liml - grid[int(np.argmin(ratio))]) < 0.01
+
+
 def main():
     check_ca()
     check_majority()
@@ -10976,6 +10999,7 @@ def main():
     check_exp605_606_tent()
     check_exp607_608_fpp()
     check_exp609_610_mg1()
+    check_exp611_612_weak_iv()
     print("experiment invariant tests passed")
 
 
