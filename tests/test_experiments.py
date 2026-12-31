@@ -11406,6 +11406,7 @@ def main():
     check_exp685_686_banach()
     check_exp687_688_nontransitive_dice()
     check_exp689_690_peeking()
+    check_exp691_692_checkpoint()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11953,6 +11954,36 @@ def check_exp689_690_peeking():
     # huge boundaries never reject in validation
     v = b.validate(1e9, 1e9, reps=200, seed=5)
     assert v["pocock_alpha"][0] == 0.0 and v["obf_alpha"][0] == 0.0
+
+
+def check_exp691_692_checkpoint():
+    a = load("exp691_checkpoint")
+    b = load("exp692_checkpoint_scaling")
+    import random as _r
+    # known answer: no failures (lam tiny via periodic phase beyond job) ->
+    # makespan = W + (#checkpoints)*C exactly
+    rng = _r.Random(1)
+    ms = a.makespan(100.0, 25.0, 1.0, 0.001, rng, kind="periodic", phase=1e9)
+    assert ms == 103.0  # checkpoints at 25,50,75
+    ms0 = a.makespan(100.0, float("inf"), 1.0, 0.001, _r.Random(1),
+                     kind="periodic", phase=1e9)
+    assert ms0 == 100.0
+    # phase lock-in known answer: periodic failures restart the segment, so
+    # every failure lands MTBF mod (T+C) into a segment. Cycle 50 dividing
+    # MTBF=1000 lands exactly at checkpoint completion -> full segment lost
+    # each time, overhead >6%; T=40 (remainder 16) beats T* under periodic.
+    res = a.run(20000.0, 49.0, reps=5, seed=3, kind="periodic", phase=1000.0)
+    assert res["mean_over"] > 0.06
+    per40 = a.run(20000.0, 40.0, reps=50, seed=5, kind="periodic")
+    per44 = a.run(20000.0, a.TSTAR, reps=50, seed=5, kind="periodic")
+    assert per40["mean_over"] < per44["mean_over"]
+    # invariant: makespan >= W always; overhead at T* in Young ballpark
+    res2 = a.run(20000.0, a.TSTAR, reps=300, seed=4)
+    assert all(x >= 20000.0 for x in res2["xs"])
+    assert 0.02 < res2["mean_over"] < 0.08
+    # quantile known answer
+    assert b.quantile([1, 2, 3, 4, 5], 0.95) == 5
+    assert b.quantile([1, 2, 3, 4, 5], 0.0) == 1
 
 
 if __name__ == "__main__":
