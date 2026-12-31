@@ -11401,6 +11401,7 @@ def main():
     check_exp675_676_delaunay()
     check_exp677_678_kelly()
     check_exp679_680_crp()
+    check_exp681_682_st_petersburg()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11830,6 +11831,24 @@ def check_exp679_680_crp():
     # uniform alternative is far less concentrated
     lf, sing = a.uniform_tables(reps=2000)
     assert lf < 0.22 and sing == 0.0
+
+
+def check_exp681_682_st_petersburg():
+    a = load("exp681_st_petersburg")
+    b = load("exp682_st_petersburg_scaling")
+    # exact capped mean m+1 at p=0.5; independent brute sum for p=0.6
+    for m in (1, 5, 10, 20):
+        assert abs(a.exact_capped_mean(m) - (m + 1)) < 1e-9
+    brute = sum((2.0**k) * 0.6 * 0.4**(k - 1) for k in range(1, 10)) + 2.0**10 * 0.4**9
+    assert abs(a.exact_capped_mean(10, 0.6) - brute) < 1e-9
+    assert a.exact_mean(0.5) == float("inf") and abs(a.exact_mean(0.8) - 8/3) < 1e-12
+    # capped batch concentrates near 11; uncapped median batch mean far above median payoff
+    bc = a.batch_stats(n=2000, batches=200, cap=1024.0, seed=3)
+    assert abs(bc["mean_of_means"] - 11) < 0.5 and bc["sd_mean"] < 2
+    bu = a.batch_stats(n=2000, batches=200, seed=3)
+    assert bu["median_mean"] > 8 and 0 < bu["median_share"] < 0.5
+    # slope helper exact on log-linear data
+    assert abs(b.slope([0, 1, 2], [1.0, 2.0, 3.0]) - 1.0) < 1e-12
 
 
 if __name__ == "__main__":
