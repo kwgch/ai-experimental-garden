@@ -10640,6 +10640,41 @@ def check_exp627_628_will_rogers():
     assert abs(f - 0.40951) < 1e-4 and abs(ga - 0.6582) < 1e-3
     assert abs(gb - 1.1769) < 1e-3
 
+def check_exp629_630_banzhaf():
+    sys.path.insert(0, str(EXP))
+    a = load("exp629_banzhaf")
+    b = load("exp630_banzhaf_sweeps")
+    # known answers: equal power despite 49/49/2; dictator with dummies
+    _, norm = a.banzhaf([49, 49, 2], 51)
+    assert all(abs(x - 1 / 3) < 1e-12 for x in norm)
+    _, norm = a.banzhaf([60, 30, 10], 51)
+    assert norm == [1.0, 0.0, 0.0]
+    # brute-force cross-check on a small game
+    w, q = [7, 5, 3, 2, 1], 10
+    sw = a.swing_counts(w, q)
+    brute = []
+    for i in range(len(w)):
+        cnt = 0
+        others = [j for j in range(len(w)) if j != i]
+        for mask in range(1 << len(others)):
+            s = sum(w[others[k]] for k in range(len(others)) if mask >> k & 1)
+            if s < q <= s + w[i]:
+                cnt += 1
+        brute.append(cnt)
+    assert sw == brute
+    # Shapley sums to 1 and matches 40/61 for the structured case
+    ss = a.shapley([40] + [1] * 60, 51)
+    assert abs(sum(ss) - 1) < 1e-9 and abs(ss[0] - 40 / 61) < 1e-9
+    # independent binomial implementation agrees with DP
+    _, norm = a.banzhaf([40] + [1] * 60, 67)
+    assert abs(norm[0] - b.large_small(40, 60, 67)[2]) < 1e-12
+    # duality q <-> 101-q and quota cliff ordering
+    assert abs(b.large_small(40, 60, 41)[2] - b.large_small(40, 60, 60)[2]) < 1e-12
+    assert b.large_small(40, 60, 64)[2] > 0.4 > b.large_small(40, 60, 66)[2]
+    # equal voters: Penrose absolute value
+    absolute, _ = a.banzhaf([1] * 101, 51)
+    assert abs(absolute[0] - 0.0795892) < 1e-6
+
 
 def main():
     check_ca()
@@ -11187,6 +11222,7 @@ def main():
     check_exp623_624_condorcet()
     check_exp625_626_granovetter()
     check_exp627_628_will_rogers()
+    check_exp629_630_banzhaf()
     print("experiment invariant tests passed")
 
 
