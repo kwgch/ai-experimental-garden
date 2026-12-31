@@ -11382,7 +11382,30 @@ def main():
     check_exp637_638_insurance()
     check_exp639_640_parking()
     check_exp641_642_phase_retrieval()
+    check_exp643_644_buffon()
     print("experiment invariant tests passed")
+
+def check_exp643_644_buffon():
+    sys.path.insert(0, str(EXP))
+    a = load("exp643_buffon_noodle")
+    # every shape has total length exactly L (the invariant's premise)
+    for name in ("straight", "circle", "square", "serpentine"):
+        for L in (0.5, 1.0, 3.0, 10.0):
+            assert abs(a.polyline_length(a.shape(name, L)) - L) < 1e-9
+    # known answers: vertical segment 2.5 long offset 0.1 crosses 3 lines;
+    # horizontal segment crosses none
+    seg = [(-1.25, 0.0), (1.25, 0.0)]
+    assert a.crossings(seg, math.pi / 2, 0.1) == 3
+    assert a.crossings(seg, 0.0, 0.5) == 0
+    # closed convex curves cross an even number of times, always
+    rng = random.Random(643)
+    for name in ("circle", "square"):
+        pts = a.shape(name, 3.0)
+        for _ in range(2000):
+            assert a.crossings(pts, rng.uniform(0, 2 * math.pi), rng.random()) % 2 == 0
+    # independent check: short straight needle P(cross) = 2L/pi at L=0.5
+    r = a.simulate("straight", 0.5, reps=40000, seed=7)
+    assert abs((1 - r["p0"]) - 1 / math.pi) < 4 * math.sqrt(0.25 / 40000)
 
 
 if __name__ == "__main__":
