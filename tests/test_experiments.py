@@ -10476,6 +10476,44 @@ def check_exp613_614_eigen():
     assert abs(det[0] - (2 * 0.99**20 - 1)) < 0.01
     assert abs(det.sum() - 1.0) < 1e-9
 
+def check_exp615_616_zeno():
+    import math as _math
+    a = load("exp615_quantum_zeno")
+    b = load("exp616_zeno_scaling_antizeno")
+    # known answers: no measurement flips fully, n=2 selective is exactly 1/4
+    assert a.selective_closed(1) == 0.0
+    assert abs(a.selective_closed(2) - 0.25) < 1e-12
+    # independent statevector implementation matches the closed form
+    for n in [2, 3, 10, 100]:
+        assert abs(a.selective_statevector(n) - a.selective_closed(n)) < 1e-12
+    # density-matrix nonselective measurement matches its closed form,
+    # and the classical Markov alternative coincides with it exactly
+    for n in [2, 4, 10]:
+        assert abs(a.nonselective_density(n) - a.nonselective_closed(n)) < 1e-12
+        assert abs(a.classical_markov(n) - a.nonselective_closed(n)) < 1e-12
+    # zero detuning reduces to the selective closed form; zero jitter too
+    assert abs(a.selective_statevector(10, 0.0) - a.selective_closed(10)) < 1e-12
+    assert abs(a.jitter(10, 0.0, reps=100)["mean"] - a.selective_closed(10)) < 1e-12
+    # tilt: independent statevector matches closed form; large n hits the plateau
+    for phi in [0.2, 1.0]:
+        assert abs(b.tilt_statevector(100, phi) - b.tilt_closed(100, phi)) < 1e-12
+    assert abs(b.tilt_closed(100000, 1.0) - _math.cos(0.5) ** 2) < 1e-3
+    # weak dephasing endpoints: eta=0 flips fully, eta=1 is nonselective
+    assert abs(b.weak_dephasing(10, 0.0)) < 1e-12
+    assert abs(b.weak_dephasing(10, 1.0) - a.nonselective_closed(10)) < 1e-12
+    # eta=c/n approaches the continuum ODE as n grows
+    assert abs(b.weak_dephasing(10000, 5.0 / 10000) - b.weak_continuum(5.0)) < 2e-3
+    # flat bath: effective rate is tau-independent (kernel integrates to 1)
+    j0 = 0.5 / (_math.pi * 26.0)
+    assert abs(b.gamma_flat(0.5, j0) / (2 * _math.pi * j0) - 1.0) < 1e-3
+    # detuned Lorentzian bath: anti-Zeno bump above the natural rate,
+    # very frequent measurement suppresses below it
+    gamma0 = 1.0 / 26.0
+    assert b.gamma_tau(0.5) > 2.0 * gamma0
+    assert b.gamma_tau(0.01) < gamma0
+    # deficit coefficient tends to pi^2/4 from below
+    assert 2.4 < (1.0 - b.selective_closed(160)) * 160 < _math.pi ** 2 / 4
+
 
 def main():
     check_ca()
@@ -11016,6 +11054,7 @@ def main():
     check_exp609_610_mg1()
     check_exp611_612_weak_iv()
     check_exp613_614_eigen()
+    check_exp615_616_zeno()
     print("experiment invariant tests passed")
 
 
