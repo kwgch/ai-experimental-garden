@@ -11391,6 +11391,7 @@ def main():
     check_exp655_656_firefly()
     check_exp657_658_two_envelopes()
     check_exp659_660_wasserstein()
+    check_exp661_662_saw()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11586,7 +11587,25 @@ def check_exp659_660_wasserstein():
     assert abs(b.w1_unequal(xs, ys) - a.w1_emp_emp(xs, ys)) < 1e-12
 
 
+def check_exp661_662_saw():
+    sys.path.insert(0, str(EXP))
+    a = load("exp661_saw_pivot")
+    import random as _random
+    # exact enumeration counts for 2D SAW: c_n = 1,4,12,36,100
+    assert [a.count_saw(n) for n in range(5)] == [1, 4, 12, 36, 100]
+    # pivot sampler keeps walk self-avoiding and Re2 within [0, n^2]
+    r = a.pivot_sample(32, 2, samples=50, spacing=5, burn=200,
+                       rng=_random.Random(3), want_contacts=True)
+    assert len(r["re2"]) == 50 and all(0 <= v <= 32 ** 2 for v in r["re2"])
+    assert 0 < r["acceptance"] <= 1 and all(c >= 0 for c in r["contacts"])
+    # plain RW mean Re2 equals n exactly in expectation (bit-trick sampler)
+    vals = a.rw_re2_samples(100, 4000, _random.Random(4))
+    assert abs(sum(vals) / len(vals) - 100) < 12
+    # slope helper recovers exact power law
+    assert abs(a.slope([10, 100, 1000], [10 ** 1.5, 100 ** 1.5, 1000 ** 1.5]) - 1.5) < 1e-12
+
 if __name__ == "__main__":
     main()
+
 
 
