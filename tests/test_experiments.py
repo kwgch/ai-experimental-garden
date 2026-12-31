@@ -11393,6 +11393,7 @@ def main():
     check_exp659_660_wasserstein()
     check_exp661_662_saw()
     check_exp663_664_auction()
+    check_exp665_666_er_gap()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11621,6 +11622,27 @@ def check_exp663_664_auction():
     assert (5 - 1) / 5 == 0.8
     # risk-aversion coefficient recovers risk-neutral at alpha=1
     assert abs((5 - 1) / (5 - 1 + 1.0) - 0.8) < 1e-12
+
+
+def check_exp665_666_er_gap():
+    sys.path.insert(0, str(EXP))
+    a = load("exp665_er_connectivity_gap")
+    b = load("exp666_er_gap_sweeps")
+    # known edge orders: gap caused by a size-2 component, and gap 0
+    assert a.run_edges(4, [(0, 1), (2, 3), (1, 2)])[:3] == (2, 3, 2)
+    assert a.run_edges(4, [(0, 1), (1, 2), (2, 3)])[:3] == (3, 3, None)
+    # min-degree-2 lag on a path-then-chords order
+    m_iso, m_conn, _, m_min2 = a.run_edges(
+        4, [(0, 1), (1, 2), (2, 3), (0, 2), (1, 3)], want_min2=True)
+    assert (m_iso, m_conn, m_min2) == (3, 3, 5)
+    # invariant: m_conn >= m_iso, gap median 0 at n=60, X near Gumbel centre
+    s = a.summarise(a.simulate(60, 400, 7))
+    assert 0.8 < s["p_gap0"] <= 1.0 and s["gap_median"] == 0
+    assert -0.5 < s["x_mean"] < 1.5 and s["gap_mean"] >= 0
+    # slope helper recovers exact log-linear growth
+    import math as _math
+    assert abs(b.slope([_math.log(50), _math.log(800)],
+                       [0.25 * _math.log(50), 0.25 * _math.log(800)]) - 0.25) < 1e-12
 
 if __name__ == "__main__":
     main()
