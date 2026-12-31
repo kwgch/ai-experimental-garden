@@ -11394,6 +11394,7 @@ def main():
     check_exp661_662_saw()
     check_exp663_664_auction()
     check_exp665_666_er_gap()
+    check_exp667_668_elevator()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11643,6 +11644,25 @@ def check_exp665_666_er_gap():
     import math as _math
     assert abs(b.slope([_math.log(50), _math.log(800)],
                        [0.25 * _math.log(50), 0.25 * _math.log(800)]) - 0.25) < 1e-12
+
+def check_exp667_668_elevator():
+    sys.path.insert(0, str(EXP))
+    a = load("exp667_elevator_arrival")
+    b = load("exp668_elevator_fleet")
+    # known cases: side determines arrival direction, direction sets wait
+    assert a.arrival(5, 1, 10, 9) == (4, False)
+    assert a.arrival(5, -1, 10, 9) == (12, False)
+    assert a.arrival(9.5, -1, 10, 9) == (0.5, True)
+    assert a.arrival(9.5, 1, 10, 9) == (1.5, True)
+    # invariant: p_down near (N-k)/(N-1); fleet rescues toward 0.5
+    s = a.simulate(10, 9, 20000, 1)
+    assert abs(s["p_down"] - 1 / 9) < 0.02
+    assert abs(s["p_down_given_up"] - s["p_down_given_down"]) < 0.03
+    f1 = b.simulate_fleet(10, 9, 1, 20000, 2)
+    f10 = b.simulate_fleet(10, 9, 10, 20000, 3)
+    assert f10["p_down"] > f1["p_down"] + 0.2
+    assert f10["wait_mean"] < f1["wait_mean"] / 3
+
 
 if __name__ == "__main__":
     main()
