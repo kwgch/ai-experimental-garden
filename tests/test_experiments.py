@@ -10535,6 +10535,22 @@ def check_exp617_618_bullwhip():
     assert abs(float(h.sum()) - 1.0) < 1e-9
     assert _np.allclose(b.es_echelon(const), 100.0, atol=1e-6)
 
+def check_exp619_620_twfe():
+    sys.path.insert(0, str(EXP))
+    a = load("exp619_twfe_negative_weights")
+    tau = {("E", 2): 1.0, ("E", 3): 2.0, ("E", 4): 6.0, ("L", 4): 1.0}
+    beta, w = a.twfe({"E": 0.5, "L": 0.5}, tau)
+    # known answers: weights +-1/2, beta=-1 despite all ATT>0
+    assert abs(beta - (-1.0)) < 1e-12
+    assert abs(w["E", 4] - (-0.5)) < 1e-12
+    assert abs(sum(w.values()) - 1.0) < 1e-12
+    # homogeneous effect passes through (invariant); never share 1/7 is the root
+    assert abs(a.twfe({"E": 0.5, "L": 0.5}, {c: 2.0 for c in tau})[0] - 2.0) < 1e-12
+    s = 1 / 7
+    assert abs(a.twfe({"E": (1 - s) / 2, "L": (1 - s) / 2, "N": s}, tau)[0]) < 1e-12
+    # cohort-share invariance in the two-group case
+    assert abs(a.twfe({"E": 0.75, "L": 0.25}, tau)[0] - (-1.0)) < 1e-12
+
 
 def main():
     check_ca()
@@ -11077,6 +11093,7 @@ def main():
     check_exp613_614_eigen()
     check_exp615_616_zeno()
     check_exp617_618_bullwhip()
+    check_exp619_620_twfe()
     print("experiment invariant tests passed")
 
 
