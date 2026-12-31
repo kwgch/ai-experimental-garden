@@ -10515,6 +10515,27 @@ def check_exp615_616_zeno():
     assert 2.4 < (1.0 - b.selective_closed(160)) * 160 < _math.pi ** 2 / 4
 
 
+def check_exp617_618_bullwhip():
+    import numpy as _np
+    sys.path.insert(0, str(EXP))
+    a = load("exp617_bullwhip")
+    b = load("exp618_bullwhip_remedies")
+    # known answers: coefficient squares of ((1+a)-a z^-p)^k
+    assert abs(a.analytic_var_ratio(k=1) - 3.88) < 1e-12
+    assert abs(a.analytic_var_ratio(k=4) - 627.036) < 1e-3
+    assert a.analytic_var_ratio(k=4) > 2.5 * a.analytic_var_ratio(k=1) ** 4
+    # constant demand passes through every echelon unchanged (invariant)
+    const = _np.full(1000, 100.0)
+    for s in a.chain(const):
+        assert _np.allclose(s, 100.0)
+    assert _np.allclose(b.clipped_chain(const), 100.0)
+    # ES coefficients: variance is the closed form 3.3111, DC gain is 1
+    h = b.es_coeffs()
+    assert abs(float((h * h).sum()) - 3.311111) < 1e-5
+    assert abs(float(h.sum()) - 1.0) < 1e-9
+    assert _np.allclose(b.es_echelon(const), 100.0, atol=1e-6)
+
+
 def main():
     check_ca()
     check_majority()
@@ -11055,6 +11076,7 @@ def main():
     check_exp611_612_weak_iv()
     check_exp613_614_eigen()
     check_exp615_616_zeno()
+    check_exp617_618_bullwhip()
     print("experiment invariant tests passed")
 
 
