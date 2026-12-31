@@ -10723,6 +10723,29 @@ def check_exp633_634_schelling():
     assert r3["n_agents"] == 810
 
 
+def check_exp635_636_kleinberg():
+    sys.path.insert(0, str(EXP))
+    a = load("exp635_kleinberg")
+    b = load("exp636_kleinberg_sweeps")
+    # known answers: torus distance and no-contact routing = L steps
+    assert a.dist(0, 0, 64, 64, 128) == 128
+    assert a.dist(0, 0, 127, 1, 128) == 2
+    sampler = a.make_sampler(32, 2.0)
+    assert a.route(32, sampler, random.Random(3), q=0) == 32
+    # sampler CDF: monotone, excludes self, total = sum d^-2
+    offsets, cdf, total = sampler
+    assert (0, 0) not in offsets and len(offsets) == 32 * 32 - 1
+    assert all(cdf[i] <= cdf[i + 1] for i in range(len(cdf) - 1))
+    expect = sum((a.circ(x, 32) + a.circ(y, 32)) ** -2
+                 for x in range(32) for y in range(32) if x or y)
+    assert abs(total - expect) < 1e-9
+    # greedy with contacts never exceeds the no-contact distance
+    r = a.condition(32, 2.0, 200, seed0=5)
+    assert 0 < r["mean"] <= 32 and r["max"] <= 32
+    # slope helper: exact power law
+    assert abs(b.slope([1, 2, 4, 8], [1, 4, 16, 64]) - 2.0) < 1e-12
+
+
 def main():
     check_ca()
     check_majority()
@@ -11272,6 +11295,7 @@ def main():
     check_exp629_630_banzhaf()
     check_exp631_632_bus_bunching()
     check_exp633_634_schelling()
+    check_exp635_636_kleinberg()
     print("experiment invariant tests passed")
 
 
