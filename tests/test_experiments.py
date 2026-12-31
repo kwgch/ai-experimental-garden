@@ -11395,6 +11395,7 @@ def main():
     check_exp663_664_auction()
     check_exp665_666_er_gap()
     check_exp667_668_elevator()
+    check_exp669_670_mertens()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11662,6 +11663,25 @@ def check_exp667_668_elevator():
     f10 = b.simulate_fleet(10, 9, 10, 20000, 3)
     assert f10["p_down"] > f1["p_down"] + 0.2
     assert f10["wait_mean"] < f1["wait_mean"] / 3
+
+
+def check_exp669_670_mertens():
+    sys.path.insert(0, str(EXP))
+    a = load("exp669_mertens_random_walk")
+    b = load("exp670_mertens_blocks")
+    mu, lam = a.mu_lambda(30)
+    # known values: mu(1..10), lambda(1..10), M(10)=-1, M(1000)=2 known case
+    assert list(mu[1:11]) == [1, -1, -1, 0, -1, 1, -1, 0, 0, 1]
+    assert list(lam[1:11]) == [1, -1, -1, 1, -1, 1, -1, -1, 1, 1]
+    assert int(mu[1:11].sum()) == -1
+    mu2, _ = a.mu_lambda(1000)
+    assert int(mu2[1:].sum()) == 2
+    # invariant: sum_{d|n} mu(d) = [n==1] for n<=30 (independent check)
+    for n in range(1, 31):
+        assert sum(int(mu[d]) for d in range(1, n + 1) if n % d == 0) == (1 if n == 1 else 0)
+    # longest_run on a synthetic sign sequence
+    import numpy as _np
+    assert b.longest_run(_np.array([0, 1, 2, 0, -1, -2, -3, 1])) == (3, 4, -1)
 
 
 if __name__ == "__main__":
