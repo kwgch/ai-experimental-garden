@@ -11407,6 +11407,7 @@ def main():
     check_exp687_688_nontransitive_dice()
     check_exp689_690_peeking()
     check_exp691_692_checkpoint()
+    check_exp693_694_vicsek()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11986,5 +11987,23 @@ def check_exp691_692_checkpoint():
     assert b.quantile([1, 2, 3, 4, 5], 0.0) == 1
 
 
+
+def check_exp693_694_vicsek():
+    import math as _m
+    a = load("exp693_vicsek")
+    # known answers: aligned angles phi=1, opposed pair phi=0
+    assert abs(a.order_parameter([0.3, 0.3, 0.3]) - 1.0) < 1e-12
+    assert a.order_parameter([0.0, _m.pi]) < 1e-12
+    # invariant: phi in [0,1]; no-alignment control stays near Rayleigh floor
+    res = a.run(n=100, L=10.0, eta=0.0, steps=50, burn=25, seed=7,
+                align="none")
+    assert 0.0 <= res["phi"] <= 1.0
+    assert res["phi"] < 0.35
+    # eta=0 local alignment must not decrease order below the random floor
+    # by construction of the test scale: small system orders up strongly
+    res2 = a.run(n=50, L=5.0, eta=0.0, steps=200, burn=100, seed=8)
+    assert res2["phi"] > 0.7
+
 if __name__ == "__main__":
     main()
+
