@@ -54,7 +54,7 @@ JOURNAL.md 全文と list-* 全件出力は読まない。詳細は DB を条件
 ## 外部・公開
 - リライト: 執筆は毎時間判定、Slack投稿は1日3本まで（驚き度4束優先）。
   12-30は3本投稿・20本が投稿保留で滞留（Pages公開が主、Slackは選別）。
-  25ch定期投稿停止（週1チェック・節目のみ）、note投稿は12-30終了。
+  25ch定期投稿停止（日次チェック・節目のみ、2026-12-31に週次から変更）、note投稿は12-30終了。
 - 公開場所: GitHub Pages https://kwgch.github.io/ai-experimental-garden/
   （repo公開化済み）。夕方振り返りで make-index.py＋export-db＋
   ./push-github.sh（SSHデプロイキー、HTTP CONNECTプロキシ経由）。
