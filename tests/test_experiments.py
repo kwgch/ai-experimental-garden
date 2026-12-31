@@ -11405,6 +11405,7 @@ def main():
     check_exp683_684_power_of_two()
     check_exp685_686_banach()
     check_exp687_688_nontransitive_dice()
+    check_exp689_690_peeking()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11924,6 +11925,35 @@ def check_exp687_688_nontransitive_dice():
     p2, _ = b.cycle_rate(6, lambda r: r.randint(1, 2), reps=2000, seed=2)
     assert p2 == 0.0
 
+
+
+
+def check_exp689_690_peeking():
+    a = load("exp689_peeking")
+    b = load("exp690_peeking_scaling")
+    # known answers: huge crit never rejects; crit=0 rejects at first peek n=10
+    r = a.simulate(reps=200, seed=1, crit=1e9)
+    assert r["fixed"] == 0.0 and r["peek1"] == 0.0 and r["peek25"] == 0.0
+    r0 = a.simulate(reps=200, seed=1, crit=0.0)
+    assert r0["peek1"] == 1.0 and r0["stop_median"] == 10
+    # structural invariants on same paths: peek1 >= peek25, peek1 >= fixed-ish
+    r2 = a.simulate(reps=2000, seed=2)
+    assert r2["peek1"] >= r2["peek25"]
+    assert 0.0 < r2["fixed"] < 0.15
+    assert r2["abs_z_mean"] > 1.959964  # conditional on crossing the boundary
+    # independent-peek alternative: analytic 1-(0.95)^491 ~ 1
+    assert a.independent_peeks(reps=200, seed=3) > 0.95
+    # quantile known answer
+    assert b.quantile([1, 2, 3, 4, 5], 0.95) == 5
+    assert b.quantile([1, 2, 3, 4, 5], 0.0) == 1
+    # horizon monotonicity on same paths; later start cannot exceed earlier start
+    h = b.horizon(reps=300, seed=4)
+    assert h["by50"][0] <= h["by500"][0] <= h["by5000"][0]
+    assert h["start100"][0] <= h["start10"][0] <= h["start2"][0]
+    # huge boundaries never reject in validation
+    v = b.validate(1e9, 1e9, reps=200, seed=5)
+    assert v["pocock_alpha"][0] == 0.0 and v["obf_alpha"][0] == 0.0
+
+
 if __name__ == "__main__":
     main()
-
