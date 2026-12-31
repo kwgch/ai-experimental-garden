@@ -11388,6 +11388,7 @@ def main():
     check_exp649_650_tuesday_boy()
     check_exp651_652_records()
     check_exp653_654_martingale()
+    check_exp655_656_firefly()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11520,6 +11521,21 @@ def check_exp653_654_martingale():
         def random(self): return next(self.vals)
     assert b.session_profit(FakeRng([0.9, 0.9, 0.1]), K=10) == (1, 3, 4)
     assert b.session_profit(FakeRng([0.9] * 3), K=3) == (-7, 3, 4)
+
+
+def check_exp655_656_firefly():
+    sys.path.insert(0, str(EXP))
+    a = load("exp655_firefly")
+    # identical phases: first avalanche is everyone, exactly 1 cycle
+    r = a.simulate_one(n=10, eps=0.2, phases=[0.3] * 10, speeds=[1.0] * 10)
+    assert r["synced"] and r["cycles"] == 1.0
+    # eps=0: phase differences preserved, avalanches are singletons
+    r = a.simulate_one(n=10, eps=0.0, max_cycles=5,
+                       phases=[i / 10 for i in range(10)], speeds=[1.0] * 10)
+    assert not r["synced"] and r["max_avalanche_frac"] == 0.1
+    # N=2 cascade known case: boost eps/2=0.6 pushes 0.5 over threshold
+    r = a.simulate_one(n=2, eps=1.2, phases=[0.0, 0.5], speeds=[1.0, 1.0])
+    assert r["synced"] and r["cycles"] == 1.0
 
 
 if __name__ == "__main__":
