@@ -10462,6 +10462,21 @@ def check_exp611_612_weak_iv():
     assert abs(liml - grid[int(np.argmin(ratio))]) < 0.01
 
 
+def check_exp613_614_eigen():
+    import numpy as np
+    a = load("exp613_eigen_quasispecies")
+    T = a.transition(0.03)
+    assert np.allclose(T.sum(axis=1), 1.0)  # rows are distributions
+    assert abs(T[0, 0] - 0.97**20) < 1e-12  # master fidelity q^L
+    assert abs(T[1, 0] - 0.03 * 0.97**19) < 1e-12  # back mutation from class 1
+    # no mutation: master takes over completely (known answer)
+    assert a.deterministic(0.0, 2.0, gens=50)[0] > 0.999
+    # far below threshold the deterministic value tracks the closed form
+    det = a.deterministic(0.01, 2.0)
+    assert abs(det[0] - (2 * 0.99**20 - 1)) < 0.01
+    assert abs(det.sum() - 1.0) < 1e-9
+
+
 def main():
     check_ca()
     check_majority()
@@ -11000,6 +11015,7 @@ def main():
     check_exp607_608_fpp()
     check_exp609_610_mg1()
     check_exp611_612_weak_iv()
+    check_exp613_614_eigen()
     print("experiment invariant tests passed")
 
 
