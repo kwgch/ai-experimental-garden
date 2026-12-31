@@ -10746,6 +10746,34 @@ def check_exp635_636_kleinberg():
     assert abs(b.slope([1, 2, 4, 8], [1, 4, 16, 64]) - 2.0) < 1e-12
 
 
+def check_exp637_638_insurance():
+    sys.path.insert(0, str(EXP))
+    a = load("exp637_insurance_pool")
+    b = load("exp638_insurance_sweeps")
+    # known answer: uniform r=0.2 lam=0.1 equilibrium t*=7/9, share 2/9
+    s = a.slope_and_steps()
+    assert abs(s["t_star"] - 7 / 9) < 1e-12
+    assert abs(s["share"] - 2 / 9) < 0.001
+    assert abs(s["slope_mean"] - 0.55) < 0.01
+    assert s["steps_to_0.01"] == 8
+    # collapse below the cliff r < lam; full enrollment for large r
+    grid = [(i + 0.5) / 20000 for i in range(20000)]
+    assert a.iterate_pool(grid, 0.05)["share"] == 0.0
+    assert a.iterate_pool(grid, 0.6)["share"] == 1.0
+    # risk-rated alternative: everyone enrolls at r=0.2, lam=0.1
+    assert a.risk_rated_share() == 1.0
+    # bimodal gap: enrolled mean is 0.9 when only the high group is in
+    rng = random.Random(1)
+    ps = a.sample_ps(rng, 20000, "bimodal")
+    hi = a.iterate_pool(ps, 0.6, start="high")
+    assert 0.45 < hi["share"] < 0.55
+    assert abs(hi["enrolled_mean_p"] - 0.9) < 0.01
+    # follow-up helper runs and subsidy rescues monotonically (small n)
+    c0 = b.cond("uniform", 0.05, subsidy=0.0, n=2000, reps=3)
+    c1 = b.cond("uniform", 0.05, subsidy=0.15, n=2000, reps=3)
+    assert c0["share_mean"] < 0.01 < c1["share_mean"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -11296,6 +11324,7 @@ def main():
     check_exp631_632_bus_bunching()
     check_exp633_634_schelling()
     check_exp635_636_kleinberg()
+    check_exp637_638_insurance()
     print("experiment invariant tests passed")
 
 
