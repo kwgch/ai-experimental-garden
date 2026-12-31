@@ -10617,6 +10617,30 @@ def check_exp625_626_granovetter():
     assert ((fin > 0.9) | (fin < 0.1)).mean() > 0.95
 
 
+def check_exp627_628_will_rogers():
+    sys.path.insert(0, str(EXP))
+    a = load("exp627_will_rogers")
+    b = load("exp628_will_rogers_sweeps")
+    # known answers: moved decile mean and both-rise gains at gap=5
+    ga, gb, m = a.analytic_gains()
+    assert abs(m - 3.2450) < 1e-3 and abs(ga - 0.1950) < 1e-3
+    assert abs(gb - 0.2950) < 1e-3
+    # pooled mean invariant under relabeling (exact in MC)
+    import random
+    r = a.mc_once(random.Random(1), 500, 500, 5.0, 0.0, 1.0, 0.1)
+    assert abs(r["pooled_change"]) < 1e-12
+    # boundary: B gain sign flips at gap* = phi(z_q)/q
+    assert abs(b.boundary_gap(0.1) - 1.7550) < 1e-3
+    assert b.gains(1.5, 0.1)[1] < 0 < b.gains(2.0, 0.1)[1]
+    assert abs(b.gains(b.boundary_gap(0.3), 0.3)[1]) < 1e-12
+    # boundary gap* decreases in q
+    assert b.boundary_gap(0.01) > b.boundary_gap(0.1) > b.boundary_gap(0.5)
+    # iterated migration equals one-shot bottom-f move
+    f, ga, gb = b.iterated_gains()
+    assert abs(f - 0.40951) < 1e-4 and abs(ga - 0.6582) < 1e-3
+    assert abs(gb - 1.1769) < 1e-3
+
+
 def main():
     check_ca()
     check_majority()
@@ -11162,6 +11186,7 @@ def main():
     check_exp621_622_simpson()
     check_exp623_624_condorcet()
     check_exp625_626_granovetter()
+    check_exp627_628_will_rogers()
     print("experiment invariant tests passed")
 
 
