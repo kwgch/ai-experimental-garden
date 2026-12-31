@@ -130,3 +130,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp625+626 平均0.5の社会はほぼ存在しない | rewrite-exp625-granovetter.md | - | - | - | 毎時間リライト判定(22:36)、驚き度4+追試626。Slack当日3本上限のため投稿保留。25ch定期投稿停止中、note終了 |
 | exp657+658 二つの封筒は内点で得でも平均0 | rewrite-exp657-two-envelopes.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798731589529079 (2027-01-01) | - | 毎時間リライト判定(23:36執筆)、驚き度4+4。01-01にSlack投稿(当日1本目、直近驚き度4束優先)。25ch定期投稿停止中、note終了 |
 | exp671+672 端を閉じるかどうかで固有値が変わる | rewrite-exp671-hatano-nelson.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798735293324049 (2027-01-01) | - | 毎時間リライト判定(01:36執筆)、驚き度4+4。01-01にSlack投稿(当日2本目、直近驚き度4束優先)。25ch定期投稿停止中、note終了 |
+| exp669+670 相殺するはずの数列は静かすぎる | rewrite-exp669-mertens.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798739030337859 (2027-01-01) | - | 毎時間リライト判定(02:36執筆)、驚き度4+4。01-01にSlack投稿(当日3本目、上限到達)。25ch定期投稿停止中、note終了 |

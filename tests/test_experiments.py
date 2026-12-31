@@ -11399,6 +11399,7 @@ def main():
     check_exp671_672_hatano_nelson()
     check_exp673_674_kaprekar()
     check_exp675_676_delaunay()
+    check_exp677_678_kelly()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11790,6 +11791,24 @@ def check_exp675_676_delaunay():
     assert st2["T"] == 4 and st2["h"] == 4 and st2["max_deg"] == 4
     # slope helper exact on log-linear data
     assert abs(b.slope([0, 1, 2], [1.0, 1.5, 2.0]) - 0.5) < 1e-12
+
+
+def check_exp677_678_kelly():
+    a = load("exp677_kelly_flat_optimum")
+    # known case: fair coin p=0.5 -> g(f)<0 for f>0, g(0)=0
+    assert a.g(0.0, 0.5) == 0.0 and a.g(0.2, 0.5) < 0
+    # f* is the maximizer (grid check, independent)
+    grid = [i / 1000 for i in range(1, 600)]
+    assert abs(max(grid, key=lambda f: a.g(f)) - 0.2) < 0.002
+    # exact mean identity: E[wealth]=(1+f(2p-1))^n
+    mean, median, pb = a.terminal_stats(0.2, 100, 0.6)
+    assert abs(mean - 1.04**100) < 1e-6 * mean
+    assert 0 < pb < 0.5 and median > 1
+    # beats: identical f never strictly beats; larger n -> prob up
+    assert a.p_beats(0.2, 0.2, 100) == 0.0
+    assert a.p_beats(0.2, 0.1, 1000) > a.p_beats(0.2, 0.1, 100) > 0.5
+    # pmf normalization
+    assert abs(sum(a.binom_pmf(50, 0.6)) - 1) < 1e-12
 
 
 if __name__ == "__main__":
