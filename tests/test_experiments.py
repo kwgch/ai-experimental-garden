@@ -11385,6 +11385,7 @@ def main():
     check_exp643_644_buffon()
     check_exp645_646_german_tank()
     check_exp647_648_bertrand()
+    check_exp649_650_tuesday_boy()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11447,6 +11448,29 @@ def check_exp647_648_bertrand():
         assert abs(r[method]["p_gt"] - exact) < 4 * math.sqrt(0.25 / 40000)
     # n-ball midpoint known answer 2^-n at n=5
     assert abs(b.mc_ball("midpoint", 5, reps=40000, seed=7) - 1 / 32) < 0.01
+
+
+def check_exp649_650_tuesday_boy():
+    sys.path.insert(0, str(EXP))
+    a = load("exp649_tuesday_boy")
+    b = load("exp650_tuesday_boy_sweeps")
+    # known answers: q=1 -> 1/3, q=1/7 -> 13/27, gap formula
+    assert abs(a.exact_filter(0.5, 1.0) - 1 / 3) < 1e-12
+    assert abs(a.exact_filter(0.5, 1 / 7) - 13 / 27) < 1e-12
+    assert abs((0.5 - a.exact_filter(0.5, 1 / 7)) - 1 / 54) < 1e-12
+    # n-children known answers and q->0 limit (1/2)^(n-1)
+    assert abs(b.exact_filter_n(3, 1.0) - 1 / 7) < 1e-12
+    assert abs(b.exact_filter_n(4, 1 / 7) - 221 / 1971) < 1e-12
+    assert abs(b.exact_filter_n(3, 1e-9) - 0.25) < 1e-6
+    # structural invariant: full trait sharing kills rarity for any q
+    for q in (1.0, 1 / 7, 1 / 365):
+        assert abs(b.exact_shared(1.0, q) - 1 / 3) < 1e-12
+    assert abs(b.exact_shared(0.0, 1 / 7) - 13 / 27) < 1e-12
+    # independent MC check: filter vs picked protocol separation
+    r = a.simulate_filter(200000, seed=7, q=1 / 7)
+    assert abs(r["p_both"] - 13 / 27) < 4 * math.sqrt(0.25 / r["accepted"])
+    r2 = a.simulate_picked(200000, seed=8, q=1 / 7)
+    assert abs(r2["p_other_boy"] - 0.5) < 4 * math.sqrt(0.25 / r2["accepted"])
 
 
 if __name__ == "__main__":
