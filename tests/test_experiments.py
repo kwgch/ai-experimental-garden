@@ -10699,6 +10699,30 @@ def check_exp631_632_bus_bunching():
     assert rh["cv"] < 0.25
 
 
+
+def check_exp633_634_schelling():
+    sys.path.insert(0, str(EXP))
+    a = load("exp633_schelling")
+    load("exp634_schelling_sweeps")
+    # known answer: checkerboard -> every Moore neighbour is opposite type
+    n = 6
+    grid = [[(x + y) % 2 for y in range(n)] for x in range(n)]
+    # diagonal neighbours share type, orthogonal do not: 4/8 = 0.5
+    assert a.same_share(grid, n, 0, 0, a.MOORE) == 0.5
+    assert a.same_share(grid, n, 0, 0, a.VONNEUMANN) == 0.0
+    # uniform grid -> share 1
+    grid1 = [[1] * n for _ in range(n)]
+    assert a.same_share(grid1, n, 2, 3, a.MOORE) == 1.0
+    # tau=0: nobody unhappy, no moves, share near 1/2, agents conserved
+    r = a.run_one(n=30, density=0.9, tau=0.0, seed=7)
+    assert r["moves"] == 0 and r["unhappy_frac"] == 0.0
+    assert 0.44 < r["mean_share"] < 0.56 and r["n_agents"] == 810
+    # tau=0.3 segregates above the random baseline on a small grid
+    r3 = a.run_one(n=30, density=0.9, tau=0.3, seed=7)
+    assert r3["mean_share"] > r["mean_share"] + 0.1
+    assert r3["n_agents"] == 810
+
+
 def main():
     check_ca()
     check_majority()
@@ -11247,6 +11271,7 @@ def main():
     check_exp627_628_will_rogers()
     check_exp629_630_banzhaf()
     check_exp631_632_bus_bunching()
+    check_exp633_634_schelling()
     print("experiment invariant tests passed")
 
 
