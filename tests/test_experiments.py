@@ -11404,6 +11404,7 @@ def main():
     check_exp681_682_st_petersburg()
     check_exp683_684_power_of_two()
     check_exp685_686_banach()
+    check_exp687_688_nontransitive_dice()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11898,5 +11899,31 @@ def check_exp685_686_banach():
     assert rows[0]["mean_sqrt"] < rows[1]["mean_sqrt"] < 1.1284
 
 
+
+def check_exp687_688_nontransitive_dice():
+    a = load("exp687_nontransitive_dice")
+    b = load("exp688_random_dice_cycles")
+    D = a.DICE
+    # exact cycle: each beats the next with prob 2/3; antisymmetry invariant
+    for x, y in [("A", "B"), ("B", "C"), ("C", "D"), ("D", "A")]:
+        assert abs(a.win_prob(D[x], D[y]) - 2 / 3) < 1e-12
+    for x in D:
+        for y in D:
+            assert abs(a.win_prob(D[x], D[y]) + a.win_prob(D[y], D[x]) - 1) < 1e-12
+    # simultaneous max: shares 2/9,1/9,1/3,1/3, no ties, sum 1
+    shares, tie = a.max_shares()
+    assert tie == 0.0 and abs(sum(shares.values()) - 1) < 1e-12
+    assert abs(shares["B"] - 1 / 9) < 1e-12 and abs(shares["C"] - 1 / 3) < 1e-12
+    # known small case: constant die vs constant die; single-face dice never cycle
+    assert a.win_prob([5], [3]) == 1.0 and a.win_prob([3], [3]) == 0.5
+    assert not b.is_cycle([[6], [3], [1]])
+    assert b.is_cycle([D["A"], D["B"], D["C"]])
+    # random-dice cycle rate is tiny (<1%) at f=6, zero for binary faces
+    p, _ = b.cycle_rate(6, lambda r: r.randint(1, 6), reps=4000, seed=1)
+    assert p < 0.01
+    p2, _ = b.cycle_rate(6, lambda r: r.randint(1, 2), reps=2000, seed=2)
+    assert p2 == 0.0
+
 if __name__ == "__main__":
     main()
+
