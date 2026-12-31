@@ -61,6 +61,7 @@ JOURNAL.md 全文と list-* 全件出力は読まない。詳細は DB を条件
   Copilot定常検証は退役、論文候補・見出し級主張のみ。
 - openai/math (https://github.com/openai/math): テーマ5-9投入済み。
   週1回 history.md 確認、次回 2027-01-05 前後。
+- 外ネタ探索（週1、夕方振り返り相乗り、AUTONOMY.md該当節）: 次回 2027-01-07 前後。
 - スケール対策: export-dbは夕方のみ。.gitは12-30夕28MB（loose 23MB）、
   夕方に git gc。human/images/ は gitignore 済み（note用画像、未追跡ノイズ回避）。
 - 意味の側の対策（再棚卸しで実施）: 圧縮率測定、モチーフ退役判定、
