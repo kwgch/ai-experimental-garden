@@ -11411,6 +11411,7 @@ def main():
     check_exp695_696_lindy_selection()
     check_exp697_698_kepler()
     check_exp699_700_polyak()
+    check_exp701_702_delta_hedging()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12082,6 +12083,29 @@ def check_exp699_700_polyak():
     assert abs(r["last_mse_mean"] - vl) < 5 * vl * (2 / 400) ** 0.5
     # dimension concentration direction
     assert b.dimension_ratio(d=100, reps=2000, seed=6) > 0.9
+
+def check_exp701_702_delta_hedging():
+    import numpy as _np
+    a = load("exp701_delta_hedging")
+    # known answers: ATM BS price/delta at sigma=0.2, T=1
+    price, delta = a.bs_price_delta(_np.array([100.0]), 1.0)
+    assert abs(float(price[0]) - 7.965567455405804) < 1e-9
+    assert abs(float(delta[0]) - 0.539827837277029) < 1e-9
+    # parity invariant: put and call hedging errors identical pathwise
+    rng_a = _np.random.default_rng(3)
+    call = a.hedge_errors(rng_a, 500, [50])[50][0]
+    rng_b = _np.random.default_rng(3)
+    put = a.hedge_errors(rng_b, 500, [50], put=True)[50][0]
+    assert _np.max(_np.abs(call - put)) < 1e-9
+    # sd scaling direction and rough magnitude (theory sd250=0.445)
+    rng = _np.random.default_rng(4)
+    res = a.hedge_errors(rng, 4000, [50, 250])
+    sd50 = float(_np.std(res[50][0], ddof=1))
+    sd250 = float(_np.std(res[250][0], ddof=1))
+    assert 0.35 < sd250 < 0.55 and sd50 > 1.7 * sd250
+    # turnover grows with N
+    assert _np.mean(res[250][1]) > _np.mean(res[50][1])
+
 
 if __name__ == "__main__":
     main()
