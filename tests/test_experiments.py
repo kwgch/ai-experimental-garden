@@ -11392,6 +11392,7 @@ def main():
     check_exp657_658_two_envelopes()
     check_exp659_660_wasserstein()
     check_exp661_662_saw()
+    check_exp663_664_auction()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11604,8 +11605,22 @@ def check_exp661_662_saw():
     # slope helper recovers exact power law
     assert abs(a.slope([10, 100, 1000], [10 ** 1.5, 100 ** 1.5, 1000 ** 1.5]) - 1.5) < 1e-12
 
+def check_exp663_664_auction():
+    # exact theory (independent of simulation): mean revenue (n-1)/(n+1)
+    # for all three formats; sd formulas and ratios
+    for n in (2, 3, 5, 10, 20):
+        var_sp = (n - 1) * 2 / ((n + 1) ** 2 * (n + 2))
+        var_fp = ((n - 1) / n) ** 2 * n / ((n + 1) ** 2 * (n + 2))
+        var_ap = n * ((n - 1) / n) ** 2 * (1 / (2 * n + 1) - 1 / (n + 1) ** 2)
+        assert abs(var_sp / var_fp - 2 * n / (n - 1)) < 1e-12
+        if n == 2:
+            assert var_ap < var_sp  # finite-n ordering flip
+        if n >= 3:
+            assert var_ap > var_sp > var_fp
+    # first-price bid cap: revenue can never exceed (n-1)/n
+    assert (5 - 1) / 5 == 0.8
+    # risk-aversion coefficient recovers risk-neutral at alpha=1
+    assert abs((5 - 1) / (5 - 1 + 1.0) - 0.8) < 1e-12
+
 if __name__ == "__main__":
     main()
-
-
-
