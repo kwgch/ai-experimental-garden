@@ -10572,6 +10572,26 @@ def check_exp621_622_simpson():
     t_std, c_std = b.standardization()
     assert t_std > c_std  # standardization rescues the sign
 
+def check_exp623_624_condorcet():
+    sys.path.insert(0, str(EXP))
+    a = load("exp623_condorcet_spatial")
+    b = load("exp624_condorcet_sweeps")
+    import numpy as np
+    # known answers: Guilbaud orthant and independent-sign orthant
+    assert abs(a.orthant_cycle([-1/3]*3) - 0.0877398) < 1e-6
+    assert abs(a.orthant_cycle([0, 0, 0]) - 0.25) < 1e-12
+    # isotropic stretch gives sign correlations exactly -1/3
+    assert all(abs(r + 1/3) < 1e-12 for r in a.sign_rhos_stretch(1.0))
+    # exact small-n IC enumeration: 1/18 at n=3, increasing toward asymptote
+    assert abs(b.exact_ic_cycle(3) - 1/18) < 1e-12
+    assert b.exact_ic_cycle(3) < b.exact_ic_cycle(5) < a.orthant_cycle([-1/3]*3)
+    # 1D spatial: cycle impossible (single-peaked)
+    rng = np.random.default_rng(1)
+    assert a.cycle_rate(a.onedim_margins(101, 2000, rng)) == 0.0
+    # IC simulation near exact at n=7
+    rng = np.random.default_rng(2)
+    assert abs(a.cycle_rate(a.ic_margins(7, 40000, rng)) - b.exact_ic_cycle(7)) < 0.01
+
 
 def main():
     check_ca()
@@ -11116,6 +11136,7 @@ def main():
     check_exp617_618_bullwhip()
     check_exp619_620_twfe()
     check_exp621_622_simpson()
+    check_exp623_624_condorcet()
     print("experiment invariant tests passed")
 
 
