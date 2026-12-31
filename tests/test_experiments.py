@@ -11410,6 +11410,7 @@ def main():
     check_exp693_694_vicsek()
     check_exp695_696_lindy_selection()
     check_exp697_698_kepler()
+    check_exp699_700_polyak()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12055,6 +12056,32 @@ def check_exp697_698_kepler():
     assert 0.12 < r["gap"] < 0.23
     assert r["frac_time_near"] < 0.002 < r["frac_angle_near"]
 
+
+
+def check_exp699_700_polyak():
+    a = load("exp699_polyak_averaging")
+    b = load("exp700_polyak_scaling")
+    # known answers: eta=1 last var=1, avg var=1/T exactly (a=0)
+    vl, va = a.analytic_vars(1.0, 2000)
+    assert abs(vl - 1.0) < 1e-12 and abs(va - 0.0005) < 1e-12
+    # flatness invariant: avg var across eta in [0.01,1.9] within 10%,
+    # while last var spans >1000x
+    avgs = [a.analytic_vars(e, 2000)[1] for e in (0.01, 0.1, 0.5, 1.0, 1.5, 1.9)]
+    lasts = [a.analytic_vars(e, 2000)[0] for e in (0.01, 0.1, 0.5, 1.0, 1.5, 1.9)]
+    assert max(avgs) / min(avgs) < 1.10
+    assert max(lasts) / min(lasts) > 1000
+    # independent coefficient-sum cross-check for avg var at eta=0.1, T=50
+    eta, T = 0.1, 50
+    aa = 1 - eta
+    coeff_var = sum(((1 - aa ** (T - j)) / T) ** 2 for j in range(T))
+    assert abs(b.analytic_avg_var(eta, T) - coeff_var) < 1e-15
+    # small sim agrees with analytic within Monte Carlo error
+    r = a.simulate(0.5, T=500, reps=400, seed=5)
+    vl, va = a.analytic_vars(0.5, 500)
+    assert abs(r["avg_mse_mean"] - va) < 5 * va * (2 / 400) ** 0.5
+    assert abs(r["last_mse_mean"] - vl) < 5 * vl * (2 / 400) ** 0.5
+    # dimension concentration direction
+    assert b.dimension_ratio(d=100, reps=2000, seed=6) > 0.9
 
 if __name__ == "__main__":
     main()
