@@ -11409,6 +11409,7 @@ def main():
     check_exp691_692_checkpoint()
     check_exp693_694_vicsek()
     check_exp695_696_lindy_selection()
+    check_exp697_698_kepler()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12028,6 +12029,32 @@ def check_exp695_696_lindy_selection():
     med2, _ = a.sim_median_residual("mix", 2, n=60000, seed=11)
     med3, _ = a.sim_median_residual("mix", 3, n=60000, seed=11)
     assert med3 > 5 * med2
+
+def check_exp697_698_kepler():
+    import math as _m
+    a = load("exp697_kepler_time_average")
+    b = load("exp698_kepler_eccentricity_sweep")
+    # known answers: e=0 circle; e=0.6 mean 1+e^2/2, angle mean sqrt(1-e^2)
+    assert abs(a.time_stats(0.0, n=2000)["mean"] - 1.0) < 1e-12
+    assert abs(a.time_stats(0.6, n=20000)["mean"] - 1.18) < 1e-9
+    assert abs(a.angle_stats(0.6, n=20000)["mean"] - 0.8) < 1e-6
+    assert abs(a.time_stats(0.6, n=20000)["inv_mean"] - 1.0) < 1e-9
+    # Kepler solver residual invariant
+    for e in (0.3, 0.9, 0.99):
+        for M in (0.1, 1.0, 3.0, 6.0):
+            E = a.solve_kepler(M, e)
+            assert abs(E - e * _m.sin(E) - M) < 1e-10
+    # independent Newton time stats agree with E-quadrature
+    t = a.time_stats(0.6, n=20000)
+    nw = a.time_stats_newton(0.6, n=4001)
+    assert abs(t["mean"] - nw["mean"]) < 1e-6
+    assert abs(t["median"] - nw["median"]) < 2e-3
+    # flux mean formula 1/sqrt(1-e^2); gap saturates below 0.2 at e=0.99
+    r = b.sweep_row(0.99, n=40000)
+    assert abs(r["flux_mean"] - 1 / _m.sqrt(1 - 0.99 ** 2)) < 1e-3
+    assert 0.12 < r["gap"] < 0.23
+    assert r["frac_time_near"] < 0.002 < r["frac_angle_near"]
+
 
 if __name__ == "__main__":
     main()
