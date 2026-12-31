@@ -10391,6 +10391,30 @@ def check_exp605_606_tent():
         assert b.endpoint_time(k) == k + 1
 
 
+def check_exp607_608_fpp():
+    a = load("exp607_fpp_rescue")
+    n = 4
+    # unit weights: straight line, T = n, steps = n
+    h = [[1.0] * n for _ in range(n + 1)]
+    v = [[1.0] * (n + 1) for _ in range(n)]
+    assert a.dijkstra_grid(n, h, v) == (4.0, 4)
+    # all zero: T = 0
+    h0 = [[0.0] * n for _ in range(n + 1)]
+    v0 = [[0.0] * (n + 1) for _ in range(n)]
+    t0, _ = a.dijkstra_grid(n, h0, v0)
+    assert t0 == 0.0
+    # cheap detour row y=0 (h=0.1) vs direct row y=2 (h=10), v=1:
+    # down 2 + across 0.4 + up 2 = 4.4 beats direct 40
+    h2 = [[10.0] * n for _ in range(n + 1)]
+    h2[0] = [0.1] * n
+    t2, s2 = a.dijkstra_grid(n, h2, v)
+    assert abs(t2 - 4.4) < 1e-9 and s2 == 8
+    # monotonicity in p under coupling: more zeroing never raises T
+    times, _ = a.run(20, 6, [0.0, 0.3, 0.6], "exp", seed=1)
+    for i in range(6):
+        assert times[0.0][i] >= times[0.3][i] >= times[0.6][i] >= 0.0
+
+
 def main():
     check_ca()
     check_majority()
@@ -10926,6 +10950,7 @@ def main():
     check_exp601_602_permutation_cycles()
     check_exp603_604_planted_clique()
     check_exp605_606_tent()
+    check_exp607_608_fpp()
     print("experiment invariant tests passed")
 
 
