@@ -11384,6 +11384,7 @@ def main():
     check_exp641_642_phase_retrieval()
     check_exp643_644_buffon()
     check_exp645_646_german_tank()
+    check_exp647_648_bertrand()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11425,6 +11426,27 @@ def check_exp645_646_german_tank():
     # independent check: E[max] = k(N+1)/(k+1) for sampling without replacement
     r = a.run(N=100, k=10, reps=20000, seed=7)
     assert abs(r["mle_max"]["mean"] - 10 * 101 / 11) < 1.5
+
+
+def check_exp647_648_bertrand():
+    sys.path.insert(0, str(EXP))
+    a = load("exp647_bertrand_chord")
+    b = load("exp648_bertrand_sweeps")
+    # known answers: chord at d=0 is diameter, at d=0.5 is sqrt3
+    assert a.chord_from_distance(0.0) == 2.0
+    assert abs(a.chord_from_distance(0.5) - math.sqrt(3)) < 1e-12
+    # exact threshold formulas at the crossing t=sqrt2 and at sqrt3
+    assert abs(b.p_threshold("endpoint", math.sqrt(2)) - 0.5) < 1e-12
+    assert abs(b.p_threshold("midpoint", math.sqrt(2)) - 0.5) < 1e-12
+    assert abs(b.p_threshold("endpoint", math.sqrt(3)) - 1 / 3) < 1e-12
+    assert abs(b.p_threshold("radius", math.sqrt(3)) - 0.5) < 1e-12
+    assert abs(b.p_threshold("midpoint", math.sqrt(3)) - 0.25) < 1e-12
+    # independent MC check of the three probabilities
+    r = a.run(reps=40000, seed=7)
+    for method, exact in (("endpoint", 1 / 3), ("radius", 0.5), ("midpoint", 0.25)):
+        assert abs(r[method]["p_gt"] - exact) < 4 * math.sqrt(0.25 / 40000)
+    # n-ball midpoint known answer 2^-n at n=5
+    assert abs(b.mc_ball("midpoint", 5, reps=40000, seed=7) - 1 / 32) < 0.01
 
 
 if __name__ == "__main__":
