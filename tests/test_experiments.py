@@ -11397,6 +11397,7 @@ def main():
     check_exp667_668_elevator()
     check_exp669_670_mertens()
     check_exp671_672_hatano_nelson()
+    check_exp673_674_kaprekar()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11713,5 +11714,45 @@ def check_exp671_672_hatano_nelson():
     assert abs(b.slope([0, 1, 2], [0.0, -0.24, -0.48]) + 0.24) < 1e-12
 
 
+def check_exp673_674_kaprekar():
+    sys.path.insert(0, str(EXP))
+    a = load("exp673_kaprekar")
+    b = load("exp674_kaprekar_image_cascade")
+    # known fixed points / repdigit collapse
+    assert a.kaprekar(6174, 4) == 6174
+    assert a.kaprekar(495, 3) == 495
+    assert a.kaprekar(1111, 4) == 0
+    assert a.kaprekar(3524, 4) == 5432 - 2345
+    # independent brute force: every non-repdigit 4-digit reaches 6174 in <=7
+    for n in range(10000):
+        if len(set(f"{n:04d}")) == 1:
+            continue
+        x, steps = n, 0
+        while x != 6174 and steps < 20:
+            x = a.kaprekar(x, 4)
+            steps += 1
+        assert x == 6174 and steps <= 7, n
+    # image formula: 54 nonzero values of form 999x+90y plus 0
+    s = a.summarise(4)
+    assert s["image_size"] == 55
+    assert s["n_attractors"] == 2  # 0 and 6174
+    # cascade is nonincreasing and ends at the two attractors {0, 6174}
+    casc = b.image_cascade(4, 10)
+    assert casc[0] == 10000 and casc[1] == 55 and casc[-1] == 2
+    assert all(casc[i] >= casc[i + 1] for i in range(len(casc) - 1))
+    # indegree accounting invariant
+    # weighted (multiset) summary must match brute force exactly at d=4,5
+    for d in (4, 5):
+        w, br = a.summarise_weighted(d), a.summarise(d)
+        assert w["N"] == br["N"] and w["image_size"] == br["image_size"]
+        assert abs(w["steps_mean"] - br["steps_mean"]) < 1e-12
+        assert w["step_hist"] == br["step_hist"]
+        assert sorted(map(tuple, w["attractors"])) == sorted(map(tuple, br["attractors"]))
+    ind = b.indegree_stats(4, 10)
+    assert ind["reachable"] == 55
+    assert abs(ind["indeg_mean_reachable"] * 55 - 10000) < 1e-9
+
+
 if __name__ == "__main__":
     main()
+
