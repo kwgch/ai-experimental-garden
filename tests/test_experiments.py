@@ -11387,6 +11387,7 @@ def main():
     check_exp647_648_bertrand()
     check_exp649_650_tuesday_boy()
     check_exp651_652_records()
+    check_exp653_654_martingale()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11495,6 +11496,30 @@ def check_exp651_652_records():
     # ties: brute-force expectation for m=2, n=3 by enumeration
     tot = sum(b.count_records(s) for s in itertools.product(range(2), repeat=3))
     assert abs(tot / 8 - (1 + 0.5 * (1 - 0.5**2))) < 1e-12  # 1.375
+
+
+def check_exp653_654_martingale():
+    sys.path.insert(0, str(EXP))
+    a = load("exp653_martingale")
+    b = load("exp654_martingale_sweeps")
+    # exact known case K=1: profit +-1
+    e1 = a.exact(K=1)
+    assert abs(e1["succ"] - 0.5) < 1e-12 and abs(e1["mean"]) < 1e-12
+    assert abs(e1["sd"] - 1.0) < 1e-12
+    # mean zero for all K at p=0.5, sd^2 = 2^K - 1
+    for K in (2, 5, 10):
+        e = a.exact(K=K)
+        assert abs(e["mean"]) < 1e-9
+        assert abs(e["sd"] ** 2 - (2 ** K - 1)) < 1e-6
+        assert abs(e["wager"] - K) < 1e-9
+    # payoff edge: mean = (p*b - q) * E[wager]
+    assert abs(a.exact(payoff=0.95)["mean"] - (-0.025 * 10)) < 1e-9
+    # scripted session: win on 3rd bet -> profit +1, maxbet 4
+    class FakeRng:
+        def __init__(self, vals): self.vals = iter(vals)
+        def random(self): return next(self.vals)
+    assert b.session_profit(FakeRng([0.9, 0.9, 0.1]), K=10) == (1, 3, 4)
+    assert b.session_profit(FakeRng([0.9] * 3), K=3) == (-7, 3, 4)
 
 
 if __name__ == "__main__":
