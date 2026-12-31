@@ -11402,6 +11402,7 @@ def main():
     check_exp677_678_kelly()
     check_exp679_680_crp()
     check_exp681_682_st_petersburg()
+    check_exp683_684_power_of_two()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11849,6 +11850,27 @@ def check_exp681_682_st_petersburg():
     assert bu["median_mean"] > 8 and 0 < bu["median_share"] < 0.5
     # slope helper exact on log-linear data
     assert abs(b.slope([0, 1, 2], [1.0, 2.0, 3.0]) - 1.0) < 1e-12
+
+
+def check_exp683_684_power_of_two():
+    a = load("exp683_power_of_two_choices")
+    b = load("exp684_power_of_two_scaling")
+    # known-answer greedy on fixed choices; load-sum invariant
+    loads = a.run_choices([[0, 1], [0, 1], [0, 1], [2, 2]], 3)
+    assert loads == [2, 1, 1]  # ties go to first candidate and sum(loads) == 4
+    # perfect greedy exact: m=n -> all ones; m=2n+1 -> one bin has 3
+    assert a.perfect_greedy(5, 5) == [1] * 5
+    assert sorted(a.perfect_greedy(5, 11)) == [2, 2, 2, 2, 3]
+    # d=1 empty fraction near e^-1; d=2 max far below d=1 (seed-fixed, loose)
+    r1 = a.simulate(n=2000, d=1, reps=100, seed=5)
+    r2 = a.simulate(n=2000, d=2, reps=100, seed=6)
+    assert abs(r1["empty"] - 0.3679) < 0.03
+    assert r1["max_mean"] - r2["max_mean"] > 1.5
+    assert r2["frac_ge5"] == 0.0
+    # skewed candidates raise max for both d
+    s1 = b.simulate_skewed(n=2000, d=1, reps=50, seed=7)
+    s2 = b.simulate_skewed(n=2000, d=2, reps=50, seed=8)
+    assert s1["max_mean"] > s2["max_mean"] + 2
 
 
 if __name__ == "__main__":
