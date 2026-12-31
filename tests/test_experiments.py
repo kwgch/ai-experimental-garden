@@ -11408,6 +11408,7 @@ def main():
     check_exp689_690_peeking()
     check_exp691_692_checkpoint()
     check_exp693_694_vicsek()
+    check_exp695_696_lindy_selection()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12003,6 +12004,30 @@ def check_exp693_694_vicsek():
     # by construction of the test scale: small system orders up strongly
     res2 = a.run(n=50, L=5.0, eta=0.0, steps=200, burn=100, seed=8)
     assert res2["phi"] > 0.7
+
+
+def check_exp695_696_lindy_selection():
+    import math as _m
+    a = load("exp695_lindy_selection")
+    b = load("exp696_frailty_finite")
+    # known answers: homogeneous limit pf=1 gives ln2 at any age;
+    # Pareto slope; mixture saturates at slow type's ln2/0.01
+    assert abs(a.med_res_mix(10, pf=1.0) - _m.log(2)) < 1e-6
+    assert abs(a.med_res_pareto(10) - 10 * (2 ** (2 / 3) - 1)) < 1e-12
+    assert abs(a.med_res_mix(50) - _m.log(2) / 0.01) < 0.01
+    # selection step: median residual jumps >10x between t=2 and t=3
+    assert a.med_res_mix(3) / a.med_res_mix(2) > 10
+    # invariant: S decreasing, mean residual >= median residual here
+    assert a.s_mix(0) == 1.0 and a.s_mix(5) < a.s_mix(1)
+    assert a.mean_res_mix(0) > a.med_res_mix(0)
+    # gamma frailty k=1: med_res = (1+t)(2-1) = 1+t exactly
+    assert abs(b.med_res_gamma_frailty(9, k=1.0) - 10.0) < 1e-12
+    # Weibull k=1 is exponential: constant ln2
+    assert abs(b.med_res_weibull(100, k=1.0) - _m.log(2)) < 1e-9
+    # small sim cross-check of the step direction
+    med2, _ = a.sim_median_residual("mix", 2, n=60000, seed=11)
+    med3, _ = a.sim_median_residual("mix", 3, n=60000, seed=11)
+    assert med3 > 5 * med2
 
 if __name__ == "__main__":
     main()
