@@ -11389,6 +11389,7 @@ def main():
     check_exp651_652_records()
     check_exp653_654_martingale()
     check_exp655_656_firefly()
+    check_exp657_658_two_envelopes()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11538,6 +11539,33 @@ def check_exp655_656_firefly():
     assert r["synced"] and r["cycles"] == 1.0
 
 
+
+def check_exp657_658_two_envelopes():
+    sys.path.insert(0, str(EXP))
+    a = load("exp657_two_envelopes")
+    b = load("exp658_two_envelopes_sweeps")
+    # M=0: pair (1,2), gain +-1
+    e0 = a.exact_uniform(M=0)
+    assert e0["mean"] == 0 and abs(e0["sd"] - 1) < 1e-12
+    assert abs(e0["p_max_edge"] - 0.5) < 1e-12
+    # mean zero and sd formula for all M
+    for M in (1, 5, 10):
+        e = a.exact_uniform(M=M)
+        assert abs(e["mean"]) < 1e-9
+        assert abs(e["sd"] ** 2 - sum(4 ** k for k in range(M + 1)) / (M + 1)) < 1e-6
+    # geometric threshold r=1/2 is exactly neutral
+    assert abs(a.cond_gain_ratio_geometric(0.5)) < 1e-12
+    assert a.cond_gain_ratio_geometric(0.4) < 0 < a.cond_gain_ratio_geometric(0.6)
+    # continuous alpha=2 is exactly neutral (Jacobian 1/2 of a=2x;
+    # prediction 4430 wrongly put neutrality at alpha=1)
+    assert abs(b.cond_ev_ratio_alpha(2.0) - 1.0) < 1e-12
+    assert abs(b.cond_ev_ratio_alpha(0.0) - 1.5) < 1e-12
+    assert abs(b.cond_ev_ratio_alpha(1.0) - 1.25) < 1e-12
+    # truncated mean: r<1/2 converges to (1-r)/(1-2r)=3 for r=0.4
+    assert abs(b.truncated_ex(0.4, 60) - 3.0) < 1e-4
+    assert b.truncated_ex(0.6, 20) > 5 * b.truncated_ex(0.6, 10)
+
 if __name__ == "__main__":
     main()
+
 
