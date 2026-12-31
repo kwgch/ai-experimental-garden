@@ -11386,6 +11386,7 @@ def main():
     check_exp645_646_german_tank()
     check_exp647_648_bertrand()
     check_exp649_650_tuesday_boy()
+    check_exp651_652_records()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11473,5 +11474,29 @@ def check_exp649_650_tuesday_boy():
     assert abs(r2["p_other_boy"] - 0.5) < 4 * math.sqrt(0.25 / r2["accepted"])
 
 
+def check_exp651_652_records():
+    sys.path.insert(0, str(EXP))
+    a = load("exp651_records")
+    b = load("exp652_records_sweeps")
+    # known case: records of a fixed sequence
+    assert a.records_of([3, 1, 4, 1, 5, 9, 2]) == [1, 3, 5, 6]
+    assert b.count_records([2, 2, 2]) == 1  # ties are not records
+    # exact DP: mean is H_n, probabilities sum to 1
+    for n in (1, 10, 100):
+        dist = a.exact_count_dist(n)
+        assert abs(sum(dist) - 1) < 1e-9
+        assert abs(sum(k * v for k, v in enumerate(dist))
+                   - sum(1 / i for i in range(1, n + 1))) < 1e-9
+    # last-record uniformity, brute force over all perms of n=5
+    import itertools
+    lasts = [a.records_of(p)[-1] for p in itertools.permutations(range(5))]
+    for k in range(1, 6):
+        assert lasts.count(k) == 24  # 120/5 each: uniform
+    # ties: brute-force expectation for m=2, n=3 by enumeration
+    tot = sum(b.count_records(s) for s in itertools.product(range(2), repeat=3))
+    assert abs(tot / 8 - (1 + 0.5 * (1 - 0.5**2))) < 1e-12  # 1.375
+
+
 if __name__ == "__main__":
     main()
+
