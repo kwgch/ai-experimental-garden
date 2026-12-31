@@ -11398,6 +11398,7 @@ def main():
     check_exp669_670_mertens()
     check_exp671_672_hatano_nelson()
     check_exp673_674_kaprekar()
+    check_exp675_676_delaunay()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11751,6 +11752,44 @@ def check_exp673_674_kaprekar():
     ind = b.indegree_stats(4, 10)
     assert ind["reachable"] == 55
     assert abs(ind["indeg_mean_reachable"] * 55 - 10000) < 1e-9
+
+
+def check_exp675_676_delaunay():
+    sys.path.insert(0, str(EXP))
+    a = load("exp675_delaunay")
+    b = load("exp676_delaunay_scaling")
+    import itertools
+    import numpy as np
+    from scipy.spatial import Delaunay
+    # independent brute force: Delaunay triangles = empty circumcircles
+    rng = np.random.default_rng(7)
+    pts = rng.random((14, 2))
+    brute = set()
+    for i, j, k in itertools.combinations(range(14), 3):
+        A = 2 * np.array([pts[j] - pts[i], pts[k] - pts[i]])
+        if abs(np.linalg.det(A)) < 1e-12:
+            continue
+        rhs = np.array([pts[j] @ pts[j] - pts[i] @ pts[i],
+                        pts[k] @ pts[k] - pts[i] @ pts[i]])
+        center = np.linalg.solve(A, rhs)
+        r = np.linalg.norm(pts[i] - center)
+        if all(np.linalg.norm(pts[m] - center) >= r - 1e-9
+               for m in range(14) if m not in (i, j, k)):
+            brute.add(tuple(sorted((i, j, k))))
+    fast = {tuple(sorted(map(int, s))) for s in Delaunay(pts).simplices}
+    assert brute == fast, (brute ^ fast)
+    # Euler identities on a larger instance
+    st = a.delaunay_stats(rng.random((300, 2)))
+    assert st["T"] == 2 * 300 - 2 - st["h"]
+    assert st["E"] == 3 * 300 - 3 - st["h"]
+    assert abs(st["mean_deg"] - 2 * st["E"] / 300) < 1e-12
+    assert st["n_boundary_tri"] <= st["h"] + 2
+    # known case: square corners + center -> 4 triangles, center degree 4
+    sq = np.array([[0., 0.], [1., 0.], [1., 1.], [0., 1.], [0.5, 0.5]])
+    st2 = a.delaunay_stats(sq)
+    assert st2["T"] == 4 and st2["h"] == 4 and st2["max_deg"] == 4
+    # slope helper exact on log-linear data
+    assert abs(b.slope([0, 1, 2], [1.0, 1.5, 2.0]) - 0.5) < 1e-12
 
 
 if __name__ == "__main__":
