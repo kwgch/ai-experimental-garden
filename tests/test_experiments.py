@@ -10676,6 +10676,29 @@ def check_exp629_630_banzhaf():
     assert abs(absolute[0] - 0.0795892) < 1e-6
 
 
+
+def check_exp631_632_bus_bunching():
+    sys.path.insert(0, str(EXP))
+    a = load("exp631_bus_bunching")
+    load("exp632_bus_bunching_sweeps")
+    # known answer: H = L/(N-S*beta); beta=0 gives H=L/N
+    assert abs(a.ideal_headway(10, 0.0) - 10.0) < 1e-12
+    assert abs(a.ideal_headway(10, 0.03) - 100 / 9.4) < 1e-12
+    # structural invariant: spatial gaps always sum to route length L
+    r = a.simulate(t_max=300.0)
+    assert abs(sum(r["gaps"]) - a.L) < 1e-6
+    assert r["bunch_time"] is not None and 150 < r["bunch_time"] < 450
+    # no perturbation + no feedback: equal spacing is preserved
+    r0 = a.simulate(beta=0.0, delta=0.0, t_max=300.0)
+    assert r0["cv"] < 0.01 and r0["bunch_time"] is None
+    # fixed dwell alternative: delay preserved, no bunching, min gap ~9
+    rf = a.simulate(fixed_dwell=True, t_max=300.0)
+    assert rf["bunch_time"] is None and rf["min_gap"] > 8.0
+    # holding alpha >> beta suppresses bunching over the same horizon
+    rh = a.simulate(alpha=0.1, t_max=600.0)
+    assert rh["cv"] < 0.25
+
+
 def main():
     check_ca()
     check_majority()
@@ -11223,6 +11246,7 @@ def main():
     check_exp625_626_granovetter()
     check_exp627_628_will_rogers()
     check_exp629_630_banzhaf()
+    check_exp631_632_bus_bunching()
     print("experiment invariant tests passed")
 
 
