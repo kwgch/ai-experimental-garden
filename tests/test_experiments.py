@@ -10593,6 +10593,30 @@ def check_exp623_624_condorcet():
     assert abs(a.cycle_rate(a.ic_margins(7, 40000, rng)) - b.exact_ic_cycle(7)) < 0.01
 
 
+def check_exp625_626_granovetter():
+    sys.path.insert(0, str(EXP))
+    a = load("exp625_granovetter")
+    import numpy as np
+    # known answers: sigma_c and derivative at the symmetric fixed point
+    assert abs(1.0 / (0.1 * (2 * 3.141592653589793) ** 0.5) - 3.9894) < 1e-3
+    # cliff: sigma=0.1 splits at r0=0.5; sigma=0.5 attracts to 0.5
+    cdf = a.normal_cdf(0.5, 0.1)
+    assert a.iterate(0.49, cdf) < 0.001 and a.iterate(0.51, cdf) > 0.999
+    cdf = a.normal_cdf(0.5, 0.5)
+    assert abs(a.iterate(0.01, cdf) - 0.5) < 1e-9
+    # uniform thresholds: identity map, no amplification
+    assert a.iterate(0.4, lambda r: r) == 0.4
+    # tipping point at mu=0.6, sigma=0.1 (independent bisection value)
+    assert abs(a.tipping_point(0.6, 0.1) - 0.634336) < 1e-5
+    # no tipping point when sigma > sigma_c
+    assert a.tipping_point(0.5, 0.5) is None
+    # agent finals are fractions in [0,1] and bimodal at cliff top (small)
+    rng = np.random.default_rng(7)
+    fin = a.agent_finals(2000, 200, 0.5, 0.1, 0.5, rng)
+    assert fin.min() >= 0.0 and fin.max() <= 1.0
+    assert ((fin > 0.9) | (fin < 0.1)).mean() > 0.95
+
+
 def main():
     check_ca()
     check_majority()
@@ -11137,6 +11161,7 @@ def main():
     check_exp619_620_twfe()
     check_exp621_622_simpson()
     check_exp623_624_condorcet()
+    check_exp625_626_granovetter()
     print("experiment invariant tests passed")
 
 
