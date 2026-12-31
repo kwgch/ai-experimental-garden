@@ -11390,6 +11390,7 @@ def main():
     check_exp653_654_martingale()
     check_exp655_656_firefly()
     check_exp657_658_two_envelopes()
+    check_exp659_660_wasserstein()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11564,6 +11565,26 @@ def check_exp657_658_two_envelopes():
     # truncated mean: r<1/2 converges to (1-r)/(1-2r)=3 for r=0.4
     assert abs(b.truncated_ex(0.4, 60) - 3.0) < 1e-4
     assert b.truncated_ex(0.6, 20) > 5 * b.truncated_ex(0.6, 10)
+
+def check_exp659_660_wasserstein():
+    sys.path.insert(0, str(EXP))
+    a = load("exp659_wasserstein")
+    b = load("exp660_wasserstein_sweeps")
+    # known cases: single point at centre, W1 to uniform = 1/4
+    assert abs(a.w1_emp_true_uniform2([0.5]) - 0.25) < 1e-12
+    assert abs(a.w1_emp_emp([0.2], [0.7]) - 0.5) < 1e-12
+    # n=1: two-sample and one-sample expectations both 1/3, ratio 1
+    ee, et, r = b.exact_ratio(1)
+    assert abs(ee - 1 / 3) < 1e-4 and abs(et - 1 / 3) < 1e-4 and abs(r - 1) < 1e-9
+    # exact ratio grows toward sqrt(2); deficit ~0.63/n
+    _, _, r10 = b.exact_ratio(10)
+    _, _, r100 = b.exact_ratio(100)
+    assert 1.34 < r10 < 1.37 and 1.40 < r100 < 1.4143
+    assert 0.5 < 100 * (2 ** 0.5 - r100) < 0.75
+    # unequal CDF integral agrees with sorted pairing when n == m
+    xs, ys = [0.1, 0.4, 0.9], [0.2, 0.3, 0.8]
+    assert abs(b.w1_unequal(xs, ys) - a.w1_emp_emp(xs, ys)) < 1e-12
+
 
 if __name__ == "__main__":
     main()
