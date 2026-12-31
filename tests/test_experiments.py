@@ -10774,6 +10774,30 @@ def check_exp637_638_insurance():
     assert c0["share_mean"] < 0.01 < c1["share_mean"]
 
 
+
+def check_exp639_640_parking():
+    sys.path.insert(0, str(EXP))
+    a = load("exp639_parking"); b = load("exp640_parking_sweeps")
+    import itertools
+    # known answer: parking functions count (n+1)^(n-1), brute force
+    for n in range(1, 7):
+        cnt = sum(1 for prefs in itertools.product(range(n), repeat=n) if a.park(prefs, n)[0] == n)
+        assert cnt == (n + 1) ** (n - 1), (n, cnt)
+    # sorted criterion agrees with simulation; total displacement identity
+    rng = random.Random(7)
+    for _ in range(2000):
+        prefs = [rng.randrange(12) for _ in range(12)]
+        parked, total, mx = a.park(prefs, 12)
+        ok, tot = b.success_and_total(prefs, 12)
+        assert ok == (parked == 12)
+        if ok:
+            assert total == tot
+    # general formula at m=n and concentrated preferences help, not hurt
+    assert abs(b.formula(100, 100) - 101**99 / 100**100) < 1e-12
+    r = a.run(n=50, m=50, reps=4000, seed=1, mode="concentrated")
+    assert r["success_rate"] > 0.5
+
+
 def main():
     check_ca()
     check_majority()
@@ -11325,6 +11349,7 @@ def main():
     check_exp633_634_schelling()
     check_exp635_636_kleinberg()
     check_exp637_638_insurance()
+    check_exp639_640_parking()
     print("experiment invariant tests passed")
 
 
