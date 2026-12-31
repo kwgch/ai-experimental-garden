@@ -10551,6 +10551,27 @@ def check_exp619_620_twfe():
     # cohort-share invariance in the two-group case
     assert abs(a.twfe({"E": 0.75, "L": 0.25}, tau)[0] - (-1.0)) < 1e-12
 
+def check_exp621_622_simpson():
+    sys.path.insert(0, str(EXP))
+    a = load("exp621_simpson")
+    b = load("exp622_simpson_or")
+    mt, mc, st, sc, ot, oc = a.kidney()
+    # known answer: both strata positive, overall negative
+    assert mt > mc and st > sc and ot < oc
+    assert abs((ot - oc) - (273/350 - 289/350)) < 1e-12
+    # balanced allocation invariant: diff identically delta
+    assert all(abs(d - 0.05) < 1e-12 for d in a.balanced())
+    # analytic reversal probability matches MC within noise
+    p_mc, p_an, mean, median, sd = a.reversal_mc(0.05, 0.30, n=50_000)
+    assert abs(p_an - 25/72) < 1e-12 and abs(p_mc - p_an) < 0.01
+    assert abs(mean - median) < 0.01  # symmetric distribution
+    # OR non-collapsibility known answer; RD collapsible
+    marg_or, marg_rd = b.or_noncollapsible()
+    assert abs(marg_or - 1.869565217391303) < 1e-9
+    assert abs(marg_rd - (0.047368421052631504 + 0.15)/2) < 1e-12
+    t_std, c_std = b.standardization()
+    assert t_std > c_std  # standardization rescues the sign
+
 
 def main():
     check_ca()
@@ -11094,6 +11115,7 @@ def main():
     check_exp615_616_zeno()
     check_exp617_618_bullwhip()
     check_exp619_620_twfe()
+    check_exp621_622_simpson()
     print("experiment invariant tests passed")
 
 
