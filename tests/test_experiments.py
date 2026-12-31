@@ -11403,6 +11403,7 @@ def main():
     check_exp679_680_crp()
     check_exp681_682_st_petersburg()
     check_exp683_684_power_of_two()
+    check_exp685_686_banach()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11873,6 +11874,29 @@ def check_exp683_684_power_of_two():
     assert s1["max_mean"] > s2["max_mean"] + 2
 
 
+
+
+
+def check_exp685_686_banach():
+    a = load("exp685_banach_matchbox")
+    b = load("exp686_banach_scaling")
+    # pmf invariant: sums to 1, P0 == P1 exactly, decreasing after k=1
+    pmf = a.exact_pmf(50)
+    assert abs(sum(pmf) - 1.0) < 1e-12
+    assert abs(pmf[0] - pmf[1]) < 1e-15
+    assert all(pmf[k] >= pmf[k + 1] for k in range(1, 50))
+    # known small case n=1: k=0 or 1 each with prob 1/2
+    assert a.exact_pmf(1) == [0.5, 0.5]
+    # mean below asymptotic 2sqrt(n/pi), gap approaching 1 from below
+    import math
+    gaps = [2 * math.sqrt(n / math.pi) - a.exact_stats(n)["mean"] for n in (25, 400)]
+    assert 0.8 < gaps[0] < gaps[1] < 1.0
+    # pure proportional choice is degenerate k=0; smoothed alpha=1 small mean
+    assert a.simulate(n=20, reps=200, seed=3, proportional=True)["mean"] == 0.0
+    assert a.simulate_smoothed(n=50, reps=2000, seed=4, alpha=1.0)["mean"] < 2.0
+    rows = b.scaling_table((100, 1600))
+    assert rows[0]["mean_sqrt"] < rows[1]["mean_sqrt"] < 1.1284
+
+
 if __name__ == "__main__":
     main()
-
