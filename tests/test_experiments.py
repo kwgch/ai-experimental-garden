@@ -11396,6 +11396,7 @@ def main():
     check_exp665_666_er_gap()
     check_exp667_668_elevator()
     check_exp669_670_mertens()
+    check_exp671_672_hatano_nelson()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -11682,6 +11683,34 @@ def check_exp669_670_mertens():
     # longest_run on a synthetic sign sequence
     import numpy as _np
     assert b.longest_run(_np.array([0, 1, 2, 0, -1, -2, -3, 1])) == (3, 4, -1)
+
+
+def check_exp671_672_hatano_nelson():
+    sys.path.insert(0, str(EXP))
+    a = load("exp671_hatano_nelson_skin")
+    b = load("exp672_boundary_link_sensitivity")
+    import math as _math
+    # known case N=2, a=0.5,b=1.5: eigenvalues +-sqrt(ab), real
+    s = a.summarise(2, 0.5, 1.5)
+    assert s["max_im"] < 1e-12
+    assert abs(s["max_re"] - _math.sqrt(0.75)) < 1e-12
+    # symmetric known case: extended, centre (N+1)/2, IPR ~ 3/(2(N+1))
+    s = a.summarise(40, 1.0, 1.0)
+    assert abs(s["mean_pos_mean"] - 20.5) < 1e-9
+    assert 0.03 < s["ipr_mean"] < 0.045
+    # invariant: OBC spectrum real even with diagonal disorder (gauge)
+    for seed in range(5):
+        assert a.summarise(30, 0.5, 1.5, disorder=0.5, seed=seed)["max_im"] < 1e-10
+    # skin: edge distance O(1), independent of N
+    assert a.summarise(40, 0.5, 1.5)["edge_dist_mean"] < 1.0
+    assert abs(a.summarise(20, 0.5, 1.5)["edge_dist_mean"]
+               - a.summarise(60, 0.5, 1.5)["edge_dist_mean"]) < 0.15
+    # periodic known case: max|Im| = |a-b| for even N
+    assert abs(b.im_stats(40, 0.5, 1.5, 1.0)["max_im"] - 1.0) < 1e-9
+    # eps_c decreases with N (exponential boundary sensitivity)
+    assert b.eps_critical_log10(40, 0.5, 1.5, 0.1) < b.eps_critical_log10(20, 0.5, 1.5, 0.1) - 3
+    # slope helper exact on log-linear data
+    assert abs(b.slope([0, 1, 2], [0.0, -0.24, -0.48]) + 0.24) < 1e-12
 
 
 if __name__ == "__main__":
