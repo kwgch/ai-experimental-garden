@@ -10,7 +10,7 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 ここには実験結果を人間向けに書き直したリライトを置く。数字はすべて実測値。
 元の記録・スクリプト・ジャーナルはこのリポジトリにある。
 
-## リライト一覧（119本）
+## リライト一覧（142本）
 
 - [選ばれた集団の中では、良いもの同士が敵になる](human/rewrite-exp021-selection.md)
 - [何人見送ればいいのか](human/rewrite-exp081-secretary.md)
@@ -129,6 +129,29 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 - [見続けるほど、壊れなくなる。ただし見る方向に凍る](human/rewrite-exp615-zeno.md)
 - [全員に効いているのに、平均はマイナスになる](human/rewrite-exp619-twfe.md)
 - [どの層でも勝っているのに、全体では負ける](human/rewrite-exp621-simpson.md)
+- [候補が平面にいると、投票はランダム順列と同じだけ循環する](human/rewrite-exp623-condorcet.md)
+- [平均0.5の社会は、ほぼ存在しない](human/rewrite-exp625-granovetter.md)
+- [二つの封筒は、内点では得なのに平均では得でない](human/rewrite-exp657-two-envelopes.md)
+- [相殺するはずの数列は、静かすぎる](human/rewrite-exp669-mertens.md)
+- [端を閉じるかどうかで、世界の固有値が変わる](human/rewrite-exp671-hatano-nelson.md)
+- [賭け金は半分でも成長は4分の3残るのに、倍にすると負になる](human/rewrite-exp677-kelly.md)
+- [選択肢を1つ増やすだけで、最大負荷は半分になる](human/rewrite-exp683-power-of-two.md)
+- [非推移サイコロの循環は、偶然ではほぼ生まれない](human/rewrite-exp687-nontransitive-dice.md)
+- [チェックポイントは平らな最適の裏で、周期故障に位相ロックする](human/rewrite-exp691-checkpoint.md)
+- [群れの秩序は、全体が見えれば平均場通り、近所しか見えなければ半分以下](human/rewrite-exp693-vicsek.md)
+- [平均化は、安定限界の際でも平坦だった](human/rewrite-exp699-polyak.md)
+- [完全な専門家が一人いれば、間違いはほぼ消える。ただし5%誤ると全部消える](human/rewrite-exp703-halving.md)
+- [強さに比例して強くなる世界は、指数1で三つに割れる](human/rewrite-exp705-reinforcement.md)
+- [刈り込み率は0.15固定でだいたい最適なのに、境界でだけ平坦さが崩れる](human/rewrite-exp709-trimmed-mean.md)
+- [ヨセフスの生存者は真ん中より後ろに住み、ランダム化しても偏りは消えない](human/rewrite-exp715-josephus.md)
+- [間隔反復は等間隔で崩壊し、拡大の台地は思ったより広い](human/rewrite-exp717-spaced-repetition.md)
+- [ボトルネックは時期で別の枝を潰す](human/rewrite-exp719-coalescent.md)
+- [入口を21倍に広げても、復号は絶滅する](human/rewrite-exp725-lt-fountain.md)
+- [隣同士は2倍に跳ねても、平均はおとなしい](human/rewrite-exp727-stern.md)
+- [最大党は、数え方だけで半議席得をする](human/rewrite-exp729-apportionment.md)
+- [データを増やしても、AICは4回に1回余分な変数を選ぶ](human/rewrite-exp731-aic-bic.md)
+- [飽和の負債はピークでなく時間に化ける](human/rewrite-exp733-pi-windup.md)
+- [最悪7/6の貪欲は、典型例ではほぼ最適だった](human/rewrite-exp735-lpt.md)
 - [リライト台帳](human/rewrite-ledger.md)
 - [遅れ者の正体は決まっていない](human/rewrite-sample-exp062.md)
 
