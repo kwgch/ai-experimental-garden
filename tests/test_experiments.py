@@ -11456,6 +11456,7 @@ def main():
     check_exp785_786_signal()
     check_exp787_788_newsvendor()
     check_exp789_790_conformal()
+    check_exp791_792_backoff()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13414,6 +13415,29 @@ def check_exp789_790_conformal():
     qs = b.shrunk(1.0, 3.0)
     assert abs(a.cov(qs * 1.0, 1) - 0.9) < 1e-9
     assert abs(a.cov(qs * 3.0, 3) - 0.9) < 1e-9
+
+
+def check_exp791_792_backoff():
+    sys.path.insert(0, str(EXP))
+    a = load("exp791_backoff")
+    # known answer: w=0 geometric mean 1/(1-p0)=5 for any tau
+    for tau in (0.5, 1, 5):
+        assert abs(a.mean_T(0, tau) - 5.0) < 1e-12
+    # independent series check: E[T] = sum_k P(T > t) via survival sum
+    w, tau = 0.8, 1.0
+    p = a.p_fail(w, tau)
+    surv_sum = 1.0 + sum(0.8 * p ** k * (w + 1) for k in range(200))
+    assert abs(a.mean_T(w, tau) - surv_sum) < 1e-9
+    # quantile invariant: CDF at returned quantile >= prob, previous atom < prob
+    assert a.quantile_T(0, 1, 0.5) == 4.0
+    assert a.quantile_T(2, 1, 0.99) == 7.0
+    b = load("exp792_backoff_sweep")
+    # clearing model w=0: E[T] between E[C]+1=1.8 and E[C]+2=2.8
+    et, qs = b.clearing(0)
+    assert 1.8 < et < 2.8 and qs[0.5] == 2
+    # backoff base=1 equals fixed wait
+    et_b, *_ = b.backoff(0.8, 1)
+    assert abs(et_b - a.mean_T(0.8, 1)) < 1e-9
 
 
 if __name__ == "__main__":
