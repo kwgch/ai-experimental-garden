@@ -11441,6 +11441,7 @@ def main():
     check_exp755_756_nasch()
     check_exp757_758_simpson()
     check_exp759_760_monty()
+    check_exp761_762_parrondo()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12962,6 +12963,28 @@ def check_exp759_760_monty():
     # selective host extremes are exact
     assert a.selective_host("adversarial", 20000, seed=3)["switch_given_offer"] == 0.0
     assert a.selective_host("generous", 20000, seed=3)["switch_given_offer"] == 1.0
+
+
+def check_exp761_762_parrondo():
+    a = load("exp761_parrondo")
+    b = load("exp762_parrondo_sweep")
+    # known answers: A drift exactly 2p-1; eps=0 games are fair in isolation
+    A, B = b.games(0.0)
+    assert abs(b.drift_of(A)[0]) < 1e-12
+    assert abs(b.drift_of(B)[0]) < 1e-9
+    # invariant: stationary distributions sum to 1
+    for p in ([0.495]*3, [0.095, 0.745, 0.745], [0.295, 0.62, 0.62]):
+        assert abs(sum(b.stationary(p)) - 1.0) < 1e-12
+    # pattern rotation invariance (exact): ABB rotations share drift
+    d = b.pattern_drift("ABB")
+    assert abs(b.pattern_drift("BBA") - d) < 1e-9
+    assert abs(b.pattern_drift("BAB") - d) < 1e-9
+    # independent implementations agree: sim (761) vs exact (762) for mix and ABB
+    r = a.simulate("mix", reps=300, T=4000, seed=5)
+    exact, _ = b.drift_of([0.295, 0.62, 0.62])
+    assert abs(r["drift"] - exact) < 0.004, (r, exact)
+    r2 = a.simulate("ABB", reps=300, T=4000, seed=6)
+    assert abs(r2["drift"] - d) < 0.004, (r2, d)
 
 if __name__ == "__main__":
     main()
