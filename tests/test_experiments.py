@@ -11440,6 +11440,7 @@ def main():
     check_exp753_754_miller_rabin()
     check_exp755_756_nasch()
     check_exp757_758_simpson()
+    check_exp759_760_monty()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12941,6 +12942,26 @@ def check_exp757_758_simpson():
     # OR attenuation direction: marginal OR strictly between 1 and theta
     o = a.or_attenuation(2.0, 20000, seed=1)
     assert 1.0 < o["median"] < 2.0, o
+
+
+def check_exp759_760_monty():
+    a = load("exp759_monty_hall")
+    b = load("exp760_monty_sweep")
+    # exact enumeration known answers: q=1 splits 0.5 / 1.0, mean stays 2/3
+    e = b.q_exact(1.0)
+    assert e[2] == 0.5 and e[1] == 1.0 and abs(e["switch"] - 2/3) < 1e-12, e
+    e = b.q_exact(0.5)
+    assert abs(e[1] - 2/3) < 1e-12 and abs(e[2] - 2/3) < 1e-12, e
+    # invariant: unconditional switch = 2/3 for every q (exact)
+    for q in (0.0, 0.25, 0.75, 1.0):
+        assert abs(b.q_exact(q)["switch"] - 2/3) < 1e-12
+    # independent implementations agree: sim (759) vs exact (760) at q=1
+    r = a.biased_host(1.0, 60000, seed=7)
+    assert abs(r["cond_open2"] - 0.5) < 0.02 and r["cond_open1"] == 1.0, r
+    assert abs(r["median_cond"] - 0.5) < 0.02 and abs(r["mean_cond"] - 2/3) < 0.02, r
+    # selective host extremes are exact
+    assert a.selective_host("adversarial", 20000, seed=3)["switch_given_offer"] == 0.0
+    assert a.selective_host("generous", 20000, seed=3)["switch_given_offer"] == 1.0
 
 if __name__ == "__main__":
     main()
