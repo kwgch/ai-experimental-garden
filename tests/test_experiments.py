@@ -11447,6 +11447,7 @@ def main():
     check_exp767_768_coupon()
     check_exp769_770_lotka_volterra()
     check_exp771_772_capture_recapture()
+    check_exp773_774_prime_gaps()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13149,6 +13150,50 @@ def check_exp771_772_capture_recapture():
     assert pmed < 950
     cov, _ = b.ci_coverage(1000, 100, 100, reps=4000, seed=2)
     assert 0.85 < cov < 1.0
+
+def check_exp773_774_prime_gaps():
+    sys.path.insert(0, str(EXP))
+    a = load("exp773_prime_gaps")
+    b = load("exp774_prime_gap_structure")
+    # known answers: pi(100)=25, primes below 20, gap sum invariant
+    assert len(a.primes_upto(100)) == 25
+    assert a.primes_upto(20) == [2, 3, 5, 7, 11, 13, 17, 19]
+    primes = a.primes_upto(100000)
+    starts, gaps = a.gaps_in(primes, 1000, 100000)
+    assert sum(gaps) == starts[-1] + gaps[-1] - starts[0]
+    assert all(g % 2 == 0 for g in gaps)
+    # independent trial-division cross-check on a small range
+    def is_prime(n):
+        return n > 1 and all(n % d for d in range(2, int(n ** 0.5) + 1))
+    assert [p for p in range(1000, 2000) if is_prime(p)] == \
+        [p for p in primes if 1000 <= p < 2000]
+    # gap_stats on a known list
+    st = a.gap_stats([2, 4, 6, 6])
+    assert st["mean"] == 4.5 and st["median"] == 5.0 and st["max"] == 6
+    assert st["frac2"] == 0.25 and st["frac6"] == 0.5
+    # Poisson alternative: reproducible, count near li expectation, CV near 1
+    import random as _random
+    g1 = a.poisson_process_gaps(100000, 1000000, _random.Random(7))
+    g2 = a.poisson_process_gaps(100000, 1000000, _random.Random(7))
+    assert g1 == g2
+    pst = a.gap_stats(g1)
+    assert 0.9 < pst["cv"] < 1.1
+    assert abs(pst["mean"] - 13.04) < 0.6
+    # lag-1 autocorrelation known answers: alternating series strongly negative,
+    # constant-slope series strongly positive
+    assert b.lag1_autocorr([1.0, -1.0] * 50) < -0.9
+    assert b.lag1_autocorr([float(i) for i in range(100)]) > 0.9
+    # li_diff against a coarse independent trapezoid and monotonicity in width
+    assert 600 < b.li_diff(5_000_000, 5_010_000) < 700
+    assert b.li_diff(5_000_000, 5_020_000) > b.li_diff(5_000_000, 5_010_000)
+    # block residual variance is a mean of squares: nonnegative, finite
+    var, mus = b.block_residual_variance(primes, 50000, 100000, 10000)
+    assert var >= 0 and len(mus) == 5
+    # Poisson count sampler mean near mu (fixed seed, loose band)
+    rng = _random.Random(3)
+    draws = [b.poisson_count(50.0, rng) for _ in range(400)]
+    assert abs(sum(draws) / len(draws) - 50.0) < 4.0
+
 
 if __name__ == "__main__":
     main()
