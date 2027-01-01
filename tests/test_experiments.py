@@ -11427,6 +11427,7 @@ def main():
     check_exp727_728_stern()
     check_exp729_730_apportionment()
     check_exp731_732_aic_bic()
+    check_exp733_734_pi_windup()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12546,6 +12547,36 @@ def check_exp731_732_aic_bic():
         assert abs(sum(x * x for x in cols[i]) - 1.0) < 1e-9
         for j in range(i + 1, 8):
             assert abs(sum(x * y for x, y in zip(cols[i], cols[j]))) < 1e-9
+
+
+def check_exp733_734_pi_windup():
+    a = load("exp733_pi_windup")
+    # known answer: P-only steady state y = Kp/(1+Kp) = 0.6, offset 0.4
+    m = a.simulate(ki=0.0, t_end=120.0)
+    assert abs(m["final_y"] - 0.6) < 0.01, m
+    # known answer: no control at all -> y stays 0
+    m0 = a.simulate(kp=0.0, ki=0.0, t_end=20.0)
+    assert m0["peak"] == 0.0 and m0["final_y"] == 0.0
+    # unsaturated PI (huge umax) reaches setpoint with small overshoot (zeta=0.72)
+    mu = a.simulate(umax=100.0, t_end=150.0)
+    assert abs(mu["final_y"] - 1.0) < 0.01 and mu["peak"] < 1.10, mu
+    assert mu["sat_time"] == 0.0
+    # analytic integrator debt at crossing: Ki * 6.416 = 1.925 (dt discretization slack)
+    mn = a.simulate(t_end=150.0)
+    assert abs(mn["ki_i_at_crossing"] - 1.925) < 0.05, mn
+    # structural invariant: anti-windup never increases the peak here
+    ma = a.simulate(anti_windup=True, t_end=150.0)
+    assert ma["peak"] < mn["peak"]
+    # independent Euler reimplementation cross-check on the noAW peak
+    y = integ = peak = 0.0
+    dt = 0.01
+    for _ in range(15000):
+        e = 1.0 - y
+        integ += e * dt
+        u = max(-1.2, min(1.2, 1.5 * e + 0.3 * integ))
+        y += dt * (u - y) / 10.0
+        peak = max(peak, y)
+    assert abs(peak - mn["peak"]) < 1e-9, (peak, mn["peak"])
 
 
 if __name__ == "__main__":
