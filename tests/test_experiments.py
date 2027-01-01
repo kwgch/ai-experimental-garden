@@ -11455,6 +11455,7 @@ def main():
     check_exp783_784_abundancy()
     check_exp785_786_signal()
     check_exp787_788_newsvendor()
+    check_exp789_790_conformal()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13389,6 +13390,30 @@ def check_exp787_788_newsvendor():
     b = load("exp788_newsvendor_sweep")
     # cf gain symmetry spot check via independent module
     assert abs(b.profit(100, 30, 100 + 30 * nd.inv_cdf(0.6)) - base) < 1e-9
+
+
+def check_exp789_790_conformal():
+    sys.path.insert(0, str(EXP))
+    a = load("exp789_conformal")
+    # known answer: homogeneous sigma -> q = z_{0.95} = 1.644854
+    assert abs(a.mix_quantile(0.1, pe=1.0) - 1.644854) < 1e-5
+    # invariant: mixture CDF at its quantile equals 1-alpha
+    for alpha in (0.5, 0.2, 0.1, 0.05, 0.01):
+        q = a.mix_quantile(alpha)
+        assert abs(a.mix_cdf(q) - (1 - alpha)) < 1e-9
+    # conformal_q order statistic: n=9, alpha=0.1 -> k=ceil(10*0.9)=9 -> max
+    assert a.conformal_q(list(range(1, 10)), 0.1) == 9
+    # independent check: empirical coverage of analytic q on fresh draws
+    rng = random.Random(1)
+    q = a.mix_quantile(0.1)
+    hits = sum(abs(rng.gauss(0, 1 if rng.random() < 0.8 else 3)) <= q
+               for _ in range(60000))
+    assert abs(hits / 60000 - 0.9) < 0.01
+    b = load("exp790_conformal_sweep")
+    # shrunk sigma_hat: exact sigma_hat recovers equal coverage
+    qs = b.shrunk(1.0, 3.0)
+    assert abs(a.cov(qs * 1.0, 1) - 0.9) < 1e-9
+    assert abs(a.cov(qs * 3.0, 3) - 0.9) < 1e-9
 
 
 if __name__ == "__main__":
