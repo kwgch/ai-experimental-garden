@@ -11448,6 +11448,7 @@ def main():
     check_exp769_770_lotka_volterra()
     check_exp771_772_capture_recapture()
     check_exp773_774_prime_gaps()
+    check_exp775_776_loss_insensitivity()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13195,13 +13196,39 @@ def check_exp773_774_prime_gaps():
     assert abs(sum(draws) / len(draws) - 50.0) < 4.0
 
 
+def check_exp775_776_loss_insensitivity():
+    sys.path.insert(0, str(EXP))
+    a = load("exp775_loss_insensitivity")
+    b = load("exp776_loss_sweep")
+    # known answers: Erlang B recursion vs direct Poisson-tail formula
+    def erlang_b_direct(c, lam):
+        terms = [lam ** k / math.factorial(k) for k in range(c + 1)]
+        return terms[c] / sum(terms)
+    for c, lam in [(1, 1.0), (5, 5.0), (10, 10.0), (10, 8.0)]:
+        assert abs(a.erlang_b(c, lam) - erlang_b_direct(c, lam)) < 1e-12
+        assert abs(b.erlang_b(c, lam) - erlang_b_direct(c, lam)) < 1e-12
+    assert abs(a.erlang_b(1, 1.0) - 0.5) < 1e-12
+    # service samplers: mean 1 (Pareto loose, fixed seed; median exact-ish)
+    rng = random.Random(7)
+    pareto = a.make_service("pareto1.5", rng)
+    draws = sorted(pareto() for _ in range(20000))
+    assert 0.45 < draws[len(draws) // 2] < 0.62  # true median 0.529
+    rng = random.Random(7)
+    logn = a.make_service("lognorm2", rng)
+    draws = [logn() for _ in range(20000)]
+    assert 0.7 < sum(draws) / len(draws) < 1.4  # true mean 1, heavy tail
+    # small sims land near Erlang B and blocking is a probability
+    p_det = a.simulate_loss(10, 10.0, "det", 2000, 50000, 42)
+    assert 0.17 < p_det < 0.26
+    p_c1 = b.simulate_loss(1, 1.0, "pareto1.5", 2000, 50000, 43)
+    assert 0.42 < p_c1 < 0.58
+    # batch arrivals block strictly more than single arrivals at same load
+    p_batch = b.simulate_loss(10, 10.0, "det", 2000, 50000, 44, batch=4)
+    assert p_batch > p_det
+    # M/G/1 deterministic wait near Pollaczek-Khinchine 4.5 at rho=0.9
+    w = a.simulate_mg1_mean_wait(0.9, "det", 100000, 45)
+    assert 3.5 < w < 5.5
+
+
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
