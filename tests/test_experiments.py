@@ -11446,6 +11446,7 @@ def main():
     check_exp765_766_frobenius()
     check_exp767_768_coupon()
     check_exp769_770_lotka_volterra()
+    check_exp771_772_capture_recapture()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13111,8 +13112,47 @@ def check_exp769_770_lotka_volterra():
     assert abs(b.log_euler_drift(0.02) - b.euler_drift(0.02)) > 1e-4
 
 
+
+def check_exp771_772_capture_recapture():
+    sys.path.insert(0, str(EXP))
+    a = load("exp771_capture_recapture")
+    b = load("exp772_capture_sweep")
+    # pmf normalizes; mean of m is n1*n2/N
+    pmf = a.hyper_pmf(1000, 100, 100)
+    assert abs(sum(pmf.values()) - 1.0) < 1e-12
+    assert abs(sum(m * p for m, p in pmf.items()) - 10.0) < 1e-9
+    # known answers at m = expected value
+    assert a.petersen(100, 100, 10) == 1000.0
+    assert abs(a.chapman(100, 100, 10) - (10201 / 11 - 1)) < 1e-12
+    # Chapman mean identity (dense case): ~N; Petersen mean above median
+    pet = a.dist_stats(pmf, a.petersen, 100, 100)
+    cha = a.dist_stats(pmf, a.chapman, 100, 100, condition_positive=False)
+    assert abs(cha["mean"] - 1000.0) < 0.1
+    assert pet["mean"] > pet["median"] == 1000.0
+    assert cha["median"] < 1000.0
+    # sparse case: conditioning flips mean below median
+    spmf = a.hyper_pmf(1000, 30, 30)
+    spet = a.dist_stats(spmf, a.petersen, 30, 30)
+    assert spet["mean"] < spet["median"]
+    # brute-force cross-check on tiny population by enumeration of samples
+    from itertools import combinations
+    N, n1, n2 = 8, 3, 3
+    counts = {}
+    for sample in combinations(range(N), n2):
+        m = sum(1 for x in sample if x < n1)
+        counts[m] = counts.get(m, 0) + 1
+    tpmf = a.hyper_pmf(N, n1, n2)
+    for m, c in counts.items():
+        assert abs(tpmf[m] - c / sum(counts.values())) < 1e-12
+    # heterogeneity biases median down; coverage in (0,1)
+    (pmed, _, _), _, _ = b.sim_scenario("heterogeneity", reps=4000, seed=1)
+    assert pmed < 950
+    cov, _ = b.ci_coverage(1000, 100, 100, reps=4000, seed=2)
+    assert 0.85 < cov < 1.0
+
 if __name__ == "__main__":
     main()
+
 
 
 
