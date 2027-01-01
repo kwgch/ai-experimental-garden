@@ -11458,6 +11458,8 @@ def main():
     check_exp789_790_conformal()
     check_exp791_792_backoff()
     check_exp793_794_partition()
+    check_exp795_796_large_deviation()
+    check_exp797_798_derangement()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13504,6 +13506,36 @@ def check_exp795_796_large_deviation():
     for n, p, aa in [(25, 0.5, 0.72), (100, 0.5, 0.7), (100, 0.1, 0.3)]:
         exact = a.tail_exact(n, p, int(round(aa * n)))[0]
         assert a.chernoff(n, p, aa) > exact
+
+
+def check_exp797_798_derangement():
+    sys.path.insert(0, str(EXP))
+    a = load("exp797_derangement")
+    import itertools
+    # brute force n=6: derangement prob, mean cycles, mean longest
+    perms = list(itertools.permutations(range(6)))
+    def cycles_of(p):
+        seen=[False]*6; out=[]
+        for i in range(6):
+            if seen[i]: continue
+            L,j=0,i
+            while not seen[j]:
+                seen[j]=True; j=p[j]; L+=1
+            out.append(L)
+        return out
+    der=[cycles_of(p) for p in perms if all(p[i]!=i for i in range(6))]
+    assert abs(len(der)/len(perms) - a.d(6)) < 1e-12
+    assert abs(sum(len(c) for c in der)/len(der) - a.mean_cycles_cond(6)) < 1e-9
+    assert abs(sum(max(c) for c in der)/len(der) - a.mean_longest(6, frozenset({1}))) < 1e-9
+    allc=[cycles_of(p) for p in perms]
+    assert abs(sum(max(c) for c in allc)/len(allc) - a.mean_longest(6)) < 1e-9
+    # no-2-cycles brute
+    no2=[c for c in allc if 2 not in c]
+    assert abs(len(no2)/len(allc) - a.prob_no_forbidden(6, frozenset({2}))) < 1e-12
+    # CDF endpoints
+    cdf=a.longest_cdf(30, frozenset({1}))
+    assert cdf[1]==0.0 and abs(cdf[30]-1.0)<1e-9
+    assert all(cdf[i]<=cdf[i+1]+1e-12 for i in range(30))
 
 
 if __name__ == "__main__":
