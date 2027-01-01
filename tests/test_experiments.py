@@ -11429,6 +11429,7 @@ def main():
     check_exp731_732_aic_bic()
     check_exp733_734_pi_windup()
     check_exp735_736_lpt()
+    check_exp737_738_gauss_circle()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12604,6 +12605,41 @@ def check_exp735_736_lpt():
         assert a.opt_makespan2(jobs) <= a.lpt_makespan(jobs)
         assert a.lpt_makespan(jobs) * 6 <= a.opt_makespan2(jobs) * 7
         assert a.opt_makespan2(jobs) >= -(-total // 2)
+
+def check_exp737_738_gauss_circle():
+    a = load("exp737_gauss_circle")
+    b = load("exp738_gauss_circle_sweep")
+    # brute-force cross-check on small R (independent enumeration)
+    for R in range(0, 21):
+        brute = sum(1 for x in range(-R, R + 1) for y in range(-R, R + 1)
+                    if x * x + y * y <= R * R)
+        assert a.count_disk(R) == brute, (R, a.count_disk(R), brute)
+        assert b.count_disk(R) == brute
+        brute_b = sum(1 for x in range(-R, R + 1) for y in range(-R, R + 1)
+                      if x * x + y * y == R * R)
+        assert a.boundary_points(R) == brute_b
+    # known answers: N(1)=5, N(2)=13, B(5)=12 (axis 4 + (+-3,+-4),(+-4,+-3))
+    assert a.count_disk(1) == 5 and a.count_disk(2) == 13
+    assert a.boundary_points(5) == 12
+    # shifted centre brute force
+    for R in (1, 2, 3, 5, 10):
+        brute = sum(1 for x in range(-R - 1, R + 2) for y in range(-R - 1, R + 2)
+                    if (x - 0.5) ** 2 + (y - 0.5) ** 2 <= R * R)
+        assert a.count_disk_shifted(R) == brute, (R, a.count_disk_shifted(R), brute)
+    # ellipse brute force (R even, a=2R, b=R/2)
+    for R in (2, 4, 6, 10):
+        aa, bb = 2 * R, R // 2
+        brute = sum(1 for x in range(-aa, aa + 1) for y in range(-bb, bb + 1)
+                    if (x * bb) ** 2 + (y * aa) ** 2 <= (aa * bb) ** 2)
+        assert b.count_ellipse(R) == brute, (R, b.count_ellipse(R), brute)
+    # structural invariant: N(R) is nondecreasing and within boundary width of area
+    prev = 0
+    for R in range(1, 60):
+        n = a.count_disk(R)
+        assert n >= prev
+        assert abs(n - 3.141592653589793 * R * R) < 10 * R
+        prev = n
+
 
 if __name__ == "__main__":
     main()
