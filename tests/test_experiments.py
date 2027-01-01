@@ -11423,6 +11423,7 @@ def main():
     check_exp719_720_coalescent()
     check_exp721_722_rwre()
     check_exp723_724_fiber_bundle()
+    check_exp725_726_lt_fountain()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12413,6 +12414,37 @@ def check_exp723_724_fiber_bundle():
     assert 0.23 < out["fc_mean"] < 0.27
     assert out["burst_median"] == 1.0
     assert abs(out["broken_frac_mean"] + out["final_frac_mean"] - 1) < 1e-9
+
+
+def check_exp725_726_lt_fountain():
+    import random as _random
+    a = load("exp725_lt_fountain")
+    # known-answer mean degrees (analytic, computed independently here)
+    k = 1000
+    ideal = a.ideal_cdf(k)
+    assert abs(a.mean_degree(ideal) - (sum(1 / d for d in range(1, k)) + 1 / k)) < 1e-9
+    robust = a.robust_cdf(k)
+    assert a.mean_degree(robust) > a.mean_degree(ideal)
+    # cdf is a valid distribution
+    for cdf in (ideal, robust, a.poisson_cdf(k, 7.485)):
+        assert cdf[-1] == 1.0 and all(cdf[i] <= cdf[i + 1] for i in range(len(cdf) - 1))
+    # brute-force peeling cross-check on a hand-built instance via one_trial
+    # invariants: decoded fraction in [0,1], success iff frac==1, ripple>=0;
+    # with m huge and degree-1-heavy cdf, decode must succeed
+    rng = _random.Random(3)
+    for _ in range(30):
+        r = a.one_trial(rng, 50, 55, a.robust_cdf(50))
+        assert 0.0 <= r["decoded_frac"] <= 1.0
+        assert r["success"] == (r["decoded_frac"] == 1.0)
+        assert r["initial_ripple"] >= 0 and r["min_ripple"] >= 0
+    # degree-1-only distribution: m=20000 draws over k=50 covers all w.h.p.
+    cdf1 = [0.0, 1.0] + [1.0] * 49
+    r = a.one_trial(_random.Random(4), 50, 20000, cdf1)
+    assert r["success"] and r["mean_degree"] == 1.0
+    # no degree-1 symbols at all -> nothing decodes
+    cdf2 = [0.0, 0.0, 1.0] + [1.0] * 48
+    r = a.one_trial(_random.Random(5), 50, 500, cdf2)
+    assert not r["success"] and r["decoded_frac"] == 0.0 and r["initial_ripple"] == 0
 
 if __name__ == "__main__":
     main()
