@@ -11431,6 +11431,7 @@ def main():
     check_exp735_736_lpt()
     check_exp737_738_gauss_circle()
     check_exp739_740_pooling()
+    check_exp741_742_restart()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12677,6 +12678,38 @@ def check_exp739_740_pooling():
     assert abs(sing1 - ind) < 1e-12
     _, sing11, miss11 = b.dilution(k=11, reps=20000)
     assert sing11 < ind - 0.15 and 0.15 < miss11 < 0.5
+
+
+
+def check_exp741_742_restart():
+    a = load("exp741_restart_cutoff")
+    b = load("exp742_restart_sweep")
+    # known answers: E(t) at t=1.5, alpha=1.5 is exactly 3 (emin=3-2/sqrt1.5,
+    # p=1-1.5^-1.5; ratio simplifies to 3); exponential is neutral for all t
+    assert abs(a.pareto_E(1.5, 1.5) - 3.0) < 1e-9
+    for t in (0.3, 1.0, 4.0, 30.0):
+        assert abs(a.exp_E(t) - 3.0) < 1e-9
+    # optimum beats both small and large cutoffs; flat width contains t*
+    t_star, e_star = a.optimal(1.5)
+    assert e_star < a.pareto_E(1.5, 1.5) and e_star < a.pareto_E(50.0, 1.5)
+    lo, hi = a.flat_width(1.5, 0.05)
+    assert lo < t_star < hi and hi / lo > 3.0
+    # independent recomputation of E(t) by numerical survival integration
+    import math as _m
+    for t, alpha in ((3.42, 1.5), (2.0, 2.5)):
+        n = 20000
+        emin = 1.0 + sum(((1 + (t - 1) * (i + 0.5) / n) ** (-alpha)) * (t - 1) / n
+                         for i in range(n))
+        assert abs(emin / (1 - t ** (-alpha)) - a.pareto_E(t, alpha)) < 1e-4
+    # deadline success: restart beats no-restart at deadline 10; monotone in deadline
+    assert b.deadline_success(t_star, 10.0) > 1 - 10 ** (-1.5)
+    assert b.deadline_success(t_star, 20.0) > b.deadline_success(t_star, 10.0)
+    # frailty structural invariant: hard scale 10 > cutoff 3.42 can never
+    # succeed, so unfinished fraction equals hard_prob (within noise)
+    fr = b.sim_frailty(reps=20000, seed=99)
+    assert abs(fr["unfinished_frac"] - 0.2) < 0.02
+    fr15 = b.sim_frailty(t=15.0, reps=20000, seed=100)
+    assert fr15["unfinished_frac"] == 0.0 and fr15["mean"] < 8.4
 
 
 if __name__ == "__main__":
