@@ -11437,6 +11437,7 @@ def main():
     check_exp747_748_bloom()
     check_exp749_750_publication_bias()
     check_exp751_752_life_ash()
+    check_exp753_754_miller_rabin()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12859,6 +12860,35 @@ def check_exp751_752_life_ash():
         lhs = b.step_torus(comp, 8, 8, b.DN_B, b.DN_S)
         rhs = b.step_torus(s, 8, 8, b.DN_B, b.DN_S) ^ ((1 << 64) - 1)
         assert lhs == rhs
+
+
+def check_exp753_754_miller_rabin():
+    a = load("exp753_miller_rabin_liars")
+    b = load("exp754_liar_scaling")
+    # known answers: 561 is the smallest Carmichael number; 341=11*31 is a
+    # base-2 Fermat pseudoprime but not Carmichael; 2047=23*89 is a base-2
+    # strong pseudoprime
+    assert a.carmichaels(10000) == [561, 1105, 1729, 2465, 2821, 6601, 8911]
+    assert a.is_fermat_liar(2, 341) and not a.is_prime(341)
+    assert a.is_strong_liar(2, 2047) and not a.is_prime(2047)
+    assert a.is_prime(999983) and not a.is_prime(999984)
+    # Fermat liar fraction of 561 is exactly phi(561)/560 = 320/560;
+    # strong fraction respects Rabin's 1/4 bound for all Carmichaels <= 1e4
+    s561, f561 = a.exact_liar_fractions(561)
+    assert abs(f561 - 320 / 560) < 1e-12
+    assert s561 <= 0.25
+    for n in a.carmichaels(10000):
+        s, _ = a.exact_liar_fractions(n)
+        assert s <= 0.25
+    # independent implementations in exp753/exp754 agree on liar status
+    rng = random.Random(753754)
+    for _ in range(200):
+        n = rng.randrange(100001, 1000000, 2)
+        base = rng.randrange(1, n)
+        assert a.is_strong_liar(base, n) == b.is_strong_liar(base, n)
+        assert a.is_prime(n) == b.is_prime(n)
+    # omega/phi known answer: 561=3*11*17, phi=320
+    assert b.omega_and_phi(561) == (3, 320)
 
 
 if __name__ == "__main__":
