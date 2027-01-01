@@ -11422,6 +11422,7 @@ def main():
     check_exp717_718_spaced_repetition()
     check_exp719_720_coalescent()
     check_exp721_722_rwre()
+    check_exp723_724_fiber_bundle()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12376,6 +12377,42 @@ def check_exp721_722_rwre():
     # stats invariants
     st = a.stats(np.array([-2.0, 0.0, 3.0]))
     assert st["median"] == 0.0 and abs(st["p_neg"] - 1 / 3) < 1e-12
+
+
+def check_exp723_724_fiber_bundle():
+    import numpy as np
+    a = load("exp723_fiber_bundle")
+    # known-answer constitutive maxima
+    u = a.constitutive("uniform")
+    assert u == {"x_c": 0.5, "fc": 0.25, "broken": 0.5}
+    w1 = a.constitutive("weibull", 1.0)
+    assert abs(w1["fc"] - 1 / math.e) < 1e-12
+    assert abs(w1["broken"] - (1 - 1 / math.e)) < 1e-12
+    w2 = a.constitutive("weibull", 2.0)
+    assert abs(w2["x_c"] - 1 / math.sqrt(2)) < 1e-12
+    # brute-force quasistatic cascade vs record-position method
+    rng = np.random.default_rng(5)
+    for n in (1, 2, 17, 200):
+        for _ in range(30):
+            x = np.sort(rng.random(n))
+            rec, h = a.bursts_from_sorted(x)
+            sizes_rec = np.diff(np.append(rec, n)).tolist()
+            sizes_brute, k = [], 0
+            while k < n:
+                F = (n - k) * x[k]
+                start = k
+                k += 1
+                while k < n and x[k] <= F / (n - k):
+                    k += 1
+                sizes_brute.append(k - start)
+            assert sizes_rec == sizes_brute, (n, sizes_rec, sizes_brute)
+            assert sum(sizes_rec) == n
+            assert rec[-1] == int(np.argmax(h))
+    # simulate invariants on a small case
+    out = a.simulate(5000, 30, seed=9)
+    assert 0.23 < out["fc_mean"] < 0.27
+    assert out["burst_median"] == 1.0
+    assert abs(out["broken_frac_mean"] + out["final_frac_mean"] - 1) < 1e-9
 
 if __name__ == "__main__":
     main()
