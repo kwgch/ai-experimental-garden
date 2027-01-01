@@ -11457,6 +11457,7 @@ def main():
     check_exp787_788_newsvendor()
     check_exp789_790_conformal()
     check_exp791_792_backoff()
+    check_exp793_794_partition()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13440,5 +13441,35 @@ def check_exp791_792_backoff():
     assert abs(et_b - a.mean_T(0.8, 1)) < 1e-9
 
 
+
+def check_exp793_794_partition():
+    sys.path.insert(0, str(EXP))
+    a = load("exp793_number_partition")
+    b = load("exp794_partition_sweep")
+    rng = random.Random(793)
+    # brute-force cross-check of meet-in-the-middle optimum on small n
+    for _ in range(60):
+        xs = [rng.random() for _ in range(14)]
+        brute = min(abs(sum(x if (m >> i) & 1 else -x
+                              for i, x in enumerate(xs)))
+                    for m in range(1 << 14))
+        assert abs(a.optimal_discrepancy(xs) - brute) < 1e-12
+        assert abs(b.optimal_discrepancy(xs) - brute) < 1e-12
+    # known answers: perfect partition, greedy and KK on a fixed set
+    assert a.optimal_discrepancy([1, 2, 3, 4]) == 0.0
+    assert a.greedy_discrepancy([4, 3, 2, 1]) == 0.0
+    assert a.kk_discrepancy([4, 3, 2, 1]) == 0.0
+    assert a.kk_discrepancy([8, 7, 6, 5, 4]) == 2.0
+    # invariants: optimum <= heuristics; integer parity D = total (mod 2)
+    for _ in range(40):
+        xs = [rng.randint(1, 1000) for _ in range(16)]
+        d = a.optimal_discrepancy(xs)
+        assert d <= a.greedy_discrepancy(xs) + 1e-9
+        assert d <= a.kk_discrepancy(xs) + 1e-9
+        assert int(round(d)) % 2 == sum(xs) % 2
+    # corrected formula at n=30 (flip pairs: 2^n not 2^(n+1))
+    assert abs(b.predicted_mean(30) - 7.38e-9) < 0.05e-9
+
 if __name__ == "__main__":
     main()
+
