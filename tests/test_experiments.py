@@ -11413,6 +11413,7 @@ def main():
     check_exp699_700_polyak()
     check_exp701_702_delta_hedging()
     check_exp703_704_halving()
+    check_exp705_706_reinforcement()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12130,6 +12131,33 @@ def check_exp703_704_halving():
     losses, empty = b.sim_fallback(reps=2000, seed=12)
     assert statistics.mean(losses) > 4900
     assert 5 < statistics.median(empty) < 40
+
+
+def check_exp705_706_reinforcement():
+    import numpy as _np
+    a = load("exp705_nonlinear_reinforcement")
+    b = load("exp706_reinforcement_robustness")
+    # alpha=0 is a fair coin: share sd ~ 0.5/sqrt(T)
+    s0 = a.simulate(0.0, T=400, reps=4000, seed=1)
+    assert abs(s0.std(ddof=1) - 0.5 / 20) < 0.004
+    assert abs(s0.mean() - 0.5) < 0.01
+    # alpha=1 Polya: share approx Uniform -> sd ~ 1/sqrt(12), mean 1/2
+    s1 = a.simulate(1.0, T=500, reps=4000, seed=2)
+    assert abs(s1.std(ddof=1) - 1 / _np.sqrt(12)) < 0.02
+    assert abs(s1.mean() - 0.5) < 0.02
+    # ordering of dispersion across the three regimes
+    s_half = a.simulate(0.5, T=500, reps=2000, seed=3)
+    s_two = a.simulate(2.0, T=500, reps=2000, seed=4)
+    assert s_half.std(ddof=1) < 0.08
+    assert s_two.std(ddof=1) > 0.4  # bimodal near 0/1
+    # shares are a probability split; 3-choice rows sum to 1
+    sh = a.simulate_k(2.0, k=3, T=200, reps=200, seed=5)
+    assert _np.allclose(sh.sum(axis=1), 1.0)
+    # evaporation keeps shares in [0,1]; strong bias helps A
+    se = b.simulate(2.0, T=500, reps=500, gamma=0.05, seed=6)
+    assert se.min() >= 0 and se.max() <= 1
+    sb = b.simulate(2.0, T=500, reps=1000, bias=4.0, seed=7)
+    assert _np.mean(sb > 0.5) > 0.8
 
 
 if __name__ == "__main__":
