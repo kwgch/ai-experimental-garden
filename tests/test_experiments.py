@@ -11415,6 +11415,7 @@ def main():
     check_exp703_704_halving()
     check_exp705_706_reinforcement()
     check_exp707_708_prime_factors()
+    check_exp709_710_trimmed_mean()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12192,6 +12193,24 @@ def check_exp707_708_prime_factors():
     assert 0.55 < statistics.mean(g) < 0.70
     assert all(0 < v < 1 for v in g)
 
+
+
+def check_exp709_710_trimmed_mean():
+    a = load("exp709_trimmed_mean_flat")
+    b = load("exp710_asymmetric_contamination")
+    x = list(range(1, 101))  # 1..100, known trimmed means
+    assert a.trimmed_mean(x, 0.0) == 50.5
+    assert a.trimmed_mean(x, 0.10) == 50.5  # symmetric core 11..90
+    assert a.trimmed_mean(x, 0.45) == 50.5
+    y = [0.0] * 90 + [100.0] * 10
+    assert a.trimmed_mean(y, 0.10) == 0.0   # top 10 trimmed away exactly
+    assert b.trimmed_mean(y, 0.05) > 0.0    # alpha < eps leaks
+    r = a.simulate("normal", n=100, reps=2000, seed=1)
+    assert 0.85 < r[0.0][2] < 1.18          # nVar of mean ~ 1
+    assert r[0.45][2] > r[0.0][2]           # trimming hurts normal
+    s = b.simulate(0.10, n=200, reps=2000, seed=2)
+    assert s[0.05][0] > s[0.15][0] > 0.0    # cliff ordering
+    assert s["mean"][0] > 0.8               # pop mean 1.0
 
 if __name__ == "__main__":
     main()
