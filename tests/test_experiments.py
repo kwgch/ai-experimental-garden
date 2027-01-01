@@ -11414,6 +11414,7 @@ def main():
     check_exp701_702_delta_hedging()
     check_exp703_704_halving()
     check_exp705_706_reinforcement()
+    check_exp707_708_prime_factors()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12158,6 +12159,38 @@ def check_exp705_706_reinforcement():
     assert se.min() >= 0 and se.max() <= 1
     sb = b.simulate(2.0, T=500, reps=1000, bias=4.0, seed=7)
     assert _np.mean(sb > 0.5) > 0.8
+
+
+def check_exp707_708_prime_factors():
+    a = load("exp707_largest_prime_factor")
+    b = load("exp708_prime_factor_structure")
+    # brute-force trial division cross-check on small N
+    def factors(n):
+        out = []
+        d = 2
+        while d * d <= n:
+            if n % d == 0:
+                out.append(d)
+                while n % d == 0:
+                    n //= d
+            d += 1 if d == 2 else 2
+        if n > 1:
+            out.append(n)
+        return out
+    spf, lpf, omega = a.sieve(500)
+    spf2, lpf_b, lpf2, omega_b, primes = b.sieve2(500)
+    for n in range(2, 501):
+        f = factors(n)
+        assert spf[n] == f[0] and lpf[n] == f[-1] and omega[n] == len(f)
+        assert lpf_b[n] == f[-1] and omega_b[n] == len(f)
+        assert lpf2[n] == (f[-2] if len(f) >= 2 else 0)
+    assert len(primes) == 95  # pi(500)
+    agg = a.aggregates(spf, lpf, omega, 500)
+    assert agg["spf_median"] == 2
+    assert 0.5 < agg["mean_log_ratio"] < 0.75
+    g = a.gem_max(reps=4000, seed=3)
+    assert 0.55 < statistics.mean(g) < 0.70
+    assert all(0 < v < 1 for v in g)
 
 
 if __name__ == "__main__":
