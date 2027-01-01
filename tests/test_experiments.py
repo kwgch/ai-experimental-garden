@@ -11419,6 +11419,7 @@ def main():
     check_exp711_712_farey()
     check_exp713_714_staffing()
     check_exp715_716_josephus()
+    check_exp717_718_spaced_repetition()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12258,6 +12259,27 @@ def check_exp713_714_staffing():
     rows = [b.row(R, 1.0) for R in (100.0, 10000.0)]
     assert all(0.19 < x["p_wait"] < 0.26 for x in rows)
     assert rows[1]["C_over_B"] > rows[0]["C_over_B"]
+
+def check_exp717_718_spaced_repetition():
+    import sys
+    sys.path.insert(0, str(EXP))
+    a = load("exp717_spaced_repetition")
+    b = load("exp718_spaced_sweep")
+    # structural invariant: geometric intervals sum to horizon, ratio exact
+    for r in (0.8, 1.0, 2.0, 3.0):
+        dts = a.intervals(r)
+        assert abs(sum(dts) - 180.0) < 1e-9
+        assert all(abs(dts[i+1]/dts[i] - r) < 1e-9 for i in range(len(dts)-1))
+    # known answer: alt always-double, sigma=0, r=1 -> S=7*2^6=448,
+    # final R = exp(-(180/7)/448) exactly for every item
+    finals, aucs, succ = a.simulate(1.0, n=50, seed=1, sigma=0.0, alt=True)
+    expect = math.exp(-(180.0/7.0)/448.0)
+    assert all(abs(f - expect) < 1e-12 for f in finals)
+    assert all(0.0 <= x <= 1.0 for x in aucs)
+    # degenerate: huge S0 -> recall near 1 even at r=1
+    finals, _, _ = a.simulate(1.0, n=200, seed=2, S0med=1e6, sigma=0.0)
+    assert min(finals) > 0.99
+
 
 def check_exp715_716_josephus():
     a = load("exp715_josephus")
