@@ -11442,6 +11442,7 @@ def main():
     check_exp757_758_simpson()
     check_exp759_760_monty()
     check_exp761_762_parrondo()
+    check_exp763_764_kac_ring()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12985,6 +12986,41 @@ def check_exp761_762_parrondo():
     assert abs(r["drift"] - exact) < 0.004, (r, exact)
     r2 = a.simulate("ABB", reps=300, T=4000, seed=6)
     assert abs(r2["drift"] - d) < 0.004, (r2, d)
+
+def check_exp763_764_kac_ring():
+    a = load("exp763_kac_ring")
+    # known answers: no flippers m=1; all flippers m=(-1)^t; one flipper m(N)=-1
+    assert a.magnetizations([False]*10, [1, 5, 10]) == {1: 1.0, 5: 1.0, 10: 1.0}
+    assert a.magnetizations([True]*10, [1, 2, 3]) == {1: -1.0, 2: 1.0, 3: -1.0}
+    assert a.magnetizations([True]+[False]*9, [10, 20]) == {10: -1.0, 20: 1.0}
+    # brute-force stepping vs window formula on random small rings
+    rng = random.Random(763)
+    for _ in range(50):
+        n = 12
+        flippers = [rng.random() < 0.3 for _ in range(n)]
+        sigma = [1 if rng.random() < 0.5 else -1 for _ in range(n)]
+        init = sigma[:]
+        brute = {}
+        for t in range(1, 25):
+            # ball at site i came from i-1, crossed edge i-1
+            sigma = [sigma[i-1] * (-1 if flippers[i-1] else 1) for i in range(n)]
+            brute[t] = sum(sigma) / n
+        fast = a.magnetizations(flippers, list(range(1, 25)), init=init)
+        for t in range(1, 25):
+            assert abs(brute[t] - fast[t]) < 1e-12, (t, brute[t], fast[t])
+    # analytic sd vs exact enumeration over all flipper configs, N=10, mu=0.1, t=3
+    import itertools
+    n, mu, t = 10, 0.1, 3
+    mean = var = 0.0
+    for bits in itertools.product([0, 1], repeat=n):
+        w = mu**sum(bits) * (1-mu)**(n-sum(bits))
+        m = a.magnetizations([bool(b) for b in bits], [t])[t]
+        mean += w * m
+        var += w * m * m
+    var -= mean * mean
+    assert abs(mean - 0.8**3) < 1e-12
+    assert abs(var**0.5 - a.analytic_sd(n, mu, t)) < 1e-12
+
 
 if __name__ == "__main__":
     main()
