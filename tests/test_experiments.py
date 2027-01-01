@@ -11430,6 +11430,7 @@ def main():
     check_exp733_734_pi_windup()
     check_exp735_736_lpt()
     check_exp737_738_gauss_circle()
+    check_exp739_740_pooling()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12639,6 +12640,43 @@ def check_exp737_738_gauss_circle():
         assert n >= prev
         assert abs(n - 3.141592653589793 * R * R) < 10 * R
         prev = n
+
+
+def check_exp739_740_pooling():
+    a = load("exp739_dorfman_pooling")
+    b = load("exp740_pooling_sweep")
+    # known answers: E(p=0.01,k=10)=0.1+1-0.99^10; p=0 -> 1/k; p=1 -> 1/k+1
+    assert abs(a.expected(0.01, 10) - (0.1 + 1 - 0.99 ** 10)) < 1e-12
+    assert abs(a.expected(0.0, 7) - 1 / 7) < 1e-12
+    assert abs(a.expected(1.0, 7) - (1 / 7 + 1)) < 1e-12
+    assert a.optimal(0.01)[1] in (10, 11)
+    # beta-binomial: rho=0 reduces to independent; rho>0 raises P(all negative)
+    # at fixed marginal p (clustering), and marginal mean is preserved:
+    # E[#pos]=kp checked via P(all neg) monotonicity + simulation-free identity
+    # P(all neg) = prod (b+i)/(s+i) recomputed independently with gamma functions
+    import math as _m
+    for rho in (0.1, 0.2, 0.3):
+        s = (1 - rho) / rho; al, be = 0.01 * s, 0.99 * s; k = 11
+        via_gamma = _m.exp(_m.lgamma(be + k) - _m.lgamma(be)
+                           - _m.lgamma(s + k) + _m.lgamma(s))
+        assert abs(a.p_all_negative_bb(0.01, k, rho) - via_gamma) < 1e-10
+        assert a.p_all_negative_bb(0.01, k, rho) > 0.99 ** k
+    assert abs(a.p_all_negative_bb(0.01, 11, 0.0) - 0.99 ** 11) < 1e-12
+    # batch: mean identity 100 + 1100*q, median within sd of mean
+    mean, median, sd, p250 = a.batch_stats()
+    assert abs(mean - (100 + 1100 * (1 - 0.99 ** 11))) < 1e-9
+    assert abs(mean - median) < sd and 0 < p250 < 0.5
+    # binary splitting known answers: all negative -> 1 test; single member -> 1;
+    # one positive in 4 -> root + both halves + ... enumerated by hand = 5
+    assert b.split_tests([False] * 16) == 1
+    assert b.split_tests([True]) == 1
+    assert b.split_tests([True, False, False, False]) == 5
+    assert b.split_tests([True] * 4) == 7  # full binary tree, 2*4-1 nodes
+    # dilution: singleton sensitivity decreases in k, equals indiv at k=1
+    ind, sing1, _ = b.dilution(k=1, reps=2000)
+    assert abs(sing1 - ind) < 1e-12
+    _, sing11, miss11 = b.dilution(k=11, reps=20000)
+    assert sing11 < ind - 0.15 and 0.15 < miss11 < 0.5
 
 
 if __name__ == "__main__":
