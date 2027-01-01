@@ -11426,6 +11426,7 @@ def main():
     check_exp725_726_lt_fountain()
     check_exp727_728_stern()
     check_exp729_730_apportionment()
+    check_exp731_732_aic_bic()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12512,6 +12513,39 @@ def check_exp729_730_apportionment():
         assert a.gallagher(shares, alloc, 12) >= 0.0
     # exact-proportional votes give zero Gallagher under Hare
     assert a.gallagher([0.5, 0.3, 0.2], [5, 3, 2], 10) == 0.0
+
+
+def check_exp731_732_aic_bic():
+    sys.path.insert(0, str(EXP))
+    a = load("exp731_aic_bic")
+    b = load("exp732_aic_bic_sweep")
+    # rss_from_parts: monotone decreasing, rss[8]=q, rss[0]=q+sum(parts)
+    parts = [float(j + 1) for j in range(8)]
+    rss = a.rss_from_parts(100.0, parts)
+    assert rss[8] == 100.0 and rss[0] == 100.0 + sum(parts)
+    assert all(rss[k] >= rss[k + 1] for k in range(8))
+    # known-answer selection: huge RSS drops up to k=3, flat after -> k=3
+    rss2 = a.rss_from_parts(192.0, [10000.0, 5000.0, 1000.0, 0.1, 0.1, 0.1, 0.1, 0.1])
+    assert a.select(rss2, 2.0) == 3
+    assert a.select(rss2, math.log(200)) == 3
+    # no signal at all -> k=0 under both penalties
+    rss3 = a.rss_from_parts(192.0, [0.01] * 8)
+    assert a.select(rss3, 2.0) == 0 and a.select(rss3, math.log(200)) == 0
+    # sweep module agrees with main module on the same rss at n=200
+    rng = random.Random(731)
+    for _ in range(200):
+        q = rng.gammavariate(96, 2.0)
+        p = [(rng.gauss(0, 1) + m) ** 2 for m in
+             [math.sqrt(200) * x for x in a.BETA]]
+        r = a.rss_from_parts(q, p)
+        assert b.select(r, 200, 2.0) == a.select(r, 2.0)
+        assert b.select(r, 200, math.log(200)) == a.select(r, math.log(200))
+    # orthogonal design columns are orthonormal
+    cols = a.orthogonal_design(random.Random(7))
+    for i in range(8):
+        assert abs(sum(x * x for x in cols[i]) - 1.0) < 1e-9
+        for j in range(i + 1, 8):
+            assert abs(sum(x * y for x, y in zip(cols[i], cols[j]))) < 1e-9
 
 
 if __name__ == "__main__":
