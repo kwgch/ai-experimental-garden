@@ -11452,6 +11452,7 @@ def main():
     check_exp777_778_priority_queue()
     check_exp779_780_overshoot()
     check_exp781_782_set_cover()
+    check_exp783_784_abundancy()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13309,6 +13310,32 @@ def check_exp781_782_set_cover():
     assert __import__("functools").reduce(int.__or__, eff, 0) == full12
     assert all(not (x | y == y) for i, x in enumerate(eff)
                for j, y in enumerate(eff) if i != j)
+
+def check_exp783_784_abundancy():
+    sys.path.insert(0, str(EXP))
+    a = load("exp783_abundancy")
+    sigma, omega, v2, sqfree = a.sieve(2000)
+    # known answers: sigma(12)=28, perfect 6/28/496, smallest odd abundant 945
+    assert sigma[12] == 28 and sigma[6] == 12 and sigma[28] == 56 and sigma[496] == 992
+    assert sigma[945] > 2 * 945 and all(sigma[n] <= 2 * n for n in range(1, 945, 2))
+    # independent brute-force sigma / omega / v2 / squarefree for n<=300
+    for n in range(1, 301):
+        assert sigma[n] == sum(d for d in range(1, n + 1) if n % d == 0)
+        fac = {}
+        m = n
+        for d in range(2, n + 1):
+            while m % d == 0:
+                fac[d] = fac.get(d, 0) + 1
+                m //= d
+        assert omega[n] == len(fac)
+        assert v2[n] == fac.get(2, 0)
+        assert sqfree[n] == (1 if all(e == 1 for e in fac.values()) else 0)
+    # invariant: prime powers are never abundant; mean identity at N=2000
+    assert all(sigma[p] < 2 * p for p in range(2, 2000)
+               if all(p % d for d in range(2, int(p ** 0.5) + 1)))
+    ident = sum((2000 // d) / d for d in range(1, 2001)) / 2000
+    assert abs(sum(sigma[n] / n for n in range(1, 2001)) / 2000 - ident) < 1e-9
+
 
 if __name__ == "__main__":
     main()
