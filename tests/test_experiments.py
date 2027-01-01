@@ -11450,6 +11450,7 @@ def main():
     check_exp773_774_prime_gaps()
     check_exp775_776_loss_insensitivity()
     check_exp777_778_priority_queue()
+    check_exp779_780_overshoot()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13254,6 +13255,26 @@ def check_exp777_778_priority_queue():
     # aging cannot make low wait worse than plain priority on same seed scale
     wa = a.simulate([0.5, 0.4], n=60000, seed=3, aging=10.0)
     assert sum(wa[1]) / len(wa[1]) < ml + 3
+
+
+def check_exp779_780_overshoot():
+    sys.path.insert(0, str(EXP))
+    a = load("exp779_first_passage_overshoot")
+    import random as _r
+    rng = _r.Random(7)
+    # known answer: deterministic steps hit b exactly
+    Rs, Ts = a.run(lambda r, n: [1.0]*n, 100.0, 50, rng)
+    assert all(x == 0.0 for x in Rs) and all(t == 100 for t in Ts)
+    # lattice {0,2}: overshoot is 0 at even b, 1 at odd b (invariant)
+    Rs, _ = a.run(lambda r, n: [2.0 if r.random() < 0.5 else 0.0 for _ in range(n)], 101.0, 2000, rng)
+    assert all(x == 1.0 for x in Rs)
+    # exponential overshoot mean near 1 (memoryless), Pareto mean well above median
+    Rs, Ts = a.run(lambda r, n: [r.expovariate(1.0) for _ in range(n)], 100.0, 8000, rng)
+    m = sum(Rs)/len(Rs)
+    assert 0.85 < m < 1.15 and all(x >= 0 for x in Rs)
+    Rs, _ = a.run(lambda r, n: [1/3 * r.paretovariate(1.5) for _ in range(n)], 100.0, 8000, rng)
+    med = sorted(Rs)[len(Rs)//2]
+    assert sum(Rs)/len(Rs) > 3 * med
 
 
 if __name__ == "__main__":
