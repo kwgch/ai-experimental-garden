@@ -11417,6 +11417,7 @@ def main():
     check_exp707_708_prime_factors()
     check_exp709_710_trimmed_mean()
     check_exp711_712_farey()
+    check_exp713_714_staffing()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12230,6 +12231,32 @@ def check_exp711_712_farey():
     terms2, ts2, sums, left_d, pos = b.analyze(50)
     assert all(1.0 < s <= 2.0 for s in sums)                       # mediant exceeds N
     assert abs(b.corr([1.0, 2.0, 3.0], [2.0, 4.0, 6.0]) - 1.0) < 1e-12
+
+
+def check_exp713_714_staffing():
+    a = load("exp713_square_root_staffing")
+    b = load("exp714_staffing_scaling")
+    # known answers: M/M/1/1 loss R/(1+R); Erlang B(2,1)=0.2
+    assert abs(a.erlang_b(1, 3.0) - 0.75) < 1e-12
+    assert abs(a.erlang_b(2, 1.0) - 0.2) < 1e-12
+    assert abs(a.poisson_tail(1, 1.0) - (1 - math.exp(-1))) < 1e-12
+    # independent brute-force stationary sum vs Erlang C formula (small case)
+    c, R = 4, 2.5
+    pi = a.stationary(c, R, capacity=400)
+    p_wait_brute = sum(pi[c:])
+    assert abs(p_wait_brute - a.erlang_c(c, R)) < 1e-9
+    assert abs(sum(pi) - 1.0) < 1e-12
+    # mean busy = R exactly in stable infinite-queue system
+    r = a.analyze(110, 100.0)
+    assert abs(r["mean_busy"] - 100.0) < 1e-6
+    assert 0 < r["blocking"] < r["poisson_tail"] < r["p_wait"] < 1
+    # finite capacity M/M/1/1 loss equals Erlang B(1,R)
+    loss, _ = a.finite_capacity(1, 3.0, 0)
+    assert abs(loss - 0.75) < 1e-12
+    # square-root scaling: P(wait) roughly R-invariant at beta=1
+    rows = [b.row(R, 1.0) for R in (100.0, 10000.0)]
+    assert all(0.19 < x["p_wait"] < 0.26 for x in rows)
+    assert rows[1]["C_over_B"] > rows[0]["C_over_B"]
 
 if __name__ == "__main__":
     main()
