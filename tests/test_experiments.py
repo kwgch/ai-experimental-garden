@@ -11425,6 +11425,7 @@ def main():
     check_exp723_724_fiber_bundle()
     check_exp725_726_lt_fountain()
     check_exp727_728_stern()
+    check_exp729_730_apportionment()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12479,6 +12480,38 @@ def check_exp727_728_stern():
     out = a.analyze(12)
     assert out["sum_check"] == out["sum_formula"]
     assert 0 < out["p_gt_mean"] < 1 and out["count_eq1"] == 12
+
+
+
+def check_exp729_730_apportionment():
+    sys.path.insert(0, str(EXP))
+    a = load("exp729_apportionment")
+    # known-answer allocations (textbook example, votes 100/80/30, 5 seats)
+    v = [100.0, 80.0, 30.0]
+    assert a.dhondt(v, 5) == [3, 2, 0]
+    assert a.sainte_lague(v, 5) == [2, 2, 1]
+    assert a.hare_lr([0.5, 0.3, 0.2], 10) == [5, 3, 2]
+    # independent brute force: top-H quotients from the full quotient table
+    rng = random.Random(729)
+    for _ in range(200):
+        votes = [rng.random() + 0.01 for _ in range(5)]
+        for first, step, fn in ((1.0, 1.0, a.dhondt), (1.0, 2.0, a.sainte_lague),
+                                (1.4, 2.0, a.modified_sainte_lague)):
+            table = sorted(((votes[i] / (first + step * s), i)
+                            for i in range(5) for s in range(12)),
+                           reverse=True)[:12]
+            expect = [0] * 5
+            for _, i in table:
+                expect[i] += 1
+            assert fn(votes, 12) == expect
+        # structural invariants: seat total, bonus sum zero, Gallagher >= 0
+        alloc = a.hare_lr([x / sum(votes) for x in votes], 12)
+        assert sum(alloc) == 12
+        shares = [x / sum(votes) for x in votes]
+        assert abs(sum(al - 12 * s for al, s in zip(alloc, shares))) < 1e-9
+        assert a.gallagher(shares, alloc, 12) >= 0.0
+    # exact-proportional votes give zero Gallagher under Hare
+    assert a.gallagher([0.5, 0.3, 0.2], [5, 3, 2], 10) == 0.0
 
 
 if __name__ == "__main__":
