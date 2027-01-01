@@ -11444,6 +11444,7 @@ def main():
     check_exp761_762_parrondo()
     check_exp763_764_kac_ring()
     check_exp765_766_frobenius()
+    check_exp767_768_coupon()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13059,8 +13060,32 @@ def check_exp765_766_frobenius():
     assert r["wratio"] > r["ratio"]
 
 
+def check_exp767_768_coupon():
+    a = load("exp767_coupon_collector")
+    b = load("exp768_coupon_sweep")
+    # known answers: n=1 trivial, n=2 mean 3, var 2 (all from last stage)
+    assert a.mean_time(1) == 1.0 and a.var_time(1) == 0.0
+    assert abs(a.mean_time(2) - 3.0) < 1e-12
+    assert abs(a.var_time(2) - 2.0) < 1e-12
+    assert abs(a.last_var_share(2) - 1.0) < 1e-12
+    # partial collection endpoints and monotonicity
+    assert abs(b.partial_mean(100, 100) - a.mean_time(100)) < 1e-9
+    assert b.partial_mean(100, 90) < b.partial_mean(100, 99) < b.partial_mean(100, 100)
+    # distinct count: t=0 -> 0, large t -> n, increasing
+    assert b.distinct_mean(100, 0) == 0.0
+    assert b.distinct_mean(100, 100) < b.distinct_mean(100, 519) < 100
+    # zipf probs are a distribution, decreasing
+    zp = b.zipf_probs()
+    assert abs(sum(zp) - 1.0) < 1e-12
+    assert all(zp[i] > zp[i + 1] for i in range(len(zp) - 1))
+    # variance share decreases toward 6/pi^2 from above as n grows
+    assert a.last_var_share(10) > a.last_var_share(100) > a.last_var_share(1000) > 6 / math.pi**2
+
+
 if __name__ == "__main__":
     main()
+
+
 
 
 
