@@ -11453,6 +11453,7 @@ def main():
     check_exp779_780_overshoot()
     check_exp781_782_set_cover()
     check_exp783_784_abundancy()
+    check_exp785_786_signal()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13335,6 +13336,30 @@ def check_exp783_784_abundancy():
                if all(p % d for d in range(2, int(p ** 0.5) + 1)))
     ident = sum((2000 // d) / d for d in range(1, 2001)) / 2000
     assert abs(sum(sigma[n] / n for n in range(1, 2001)) / 2000 - ident) < 1e-9
+
+def check_exp785_786_signal():
+    sys.path.insert(0, str(EXP))
+    a = load("exp785_signal_wait")
+    # known answers: exact mean/median
+    assert a.exact(60, 0.5) == (7.5, 0.0)
+    assert abs(a.exact(60, 0.7)[0] - 14.7) < 1e-9 and abs(a.exact(60, 0.7)[1] - 12.0) < 1e-9
+    # independent numeric integration of wait over arrival phase
+    for r in (0.3, 0.5, 0.7, 0.9):
+        n = 60000
+        vals = sorted(a.wait(60 * i / n, 60, r * 60) for i in range(n))
+        assert abs(sum(vals) / n - a.exact(60, r)[0]) < 0.01
+        assert abs(vals[n // 2] - a.exact(60, r)[1]) < 0.01
+    # invariant: phi=0 second signal always green; phi=30, green arrivals
+    # at first signal wait 60-t at second (total not constant: exp786 miss)
+    b = load("exp786_signal_series")
+    for i in range(600):
+        t = 60 * i / 600
+        w1 = a.wait(t, 60, 30)
+        assert a.wait(t + w1, 60, 30) == 0
+        if t >= 30:
+            assert abs(w1 + a.wait(t + w1 + 30, 60, 30) - (60 - t)) < 1e-9
+    tot = b.two_signal(0, reps=20000)
+    assert abs(sum(tot) / len(tot) - 7.5) < 0.3
 
 
 if __name__ == "__main__":
