@@ -11424,6 +11424,7 @@ def main():
     check_exp721_722_rwre()
     check_exp723_724_fiber_bundle()
     check_exp725_726_lt_fountain()
+    check_exp727_728_stern()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12445,6 +12446,40 @@ def check_exp725_726_lt_fountain():
     cdf2 = [0.0, 0.0, 1.0] + [1.0] * 48
     r = a.one_trial(_random.Random(5), 50, 500, cdf2)
     assert not r["success"] and r["decoded_frac"] == 0.0 and r["initial_ripple"] == 0
+
+def check_exp727_728_stern():
+    import math as _math
+    sys.path.insert(0, str(EXP))
+    a = load("exp727_stern")
+    # known-answer prefix of Stern's diatomic series
+    assert a.stern_upto(10) == [0, 1, 1, 2, 1, 3, 2, 3, 1, 4, 3]
+    # independent implementation via Calkin-Wilf / continued-fraction-free
+    # matrix product on bits of n, cross-checked on small n
+    def stern_bits(n):
+        # pair (s(n), s(n+1)) from binary expansion, independent route
+        x, y = 0, 1
+        for bit in bin(n)[2:]:
+            if bit == "0":
+                y = x + y
+            else:
+                x = x + y
+        return x
+    s = a.stern_upto(500)
+    assert all(s[n] == stern_bits(n) for n in range(501))
+    # structural invariants: adjacent pairs coprime, sum formula, max=Fib
+    assert all(_math.gcd(s[n], s[n + 1]) == 1 for n in range(1, 500))
+    s_big = a.stern_upto(2 ** 11)
+    for k in range(1, 11):
+        v = s_big[1:2 ** k]
+        assert sum(v) == (3 ** k - 1) // 2
+    fib = [0, 1]
+    for _ in range(20):
+        fib.append(fib[-1] + fib[-2])
+    assert max(s_big[1:2 ** 10]) == fib[11]
+    out = a.analyze(12)
+    assert out["sum_check"] == out["sum_formula"]
+    assert 0 < out["p_gt_mean"] < 1 and out["count_eq1"] == 12
+
 
 if __name__ == "__main__":
     main()
