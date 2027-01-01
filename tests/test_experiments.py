@@ -11436,6 +11436,7 @@ def main():
     check_exp745_746_benford()
     check_exp747_748_bloom()
     check_exp749_750_publication_bias()
+    check_exp751_752_life_ash()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12819,6 +12820,45 @@ def check_exp749_750_publication_bias():
     # fisher SE shrinks with k and exceeds naive se/sqrt(k) (information loss)
     assert b.fisher_se(0.2, 0.1, 80) < b.fisher_se(0.2, 0.1, 20)
     assert b.fisher_se(0.2, 0.1, 20) > 0.1 / (20 ** 0.5)
+
+
+def check_exp751_752_life_ash():
+    a = load("exp751_life_ash")
+    b = load("exp752_life_ash_scaling")
+    W = H = 16
+    stride = W + 2
+    def cells_state(cells):
+        s = 0
+        for y, x in cells:
+            s |= 1 << (y * stride + x + 1)
+        return s
+    # block is a still life; blinker has period 2
+    block = cells_state([(5,5),(5,6),(6,5),(6,6)])
+    assert a.step_dead(block, W, H, a.LIFE_B, a.LIFE_S) == block
+    blinker = cells_state([(5,5),(5,6),(5,7)])
+    b1 = a.step_dead(blinker, W, H, a.LIFE_B, a.LIFE_S)
+    assert b1 == cells_state([(4,6),(5,6),(6,6)])
+    assert a.step_dead(b1, W, H, a.LIFE_B, a.LIFE_S) == blinker
+    # glider translates by (1,1) after 4 generations
+    glider = cells_state([(2,3),(3,4),(4,2),(4,3),(4,4)])
+    g = glider
+    for _ in range(4):
+        g = a.step_dead(g, W, H, a.LIFE_B, a.LIFE_S)
+    assert g == cells_state([(3,4),(4,5),(5,3),(5,4),(5,5)])
+    # mean-field fixed point and collapse of p=0.8
+    assert abs(a.mean_field(0.446374) - 0.446374) < 1e-5
+    p = 0.8
+    for _ in range(50):
+        p = a.mean_field(p)
+    assert p < 1e-6
+    # Day & Night complement symmetry on a torus (exact invariant)
+    rng = random.Random(751752)
+    for _ in range(5):
+        s = rng.getrandbits(64)
+        comp = s ^ ((1 << 64) - 1)
+        lhs = b.step_torus(comp, 8, 8, b.DN_B, b.DN_S)
+        rhs = b.step_torus(s, 8, 8, b.DN_B, b.DN_S) ^ ((1 << 64) - 1)
+        assert lhs == rhs
 
 
 if __name__ == "__main__":
