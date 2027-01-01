@@ -11428,6 +11428,7 @@ def main():
     check_exp729_730_apportionment()
     check_exp731_732_aic_bic()
     check_exp733_734_pi_windup()
+    check_exp735_736_lpt()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12579,7 +12580,33 @@ def check_exp733_734_pi_windup():
     assert abs(peak - mn["peak"]) < 1e-9, (peak, mn["peak"])
 
 
+
+def check_exp735_736_lpt():
+    a = load("exp735_lpt_scheduling")
+    b = load("exp736_lpt_sweep")
+    # known answers: LPT worst case [3,3,2,2,2] -> 7 vs OPT 6
+    assert a.lpt_makespan([3, 3, 2, 2, 2]) == 7
+    assert a.opt_makespan2([3, 3, 2, 2, 2]) == 6
+    assert b.lpt_makespan([3, 3, 2, 2, 2]) == 7
+    # constant jobs parity: n=21 -> 11, n=20 -> 10, LPT optimal
+    assert a.opt_makespan2([1] * 21) == 11 == a.lpt_makespan([1] * 21)
+    assert a.opt_makespan2([1] * 20) == 10 == a.lpt_makespan([1] * 20)
+    # independent brute-force subset enumeration cross-check
+    rng = random.Random(735)
+    for _ in range(200):
+        jobs = [rng.randint(1, 50) for _ in range(12)]
+        total = sum(jobs)
+        brute = min(max(s, total - s) for mask in range(1 << 12)
+                    for s in [sum(j for i, j in enumerate(jobs) if mask >> i & 1)])
+        assert a.opt_makespan2(jobs) == brute
+        assert b.opt_makespan2(jobs) == brute
+        # structural invariants: OPT <= LPT <= 7/6 OPT (m=2 bound), OPT >= ceil(total/2)
+        assert a.opt_makespan2(jobs) <= a.lpt_makespan(jobs)
+        assert a.lpt_makespan(jobs) * 6 <= a.opt_makespan2(jobs) * 7
+        assert a.opt_makespan2(jobs) >= -(-total // 2)
+
 if __name__ == "__main__":
     main()
+
 
 
