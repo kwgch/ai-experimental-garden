@@ -11420,6 +11420,7 @@ def main():
     check_exp713_714_staffing()
     check_exp715_716_josephus()
     check_exp717_718_spaced_repetition()
+    check_exp719_720_coalescent()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12302,6 +12303,47 @@ def check_exp715_716_josephus():
     assert len(fr) == 200 and all(0 <= f < 1 for f in fr)
 
 
+def check_exp719_720_coalescent():
+    a = load("exp719_coalescent")
+    b = load("exp720_bottleneck")
+    rng = random.Random(719)
+    # known answer n=2: both external branches equal TMRCA=T2,
+    # ext_total = total = 2*TMRCA
+    for _ in range(20):
+        r = a.simulate_one(2, rng)
+        assert r["leaf_durations"] == [r["tmrca"], r["tmrca"]]
+        assert abs(r["ext_total"] - 2 * r["tmrca"]) < 1e-12
+        assert abs(r["total"] - 2 * r["tmrca"]) < 1e-12
+        assert r["t2"] == r["tmrca"]
+    # structural invariants: n leaf durations, ext_total = sum of them,
+    # total >= ext_total, max_ext is the largest leaf duration
+    for n in (3, 10, 50):
+        r = a.simulate_one(n, rng)
+        assert len(r["leaf_durations"]) == n
+        assert abs(r["ext_total"] - sum(r["leaf_durations"])) < 1e-9
+        assert r["total"] >= r["ext_total"] > 0
+        assert r["max_ext"] == max(r["leaf_durations"]) <= r["tmrca"]
+    assert a.yule_height(2, rng) > 0
+    # time transforms: known values and monotonicity
+    assert abs(b.map_time(0.05, "recent10") - 0.005) < 1e-12
+    assert abs(b.map_time(0.2, "recent10") - 0.11) < 1e-12
+    assert abs(b.map_time(0.05, "recent100") - 0.0005) < 1e-12
+    assert abs(b.map_time(2.0, "ancient10") - 1.1) < 1e-12
+    assert b.map_time(0.5, "ancient10") == 0.5
+    for kind in ("none", "recent10", "recent100", "ancient10"):
+        xs = [i / 50 for i in range(201)]
+        ys = [b.map_time(x, kind) for x in xs]
+        assert all(y2 >= y1 for y1, y2 in zip(ys, ys[1:]))
+    # identity transform cross-check against exp719-style bookkeeping:
+    # ext_total = sum of merge times, total = sum k*dt
+    iv, mt, tm = b.genealogy(30, rng)
+    s = b.score(iv, mt, tm, "none")
+    assert len(mt) == 30 and abs(s["ext_total"] - sum(mt)) < 1e-9
+    assert abs(s["total"] - sum(k * dt for k, _, dt in iv)) < 1e-9
+    assert abs(s["tmrca"] - tm) < 1e-12
+
+
 if __name__ == "__main__":
     main()
+
 
