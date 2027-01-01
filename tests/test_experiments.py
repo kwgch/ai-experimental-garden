@@ -11445,6 +11445,7 @@ def main():
     check_exp763_764_kac_ring()
     check_exp765_766_frobenius()
     check_exp767_768_coupon()
+    check_exp769_770_lotka_volterra()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13082,8 +13083,37 @@ def check_exp767_768_coupon():
     assert a.last_var_share(10) > a.last_var_share(100) > a.last_var_share(1000) > 6 / math.pi**2
 
 
+def check_exp769_770_lotka_volterra():
+    a = load("exp769_lotka_volterra")
+    b = load("exp770_stochastic_lv")
+    # known answers: equilibrium and linear period
+    assert a.equilibrium() == (20.0, 10.0)
+    assert abs(a.linear_period() - 2 * math.pi / math.sqrt(1.5)) < 1e-12
+    # invariant: RK4 conserves V along an orbit; time-average of x is eq value
+    ts, xs, ys = a.orbit(2.0)
+    v0 = a.conserved(xs[0], ys[0])
+    assert max(abs(a.conserved(x, y) - v0) for x, y in zip(xs[::50], ys[::50])) < 1e-6
+    st = a.time_stats(2.0)
+    assert abs(st["x_mean"] - 20.0) < 0.01
+    # period grows with amplitude; trough deepens
+    assert a.period_of(1.05) < a.period_of(2.0) < a.period_of(4.0)
+    assert a.time_stats(4.0)["x_min"] < a.time_stats(2.0)["x_min"]
+    # Euler drift positive and roughly first order; RK4 drift far smaller
+    assert a.euler_drift(0.02) > a.euler_drift(0.01) > 0
+    assert abs(a.rk4_drift(0.05)) < 1e-5
+    # stochastic: huge Omega over short time almost never goes extinct;
+    # tiny Omega at large amplitude usually does. Fixed seeds.
+    s_big = b.extinction_stats(50, 1.5, 10.0, 20, 123)
+    assert s_big["p_extinct"] == 0.0
+    s_small = b.extinction_stats(1, 4.0, 30.0, 60, 456)
+    assert s_small["p_extinct"] > 0.5
+    # log-coordinate Euler drift is a different number from plain Euler
+    assert abs(b.log_euler_drift(0.02) - b.euler_drift(0.02)) > 1e-4
+
+
 if __name__ == "__main__":
     main()
+
 
 
 
