@@ -11416,6 +11416,7 @@ def main():
     check_exp705_706_reinforcement()
     check_exp707_708_prime_factors()
     check_exp709_710_trimmed_mean()
+    check_exp711_712_farey()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12211,6 +12212,24 @@ def check_exp709_710_trimmed_mean():
     s = b.simulate(0.10, n=200, reps=2000, seed=2)
     assert s[0.05][0] > s[0.15][0] > 0.0    # cliff ordering
     assert s["mean"][0] > 0.8               # pop mean 1.0
+
+
+def check_exp711_712_farey():
+    a = load("exp711_farey_gaps")
+    b = load("exp712_farey_structure")
+    # known Farey sequence of order 5
+    assert a.farey(5) == [(0,1),(1,5),(1,4),(1,3),(2,5),(1,2),(3,5),(2,3),(3,4),(4,5),(1,1)]
+    # brute-force cross-check: all reduced fractions with denom<=12, sorted
+    from fractions import Fraction
+    brute = sorted({Fraction(p, q) for q in range(1, 13) for p in range(q + 1)})
+    assert [(f.numerator, f.denominator) for f in brute] == a.farey(12)
+    terms, ts, denoms = a.gap_stats(50)
+    assert all(t > 0 for t in ts)
+    assert abs(sum(ts) / 2500 - 1.0) < 1e-9   # gaps t/N^2 tile [0,1]
+    assert min(ts) > 0.99 and max(ts) == 50.0                      # floor and endpoint max
+    terms2, ts2, sums, left_d, pos = b.analyze(50)
+    assert all(1.0 < s <= 2.0 for s in sums)                       # mediant exceeds N
+    assert abs(b.corr([1.0, 2.0, 3.0], [2.0, 4.0, 6.0]) - 1.0) < 1e-12
 
 if __name__ == "__main__":
     main()
