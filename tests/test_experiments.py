@@ -11434,6 +11434,7 @@ def main():
     check_exp741_742_restart()
     check_exp743_744_spacings()
     check_exp745_746_benford()
+    check_exp747_748_bloom()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12768,6 +12769,35 @@ def check_exp745_746_benford():
     # integer-decade truncation is exactly Benford; half decade is not
     assert a.tv(b.truncated_loguniform_probs(2)) < 1e-12
     assert b.truncated_loguniform_probs(0.5)[8] == 0.0
+
+
+def check_exp747_748_bloom():
+    a = load("exp747_bloom")
+    b = load("exp748_bloom_sweep")
+    rng = random.Random(747748)
+    # known answers: theory FP at b=8,k=6 and fill; optimal k near b*ln2
+    assert abs(a.theory_fp(6, 8) - 0.021577141463219263) < 1e-12
+    assert abs(a.theory_fill(6, 8) - 0.5276334472589853) < 1e-12
+    ks = min(range(1, 13), key=lambda k: a.theory_fp(k, 8))
+    assert ks in (5, 6)
+    # structural invariant: no false negatives before deletion, members all found
+    bits, members = a.build(8000, 1000, 6, rng)
+    assert all(all(bits[p] for p in pos) for pos in members)
+    assert 0 < sum(bits) < 8000
+    # independent check: exact fill expectation via occupancy formula
+    # E[set bits] = m*(1-(1-1/m)^(k*n)); compare with theory_fill approx
+    m, n, k = 8000, 1000, 6
+    exact_fill = 1 - (1 - 1 / m) ** (k * n)
+    assert abs(exact_fill - a.theory_fill(k, m / n)) < 0.001
+    # counting Bloom: deletion never creates false negatives (invariant)
+    for _ in range(3):
+        fn, fp = b.counting_bloom(8000, 1000, 6, 100, 2000, rng)
+        assert fn == 0.0 and 0 <= fp < 0.1
+    # biased sampler stays in range and concentrates on low indices
+    sampler = a.BiasedSampler(1000, 0.5)
+    draws = [sampler.draw(rng) for _ in range(20000)]
+    assert all(0 <= d < 1000 for d in draws)
+    assert statistics.fmean(draws) < 400  # uniform would be ~500, theory ~333
 
 
 if __name__ == "__main__":
