@@ -11438,6 +11438,7 @@ def main():
     check_exp749_750_publication_bias()
     check_exp751_752_life_ash()
     check_exp753_754_miller_rabin()
+    check_exp755_756_nasch()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12889,6 +12890,33 @@ def check_exp753_754_miller_rabin():
         assert a.is_prime(n) == b.is_prime(n)
     # omega/phi known answer: 561=3*11*17, phi=320
     assert b.omega_and_phi(561) == (3, 320)
+
+
+def check_exp755_756_nasch():
+    a = load("exp755_nasch_traffic")
+    b = load("exp756_nasch_sweep")
+    # single car, p=0: accelerates 1,2,3,4,5,5,... on a large ring
+    rng = random.Random(1)
+    pos, vel = [0], [0]
+    seq = []
+    for _ in range(7):
+        pos, vel = a.step(pos, vel, 100, 5, 0.0, rng)
+        seq.append(vel[0])
+    assert seq == [1, 2, 3, 4, 5, 5, 5], seq
+    # full ring: no car can ever move
+    r = a.run(20, 1.0, 5, 0.3, seed=3, burn=10, meas=10)
+    assert r["vbar"] == 0.0 and r["stopped"] == 1.0
+    # car count conserved and positions distinct after steps (invariant)
+    rng = random.Random(755756)
+    pos = sorted(rng.sample(range(50), 15)); vel = [0]*15
+    for _ in range(200):
+        pos, vel = a.step(pos, vel, 50, 5, 0.3, rng)
+        assert len(set(pos)) == 15 and pos == sorted(pos)
+        assert all(0 <= v <= 5 for v in vel)
+    # independent implementations agree statistically at rho0.2
+    ra = a.aggregate(200, 0.2, 5, 0.3, 6, 4242)
+    rb = b.aggregate(200, 0.2, 5, 0.3, 6, 9999)
+    assert abs(ra["vbar"] - rb["vbar"]) < 0.6, (ra, rb)
 
 
 if __name__ == "__main__":
