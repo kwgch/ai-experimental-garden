@@ -11432,6 +11432,8 @@ def main():
     check_exp737_738_gauss_circle()
     check_exp739_740_pooling()
     check_exp741_742_restart()
+    check_exp743_744_spacings()
+    check_exp745_746_benford()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12738,6 +12740,34 @@ def check_exp743_744_spacings():
     g_small = statistics.fmean(a.gem_max(0.5, rng4) for _ in range(2000))
     g_large = statistics.fmean(a.gem_max(5.0, rng4) for _ in range(2000))
     assert 0.5 < g_small <= 1.0 and g_large < g_small
+
+
+def check_exp745_746_benford():
+    a = load("exp745_benford")
+    b = load("exp746_benford_sweep")
+    # known answers: Benford P1, leading digit extraction incl. sub-1 values
+    assert abs(a.BENFORD[0] - 0.3010299956639812) < 1e-12
+    assert abs(sum(a.BENFORD) - 1.0) < 1e-12
+    for x, d in [(1.0, 1), (9.99, 9), (0.034, 3), (250.0, 2), (0.999, 9)]:
+        assert a.leading_digit(x) == d
+    # structural invariants: all exact distributions normalize
+    for p in (a.exp_probs(1.0), a.exp_probs(3.0), a.pareto_probs(1.0),
+              a.pareto_probs(2.0, xmin=3.1622776601683795),
+              a.lognormal_probs(0.5), b.truncated_loguniform_probs(1.5)):
+        assert abs(sum(p) - 1.0) < 1e-6 and all(x >= 0 for x in p)
+    # independent brute force: numeric integration of exp density over
+    # digit intervals vs decade-sum CDF version
+    import math as _m
+    for d in (1, 5, 9):
+        tot = 0.0
+        for k in range(-4, 3):
+            lo, hi = d * 10.0 ** k, (d + 1) * 10.0 ** k
+            n = 2000
+            tot += sum(_m.exp(-(lo + (hi - lo) * (i + 0.5) / n)) for i in range(n)) * (hi - lo) / n
+        assert abs(tot - a.exp_probs(1.0)[d - 1]) < 1e-4
+    # integer-decade truncation is exactly Benford; half decade is not
+    assert a.tv(b.truncated_loguniform_probs(2)) < 1e-12
+    assert b.truncated_loguniform_probs(0.5)[8] == 0.0
 
 
 if __name__ == "__main__":
