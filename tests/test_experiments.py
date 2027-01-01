@@ -11451,6 +11451,7 @@ def main():
     check_exp775_776_loss_insensitivity()
     check_exp777_778_priority_queue()
     check_exp779_780_overshoot()
+    check_exp781_782_set_cover()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13276,6 +13277,38 @@ def check_exp779_780_overshoot():
     med = sorted(Rs)[len(Rs)//2]
     assert sum(Rs)/len(Rs) > 3 * med
 
+
+
+
+def check_exp781_782_set_cover():
+    sys.path.insert(0, str(EXP))
+    a = load("exp781_set_cover")
+    b = load("exp782_set_cover_sweep")
+    import itertools as _it
+    # known answer: trap instance optimum is 2 (the two halves), greedy worse
+    sets, full = b.trap_instance()
+    g, gains = a.greedy(sets, full)
+    opt, cap, _ = a.optimum(sets, full, g)
+    assert opt == 2 and not cap and g > opt and sum(gains) == 64
+    # independent brute force on small random instances vs branch-and-bound
+    rng = random.Random(11)
+    for _ in range(30):
+        n, m = 10, 14
+        inst = a.gen_instance(rng, n, m, 0.3)
+        full10 = (1 << n) - 1
+        brute = min(k for k in range(1, 8)
+                    if any(__import__("functools").reduce(int.__or__, combo, 0) == full10
+                           for combo in _it.combinations(inst, k)))
+        g10, _ = a.greedy(inst, full10)
+        opt10, cap10, _ = a.optimum(inst, full10, g10)
+        assert not cap10 and opt10 == brute and g10 >= opt10
+    # dominated removal preserves coverability and optimum (invariant)
+    inst = a.gen_instance(rng, 12, 40, 0.25)
+    full12 = (1 << 12) - 1
+    eff = a.remove_dominated(inst)
+    assert __import__("functools").reduce(int.__or__, eff, 0) == full12
+    assert all(not (x | y == y) for i, x in enumerate(eff)
+               for j, y in enumerate(eff) if i != j)
 
 if __name__ == "__main__":
     main()
