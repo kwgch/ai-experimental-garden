@@ -11421,6 +11421,7 @@ def main():
     check_exp715_716_josephus()
     check_exp717_718_spaced_repetition()
     check_exp719_720_coalescent()
+    check_exp721_722_rwre()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12342,6 +12343,39 @@ def check_exp719_720_coalescent():
     assert abs(s["total"] - sum(k * dt for k, _, dt in iv)) < 1e-9
     assert abs(s["tmrca"] - tm) < 1e-12
 
+
+
+def check_exp721_722_rwre():
+    import numpy as np
+    a = load("exp721_rwre")
+    # known answers: kappa(q=0.7)=1 (E rho=1 boundary), speed formula,
+    # kappa increasing in q, speed zero at/below boundary
+    assert abs(a.kappa(0.7) - 1.0) < 1e-6
+    assert a.kappa(0.55) < a.kappa(0.6) < a.kappa(0.65) < 1.0
+    assert abs(a.speed(0.8) - 0.10526315789473684) < 1e-9
+    assert a.speed(0.7) == 0.0 and a.speed(0.6) == 0.0
+    assert abs(a.speed(0.75) - 0.05) < 1e-9
+    # E rho^kappa = 1 defining equation, independently recomputed
+    for q in (0.55, 0.6, 0.65):
+        k = a.kappa(q)
+        assert abs(q * (3 / 7) ** k + (1 - q) * (7 / 3) ** k - 1) < 1e-9
+    # quenched hash: deterministic on revisit, in [0,1), fraction<q near q
+    seeds = np.arange(1, 20001, dtype=np.uint64) * np.uint64(1234567)
+    pos = np.zeros(20000, dtype=np.int64)
+    u1 = a.env_u(seeds, pos)
+    assert np.array_equal(u1, a.env_u(seeds, pos))
+    assert np.all((u1 >= 0) & (u1 < 1))
+    assert abs(float(np.mean(u1 < 0.6)) - 0.6) < 0.02
+    # different sites decorrelate: agreement of (u<0.5) near chance
+    u2 = a.env_u(seeds, pos + 1)
+    agree = float(np.mean((u1 < 0.5) == (u2 < 0.5)))
+    assert 0.47 < agree < 0.53
+    # homogeneous walk known answer: mean drift 2*pbar-1 per step
+    out = a.run(4000, 1000, [1000], seed=1, pbar=0.54)
+    assert abs(out[1000]["mean"] - 80) < 12
+    # stats invariants
+    st = a.stats(np.array([-2.0, 0.0, 3.0]))
+    assert st["median"] == 0.0 and abs(st["p_neg"] - 1 / 3) < 1e-12
 
 if __name__ == "__main__":
     main()
