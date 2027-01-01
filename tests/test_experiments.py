@@ -12712,6 +12712,34 @@ def check_exp741_742_restart():
     assert fr15["unfinished_frac"] == 0.0 and fr15["mean"] < 8.4
 
 
+def check_exp743_744_spacings():
+    a = load("exp743_circle_spacings")
+    rng = random.Random(1)
+    # structural invariant: spacings sum to 1, count = n, all positive
+    for n in (1, 2, 10, 100):
+        sp = a.spacings_uniform(n, rng)
+        assert len(sp) == n and abs(sum(sp) - 1.0) < 1e-9
+        assert all(x >= 0 for x in sp)
+    # known answer: harmonic numbers
+    assert abs(a.harmonic(1) - 1.0) < 1e-12
+    assert abs(a.harmonic(10) - 2.9289682539682538) < 1e-12
+    # independent implementation: Dirichlet(1) via normalized exponentials
+    # must match uniform-point spacings in distribution of max (mean H_n/n)
+    rng2 = random.Random(2)
+    m_dir = statistics.fmean(max(a.spacings_dirichlet(20, 1.0, rng2))
+                             for _ in range(20000))
+    rng3 = random.Random(3)
+    m_uni = statistics.fmean(max(a.spacings_uniform(20, rng3))
+                             for _ in range(20000))
+    assert abs(m_dir - a.harmonic(20) / 20) < 0.01
+    assert abs(m_uni - a.harmonic(20) / 20) < 0.01
+    # GEM max piece is in (0,1] and larger theta gives smaller max on average
+    rng4 = random.Random(4)
+    g_small = statistics.fmean(a.gem_max(0.5, rng4) for _ in range(2000))
+    g_large = statistics.fmean(a.gem_max(5.0, rng4) for _ in range(2000))
+    assert 0.5 < g_small <= 1.0 and g_large < g_small
+
+
 if __name__ == "__main__":
     main()
 
