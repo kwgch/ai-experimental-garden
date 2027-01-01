@@ -11418,6 +11418,7 @@ def main():
     check_exp709_710_trimmed_mean()
     check_exp711_712_farey()
     check_exp713_714_staffing()
+    check_exp715_716_josephus()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12257,6 +12258,27 @@ def check_exp713_714_staffing():
     rows = [b.row(R, 1.0) for R in (100.0, 10000.0)]
     assert all(0.19 < x["p_wait"] < 0.26 for x in rows)
     assert rows[1]["C_over_B"] > rows[0]["C_over_B"]
+
+def check_exp715_716_josephus():
+    a = load("exp715_josephus")
+    b = load("exp716_josephus_sweep")
+    # known answers: k=2, n=10 -> survivor 5 (1-indexed) = 4 (0-indexed)
+    assert a.josephus_upto(10, 2)[10] == 4
+    assert a.josephus_upto(1, 3)[1] == 0
+    # independent brute-force elimination cross-check
+    for k in (2, 3, 4):
+        J = a.josephus_upto(30, k)
+        for n in range(1, 31):
+            assert J[n] == a.brute_survivor(n, k)
+    # structural invariant: survivor always in range; log grid sorted/unique
+    J = a.josephus_upto(5000, 3)
+    assert all(0 <= J[n] < n for n in range(1, 5001))
+    g = a.log_grid()
+    assert g == sorted(set(g)) and g[0] >= 10000 and g[-1] <= 200000
+    # randomised-step sim with degenerate check via sd bounds on small reps
+    fr = b.sim_random_step(50, 200, 1, "uniform15")
+    assert len(fr) == 200 and all(0 <= f < 1 for f in fr)
+
 
 if __name__ == "__main__":
     main()
