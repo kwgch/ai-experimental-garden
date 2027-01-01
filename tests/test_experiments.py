@@ -11412,6 +11412,7 @@ def main():
     check_exp697_698_kepler()
     check_exp699_700_polyak()
     check_exp701_702_delta_hedging()
+    check_exp703_704_halving()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12105,6 +12106,30 @@ def check_exp701_702_delta_hedging():
     assert 0.35 < sd250 < 0.55 and sd50 > 1.7 * sd250
     # turnover grows with N
     assert _np.mean(res[250][1]) > _np.mean(res[50][1])
+
+
+def check_exp703_704_halving():
+    a = load("exp703_halving_vs_hedge")
+    b = load("exp704_halving_noise")
+    # pmf normalization even for large k (mode-start, no subnormal seed)
+    assert abs(sum(a.binom_pmf(1023)) - 1.0) < 1e-9
+    assert abs(sum(a.binom_pmf(3)) - 1.0) < 1e-12
+    # known answers: E[1]=0 (tie counted correct), E[3]=2/7 (self-loop e=0)
+    E = a.halving_dp(63)
+    assert E[1] == 0.0 and abs(E[3] - 2 / 7) < 1e-12
+    assert abs(E[63] - 1.8742) < 1e-3
+    # DP vs independent aggregate simulation
+    sim = a.sim_halving(63, 20000, seed=11)
+    assert abs(statistics.mean(sim) - E[63]) < 0.05
+    assert max(sim) <= 6  # log2(64) bound
+    # hedge approximation below the lnN/(1-e^-eta) bound, decreasing in eta
+    approx = [a.hedge_approx(eta) for eta in (0.1, 1.0, 3.0)]
+    assert approx[0] > approx[1] > approx[2] > 0
+    # noise follow-up invariants
+    assert abs(b.FALLBACK_RATE - 1023 / 1024 * 0.5) < 1e-12
+    losses, empty = b.sim_fallback(reps=2000, seed=12)
+    assert statistics.mean(losses) > 4900
+    assert 5 < statistics.median(empty) < 40
 
 
 if __name__ == "__main__":
