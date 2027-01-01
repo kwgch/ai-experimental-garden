@@ -11454,6 +11454,7 @@ def main():
     check_exp781_782_set_cover()
     check_exp783_784_abundancy()
     check_exp785_786_signal()
+    check_exp787_788_newsvendor()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13360,6 +13361,34 @@ def check_exp785_786_signal():
             assert abs(w1 + a.wait(t + w1 + 30, 60, 30) - (60 - t)) < 1e-9
     tot = b.two_signal(0, reps=20000)
     assert abs(sum(tot) / len(tot) - 7.5) < 0.3
+
+
+def check_exp787_788_newsvendor():
+    sys.path.insert(0, str(EXP))
+    a = load("exp787_newsvendor")
+    # known answer: sigma->0 profit = (p-c)*mu at q=mu
+    st = a.normal_stats(100, 1e-6, 100)
+    assert abs(st["profit"] - 600) < 0.01
+    # invariant: leftover - shortage = q - mu; emin + shortage = mu
+    for q in (60, 100, 107.6, 150):
+        st = a.normal_stats(100, 30, q)
+        assert abs((st["leftover"] - st["shortage"]) - (q - 100)) < 1e-9
+        assert abs(st["emin"] + st["shortage"] - 100) < 1e-9
+    # independent numeric integration of E[min] for normal via survival integral
+    from statistics import NormalDist as ND
+    nd = ND()
+    emin_num = a.integrate_emin(lambda t: nd.cdf((t - 100) / 30), 107.6)
+    # survival integral from 0 misses negative-demand mass (~0.0004); allow slack
+    assert abs(emin_num - a.normal_stats(100, 30, 107.6)["emin"]) < 0.05
+    # optimum is a max: neighbours worse
+    q, cf = a.q_opt(100, 30)
+    assert abs(cf - 0.6) < 1e-12
+    base = a.normal_stats(100, 30, q)["profit"]
+    for dq in (-5, -1, 1, 5):
+        assert a.normal_stats(100, 30, q + dq)["profit"] < base
+    b = load("exp788_newsvendor_sweep")
+    # cf gain symmetry spot check via independent module
+    assert abs(b.profit(100, 30, 100 + 30 * nd.inv_cdf(0.6)) - base) < 1e-9
 
 
 if __name__ == "__main__":
