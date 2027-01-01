@@ -11439,6 +11439,7 @@ def main():
     check_exp751_752_life_ash()
     check_exp753_754_miller_rabin()
     check_exp755_756_nasch()
+    check_exp757_758_simpson()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12919,8 +12920,31 @@ def check_exp755_756_nasch():
     assert abs(ra["vbar"] - rb["vbar"]) < 0.6, (ra, rb)
 
 
+
+def check_exp757_758_simpson():
+    a = load("exp757_simpson")
+    b = load("exp758_simpson_sweep")
+    # known answer: equal allocation -> aggregate diff = d exactly (collapsible)
+    assert abs(a.agg_diff([0.2, 0.8], [0.5, 0.5], [0.05, 0.05]) - 0.05) < 1e-12
+    # known answer: extreme allocation a=1/0 -> diff = d + (p1-p2)
+    assert abs(a.agg_diff([0.2, 0.8], [1.0, 0.0], [0.05, 0.05]) - (0.05 - 0.6)) < 1e-12
+    # equal baselines -> diff = d for any allocation (invariant)
+    for al in (0.1, 0.5, 0.9):
+        assert abs(a.agg_diff([0.4, 0.4], [al, 1 - al], [0.05, 0.05]) - 0.05) < 1e-12
+    # independent implementations agree on random inputs
+    rng = random.Random(757758)
+    for _ in range(200):
+        ps = [rng.uniform(0.1, 0.85) for _ in range(3)]
+        allocs = [rng.uniform(0.05, 0.95) for _ in range(3)]
+        ds = [rng.uniform(-0.1, 0.2) for _ in range(3)]
+        assert abs(a.agg_diff(ps, allocs, ds) - b.agg(ps, allocs, ds)) < 1e-12
+    # OR attenuation direction: marginal OR strictly between 1 and theta
+    o = a.or_attenuation(2.0, 20000, seed=1)
+    assert 1.0 < o["median"] < 2.0, o
+
 if __name__ == "__main__":
     main()
+
 
 
 
