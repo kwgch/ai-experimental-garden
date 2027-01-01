@@ -11443,6 +11443,7 @@ def main():
     check_exp759_760_monty()
     check_exp761_762_parrondo()
     check_exp763_764_kac_ring()
+    check_exp765_766_frobenius()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13020,6 +13021,42 @@ def check_exp763_764_kac_ring():
     var -= mean * mean
     assert abs(mean - 0.8**3) < 1e-12
     assert abs(var**0.5 - a.analytic_sd(n, mu, t)) < 1e-12
+
+
+def check_exp765_766_frobenius():
+    a = load("exp765_frobenius_measure")
+    b = load("exp766_frobenius_sweep")
+    # known answers
+    assert a.g_of(3, 5) == 7 and a.g_of(2, 3) == 1
+    assert b.frobenius_general((6, 9, 20))[0] == 43
+    assert b.frobenius_general((3, 5))[0] == 7
+    # brute-force DP vs Apery count / Dijkstra, small coins
+    def brute(coins, limit):
+        reach = [False] * (limit + 1)
+        reach[0] = True
+        for n in range(limit + 1):
+            if reach[n]:
+                for c in coins:
+                    if n + c <= limit:
+                        reach[n + c] = True
+        return reach
+    for coins in [(3, 5), (4, 7), (6, 9, 20), (4, 6, 9), (5, 7, 11)]:
+        g, frac = b.frobenius_general(coins)
+        reach = brute(coins, g + 50)
+        assert not reach[g] and all(reach[g + 1:g + 51]), (coins, g)
+        assert abs(frac - sum(reach[:g + 1]) / (g + 1)) < 1e-12
+        assert frac <= 0.5 + 1e-12  # pairing x <-> g-x invariant
+    for x, y in [(3, 5), (4, 7), (10, 21)]:
+        g = a.g_of(x, y)
+        reach = brute((x, y), g)
+        assert a.apery_count_le(x, y, g) == sum(reach)
+        assert abs(a.representable_fraction(x, y) - 0.5) < 1e-12
+    # weighted median toy + ordering symmetry at small N
+    assert a.weighted_median([(1, 1.0), (10, 1.0), (100, 1.0)]) == 10
+    r = a.stats(30)
+    assert abs(r["mean_diff_ordering"]) < 1e-12
+    assert r["frac_min"] == r["frac_max"] == 0.5
+    assert r["wratio"] > r["ratio"]
 
 
 if __name__ == "__main__":
