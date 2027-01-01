@@ -13470,6 +13470,42 @@ def check_exp793_794_partition():
     # corrected formula at n=30 (flip pairs: 2^n not 2^(n+1))
     assert abs(b.predicted_mean(30) - 7.38e-9) < 0.05e-9
 
+
+def check_exp795_796_large_deviation():
+    sys.path.insert(0, str(EXP))
+    a = load("exp795_large_deviation")
+    b = load("exp796_large_deviation_sweep")
+    # known answer: Bin(10, 0.5) P(S>=8) = (45+10+1)/1024
+    prob, cmean, cmed, atom = a.tail_exact(10, 0.5, 8)
+    assert abs(prob - 56 / 1024) < 1e-12
+    assert cmed == 0 and abs(atom - 45 / 56) < 1e-12
+    # full tail = 1, empty tail = 0-ish; D(a||a) = 0, Chernoff at a=p is 1
+    assert abs(a.tail_exact(20, 0.3, 0)[0] - 1.0) < 1e-9
+    assert a.rel_entropy(0.4, 0.4) == 0.0
+    assert abs(a.chernoff(100, 0.5, 0.5) - 1.0) < 1e-12
+    # heterogeneous DP vs brute-force enumeration on 12 coins
+    ps = [0.2, 0.8] * 6
+    pmf = b.hetero_pmf(ps)
+    assert abs(sum(pmf) - 1.0) < 1e-12
+    brute = [0.0] * 13
+    for mask in range(1 << 12):
+        pr, k = 1.0, 0
+        for i, p in enumerate(ps):
+            if (mask >> i) & 1:
+                pr *= p; k += 1
+            else:
+                pr *= 1 - p
+        brute[k] += pr
+    assert max(abs(x - y) for x, y in zip(pmf, brute)) < 1e-12
+    # Legendre rate of homogeneous coins equals rel_entropy
+    rate = b.legendre_rate([0.5] * 20, 0.7)
+    assert abs(rate - a.rel_entropy(0.7, 0.5)) < 1e-6
+    # invariant: Chernoff bound always above exact tail
+    for n, p, aa in [(25, 0.5, 0.72), (100, 0.5, 0.7), (100, 0.1, 0.3)]:
+        exact = a.tail_exact(n, p, int(round(aa * n)))[0]
+        assert a.chernoff(n, p, aa) > exact
+
+
 if __name__ == "__main__":
     main()
 
