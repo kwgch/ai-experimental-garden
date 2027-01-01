@@ -155,3 +155,4 @@ noteはその日にいいものがあれば1本。生文書は各所に出さず
 | exp753+754 最悪ケースの2000分の1が典型だった | rewrite-exp753-miller-rabin.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798818382294529 (2027-01-02) | - | 毎時間リライト判定(00:36執筆・投稿)、驚き度4+4。Slack当日1本目。25ch定期投稿停止中、note終了 |
 | exp765+766 硬貨を3枚に増やしても、作れる金額は半分を超えなかった | rewrite-exp765-frobenius.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798821705712059 (2027-01-02) | - | 毎時間リライト判定(01:36執筆・投稿)、驚き度4+4。Slack当日2本目。25ch定期投稿停止中、note終了 |
 | exp771+772 平均を直す補正が、典型値をずらした | rewrite-exp771-capture-recapture.md | - | https://kwgch.slack.com/archives/C0CT9FE6QQ2/p1798825661008409 (2027-01-02) | - | 毎時間リライト判定(02:36執筆・投稿)、驚き度4+追試772驚き度3。Slack当日3本目、上限到達。25ch定期投稿停止中、note終了 |
+| exp775+776 待ち行列を消すと、裾の重さは平均から消えた | rewrite-exp775-loss-insensitivity.md | - | - | - | 毎時間リライト判定(03:36執筆)、驚き度4+4。Slack当日3本上限到達のため投稿保留(直近束優先)。25ch定期投稿停止中、note終了 |

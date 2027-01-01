@@ -11449,6 +11449,7 @@ def main():
     check_exp771_772_capture_recapture()
     check_exp773_774_prime_gaps()
     check_exp775_776_loss_insensitivity()
+    check_exp777_778_priority_queue()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13228,6 +13229,31 @@ def check_exp775_776_loss_insensitivity():
     # M/G/1 deterministic wait near Pollaczek-Khinchine 4.5 at rho=0.9
     w = a.simulate_mg1_mean_wait(0.9, "det", 100000, 45)
     assert 3.5 < w < 5.5
+
+
+def check_exp777_778_priority_queue():
+    sys.path.insert(0, str(EXP))
+    a = load("exp777_priority_queue")
+    b = load("exp778_priority_sweep")
+    # known answers: Cobham formula and conservation law sum rho_i W_i = rho * W_fcfs
+    wh, wl = a.cobham([0.5, 0.4], [2, 2])
+    assert abs(wh - 1.8) < 1e-12 and abs(wl - 18.0) < 1e-12
+    assert abs(0.5 * wh + 0.4 * wl - 0.9 * 9.0) < 1e-12
+    # ratio low/high = 1/(1-rho_total) independent of share
+    for lh in (0.1, 0.3, 0.7, 0.85):
+        h, l = a.cobham([lh, 0.9 - lh], [2, 2])
+        assert abs(l / h - 10.0) < 1e-9
+    # small sim: priority separates, FCFS does not; waits are nonnegative
+    w = a.simulate([0.5, 0.4], n=60000, seed=3)
+    mh = sum(w[0]) / len(w[0]); ml = sum(w[1]) / len(w[1])
+    assert 1.2 < mh < 2.6 and 11 < ml < 27 and all(x >= 0 for x in w[0][:100])
+    # preemptive high class is isolated: response mean near 2 at rho_h=0.5
+    resp = b.simulate_preemptive([0.5, 0.4], n=60000, seed=4)
+    mr = sum(resp[0]) / len(resp[0])
+    assert 1.6 < mr < 2.5
+    # aging cannot make low wait worse than plain priority on same seed scale
+    wa = a.simulate([0.5, 0.4], n=60000, seed=3, aging=10.0)
+    assert sum(wa[1]) / len(wa[1]) < ml + 3
 
 
 if __name__ == "__main__":
