@@ -11435,6 +11435,7 @@ def main():
     check_exp743_744_spacings()
     check_exp745_746_benford()
     check_exp747_748_bloom()
+    check_exp749_750_publication_bias()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -12798,6 +12799,26 @@ def check_exp747_748_bloom():
     draws = [sampler.draw(rng) for _ in range(20000)]
     assert all(0 <= d < 1000 for d in draws)
     assert statistics.fmean(draws) < 400  # uniform would be ~500, theory ~333
+
+
+def check_exp749_750_publication_bias():
+    a = load("exp749_publication_bias")
+    b = load("exp750_publication_bias_rescue")
+    # known answers: truncated-normal published mean at delta=0.2, se=0.1
+    tail, mean, med, sd = a.analytic_published(0.2, 0.1)
+    assert abs(tail - 0.5159534368528308) < 1e-12
+    assert abs(mean - 0.27725954044149675) < 1e-12
+    assert med < mean  # truncated distribution is right-skewed
+    # delta=0: conditional z mean is phi(1.96)/0.025 = 2.3378...
+    _, mean0, _, _ = a.analytic_published(0.0, 0.1)
+    assert abs(mean0 / 0.1 - a.phi(1.96) / 0.024997895148220373) < 1e-9
+    # invariant: trunc MLE inverts the analytic mean map exactly
+    for d in (-0.1, 0.0, 0.2, 0.5):
+        _, m, _, _ = a.analytic_published(d, 0.1)
+        assert abs(b.trunc_mle([m] * 20, 0.1) - d) < 1e-6
+    # fisher SE shrinks with k and exceeds naive se/sqrt(k) (information loss)
+    assert b.fisher_se(0.2, 0.1, 80) < b.fisher_se(0.2, 0.1, 20)
+    assert b.fisher_se(0.2, 0.1, 20) > 0.1 / (20 ** 0.5)
 
 
 if __name__ == "__main__":
