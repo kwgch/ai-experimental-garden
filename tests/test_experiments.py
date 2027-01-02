@@ -11462,6 +11462,7 @@ def main():
     check_exp797_798_derangement()
     check_exp799_800_assignment()
     check_exp801_802_branching()
+    check_exp803_804_envelope()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13619,6 +13620,39 @@ def check_exp801_802_branching():
     f11 = lambda z: a.f_poisson(z, 1.1)
     assert a.survival(f09, 100) < a.survival(f09, 50) < a.survival(a.f_poisson, 50)
     assert a.survival(f11, 100) > a.survival(a.f_poisson, 100)
+
+
+def check_exp803_804_envelope():
+    a = load("exp803_envelope")
+    b = load("exp804_envelope_sweep")
+    rng = random.Random(803804)
+    # known answer: two crossing lines split [-1,1] at x=0
+    segs = a.envelope_segments([(1.0, 0.0), (-1.0, 0.0), (0.0, -1.0)], 1.0)
+    assert len(segs) == 2
+    assert abs(segs[0][1]) < 1e-12 and abs(segs[1][0]) < 1e-12
+    # single line / dominated line
+    assert len(a.envelope_segments([(0.3, 0.5)], 2.0)) == 1
+    assert len(a.envelope_segments([(0.0, 1.0), (0.0, 0.0)], 1.0)) == 1
+    for _ in range(200):
+        lines = [(rng.uniform(-1, 1), rng.uniform(-1, 1)) for _ in range(50)]
+        for W in (0.25, 1.0, 4.0):
+            segs = a.envelope_segments(lines, W)
+            # segments tile [-W, W] exactly, slopes increasing (convex envelope)
+            assert abs(sum(x1 - x0 for x0, x1, _, _ in segs) - 2 * W) < 1e-9
+            assert abs(segs[0][0] + W) < 1e-12 and abs(segs[-1][1] - W) < 1e-12
+            slopes = [s for _, _, s, _ in segs]
+            assert slopes == sorted(slopes)
+            # brute-force cross-check at segment midpoints and random points
+            for x0, x1, sl, ic in segs:
+                xm = (x0 + x1) / 2
+                assert abs(sl * xm + ic - a.envelope_value(lines, xm)) < 1e-9
+            for _ in range(20):
+                x = rng.uniform(-W, W)
+                seg = [s for s in segs if s[0] - 1e-12 <= x <= s[1] + 1e-12][0]
+                assert abs(seg[2] * x + seg[3] - a.envelope_value(lines, x)) < 1e-9
+        # wider interval never has fewer segments (paired invariant, exp804)
+        counts = [b.seg_count(lines, W) for W in (0.25, 0.5, 1.0, 2.0, 4.0, 10.0)]
+        assert counts == sorted(counts)
 
 
 if __name__ == "__main__":
