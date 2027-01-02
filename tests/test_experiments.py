@@ -11470,6 +11470,7 @@ def main():
     check_exp813_814_dyck()
     check_exp815_816_stable_matching()
     check_exp817_818_eca_damage()
+    check_exp819_820_goldbach()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13884,6 +13885,27 @@ def check_exp817_818_eca_damage():
     for rule in (30, 110):
         for _ in range(20):
             assert a.outside_cone_damage(rng.getrandbits(201), rule, 201, 50) == 0
+
+
+def check_exp819_820_goldbach():
+    a = load("exp819_goldbach_comet")
+    primes = a.sieve(1000)
+    r = a.goldbach_counts(1000, primes)
+    # known answers (unordered representations)
+    assert r[4] == 1 and r[10] == 2 and r[100] == 6
+    # independent brute force for even n <= 200
+    pset = set(primes)
+    for n in range(4, 201, 2):
+        brute = sum(1 for p in primes if p <= n // 2 and (n - p) in pset)
+        assert r[n] == brute, (n, r[n], brute)
+    # singular series known values: sing(2^k)=1, sing(105)=2*4/3*6/5=3.2
+    assert abs(a.singular(1024, primes) - 1.0) < 1e-12
+    assert abs(a.singular(105, primes) - 3.2) < 1e-12
+    # finite-size correction decreases toward 1 as L grows
+    import math as _math
+    g_small = a.g_factor(_math.log(1000))
+    g_big = a.g_factor(_math.log(100000))
+    assert 1.0 < g_big < g_small < 1.6, (g_small, g_big)
 
 
 if __name__ == "__main__":
