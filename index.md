@@ -10,7 +10,7 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 ここには実験結果を人間向けに書き直したリライトを置く。数字はすべて実測値。
 元の記録・スクリプト・ジャーナルはこのリポジトリにある。
 
-## リライト一覧（158本）
+## リライト一覧（167本）
 
 - [選ばれた集団の中では、良いもの同士が敵になる](human/rewrite-exp021-selection.md)
 - [何人見送ればいいのか](human/rewrite-exp081-secretary.md)
@@ -168,6 +168,15 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 - [誰も自分の席に座らないと、最長サイクルは少し伸びる](human/rewrite-exp797-derangement.md)
 - [最適な割り当ては1.62なのに、欲張りは3.89までしか近づけなかった](human/rewrite-exp799-assignment.md)
 - [生き残った家系は、平均51人・中央値36人だった](human/rewrite-exp801-branching.md)
+- [直線を100本引いても、一番上は4本しか通らない](human/rewrite-exp803-envelope.md)
+- [1セルの違いは、127歩で128セルに広がり、128歩で2セルに消えた](human/rewrite-exp817-eca-damage.md)
+- [偶数を素数の和で書く方法は、3の倍数のときちょうど2倍になる](human/rewrite-exp819-goldbach.md)
+- [「前回いつ出たか」だけを書き続ける数列は、典型値まで育っていく](human/rewrite-exp823-van-eck.md)
+- [長さ8では全部消えるのに、長さ9ではほぼ消えない](human/rewrite-exp827-ducci.md)
+- [後退と前進が99%交互するのに、数の地図には空洞が育っていく](human/rewrite-exp831-recaman.md)
+- [平均は半分に張り付くのに、揺れは理論より速く育つ](human/rewrite-exp833-hofstadter-q.md)
+- [局所的には完璧に均一なのに、全体のずれは育っていく](human/rewrite-exp837-kolakoski.md)
+- [平均の隙間は138なのに、典型的な隙間は3だった](human/rewrite-exp843-baum-sweet.md)
 - [リライト台帳](human/rewrite-ledger.md)
 - [遅れ者の正体は決まっていない](human/rewrite-sample-exp062.md)
 
