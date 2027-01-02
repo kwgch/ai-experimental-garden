@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-size="16" font-family="sans-serif">Hofstadter Q数列: 平均比は1/2、揺れのsdは理論より速く成長</text>
+<text x="40" y="56" font-size="13" font-family="sans-serif">ずれ eps の sd（dyadicブロック、対数軸）</text>
+<line x1="40" y1="250" x2="330" y2="250" stroke="#333"/>
+<rect x="70" y="191" width="55" height="59" fill="#2a7f62"/>
+<text x="97" y="185" font-size="13" text-anchor="middle" font-family="sans-serif">39.0</text>
+<text x="97" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">k=10</text>
+<rect x="160" y="111" width="55" height="139" fill="#b0b0b0"/>
+<text x="187" y="105" font-size="13" text-anchor="middle" font-family="sans-serif">約5470</text>
+<text x="187" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">線形化予言 k=19</text>
+<rect x="250" y="102" width="55" height="148" fill="#c0392b"/>
+<text x="277" y="96" font-size="13" text-anchor="middle" font-family="sans-serif">9095.5</text>
+<text x="277" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">実測 k=19</text>
+<text x="380" y="56" font-size="13" font-family="sans-serif">隣同士のずれの相関 lag1</text>
+<line x1="380" y1="250" x2="610" y2="250" stroke="#333"/>
+<rect x="410" y="150" width="55" height="100" fill="#b0b0b0"/>
+<text x="437" y="144" font-size="13" text-anchor="middle" font-family="sans-serif">-0.333</text>
+<text x="437" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">線形化</text>
+<rect x="510" y="125" width="55" height="125" fill="#c0392b"/>
+<text x="537" y="119" font-size="13" text-anchor="middle" font-family="sans-serif">-0.415</text>
+<text x="537" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">実測</text>
+<text x="40" y="292" font-size="11" font-family="sans-serif">成長指数 実測0.875 対 線形化0.79。平均比は0.500067（n=10万–20万）</text>
+</svg>

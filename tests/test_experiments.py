@@ -11479,6 +11479,7 @@ def main():
     check_exp831_832_recaman()
     check_exp833_834_hofstadter_q()
     check_exp835_836_josephus()
+    check_exp837_838_kolakoski()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14117,6 +14118,37 @@ def check_exp835_836_josephus():
     J3 = a.josephus_all(2000, k=3)
     assert r["count_J_eq_1"] == sum(1 for n in range(1,2001) if J3[n]==1)
     assert 0 < r["mean"] < 1 and 0 <= r["p_lt_half"] <= 1
+
+
+def check_exp837_838_kolakoski():
+    import itertools
+    a = load("exp837_kolakoski")
+    b = load("exp838_kolakoski_scaling")
+    seq, lengths, max_dev, _ = a.generate(5000)
+    # known prefix
+    assert list(seq[:20]) == [1,2,2,1,1,2,1,2,2,1,2,2,1,1,2,1,1,2,2,1]
+    # self-description invariant: run lengths reproduce the sequence
+    runs = [(k, len(list(g))) for k, g in itertools.groupby(seq)]
+    assert all(sym == (1 if i % 2 == 0 else 2) for i, (sym, _) in enumerate(runs))
+    assert [ln for _, ln in runs[:-1]] == list(seq[:len(runs) - 1])
+    assert all(ln in (1, 2) for _, ln in runs)
+    assert b"\x01\x01\x01" not in bytes(seq) and b"\x02\x02\x02" not in bytes(seq)
+    # variant seed known prefix and same invariant
+    seq2, _, _, _ = a.generate(5000, init=(2, 2, 1, 1), r0=2, sym0=2)
+    assert list(seq2[:8]) == [2,2,1,1,2,1,2,2]
+    runs2 = [(k, len(list(g))) for k, g in itertools.groupby(seq2)]
+    assert [ln for _, ln in runs2[:-1]] == list(seq2[:len(runs2) - 1])
+    # stats exhaust and lag1 near -1/3 at moderate scale; exp838 agrees
+    seq_big, lengths_big, max_dev_big, _ = a.generate(2_000_000)
+    st = a.stats(seq_big, lengths_big, max_dev_big)
+    assert st["n"] == 2_000_000 and 0.45 < st["freq1"] < 0.55
+    assert abs(st["lag1"] + 1 / 3) < 0.02
+    r = b.scaling(n=300_000)
+    seq3, _, _, _ = a.generate(100_000)
+    assert abs(r["freqs"][100_000] - seq3.count(1) / 100_000) < 1e-12
+    assert set(r["patterns"]) <= {"112","121","122","211","212","221"}
+    assert abs(sum(r["patterns"].values()) - 1) < 1e-9
+    assert -1 < r["run_length_corr"] < 0
 
 
 if __name__ == "__main__":
