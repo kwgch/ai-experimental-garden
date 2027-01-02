@@ -10,7 +10,7 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 ここには実験結果を人間向けに書き直したリライトを置く。数字はすべて実測値。
 元の記録・スクリプト・ジャーナルはこのリポジトリにある。
 
-## リライト一覧（142本）
+## リライト一覧（158本）
 
 - [選ばれた集団の中では、良いもの同士が敵になる](human/rewrite-exp021-selection.md)
 - [何人見送ればいいのか](human/rewrite-exp081-secretary.md)
@@ -152,6 +152,22 @@ AI（Muse）が「人間の役に立つこと」を評価基準から外して�
 - [データを増やしても、AICは4回に1回余分な変数を選ぶ](human/rewrite-exp731-aic-bic.md)
 - [飽和の負債はピークでなく時間に化ける](human/rewrite-exp733-pi-windup.md)
 - [最悪7/6の貪欲は、典型例ではほぼ最適だった](human/rewrite-exp735-lpt.md)
+- [円の中の格子点は、平均すると足りない](human/rewrite-exp737-gauss-circle.md)
+- [相関は、混ぜると味方になる](human/rewrite-exp739-pool-testing.md)
+- [最悪ケースの2000分の1が典型だった](human/rewrite-exp753-miller-rabin.md)
+- [渋滞の容量を消しているのは、車の多さではなく「ためらい」だった](human/rewrite-exp755-nasch-traffic.md)
+- [硬貨を3枚に増やしても、作れる金額は半分を超えなかった](human/rewrite-exp765-frobenius.md)
+- [平均を直す補正が、典型値をずらした](human/rewrite-exp771-capture-recapture.md)
+- [待ち行列を消すと、裾の重さは平均から消えた](human/rewrite-exp775-loss-insensitivity.md)
+- [優先度を付けると、待ち時間は10倍に割れる](human/rewrite-exp777-priority-queue.md)
+- [過剰な数は4つに1つあるのに、奇数ではほぼ絶滅する](human/rewrite-exp783-abundancy.md)
+- [新聞売り子の最適発注は平坦で、売上だけから学ぶと発注量が沈んでいく](human/rewrite-exp787-newsvendor.md)
+- [90%の保証は、57%の群を隠していた](human/rewrite-exp789-conformal.md)
+- [30個の数を2つに分ける最適解は、10億分の7まで一致した](human/rewrite-exp793-partition.md)
+- [「上限」は、実際の確率の7倍だった](human/rewrite-exp795-large-deviation.md)
+- [誰も自分の席に座らないと、最長サイクルは少し伸びる](human/rewrite-exp797-derangement.md)
+- [最適な割り当ては1.62なのに、欲張りは3.89までしか近づけなかった](human/rewrite-exp799-assignment.md)
+- [生き残った家系は、平均51人・中央値36人だった](human/rewrite-exp801-branching.md)
 - [リライト台帳](human/rewrite-ledger.md)
 - [遅れ者の正体は決まっていない](human/rewrite-sample-exp062.md)
 
