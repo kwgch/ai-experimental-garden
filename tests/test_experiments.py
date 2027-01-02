@@ -11465,6 +11465,7 @@ def main():
     check_exp803_804_envelope()
     check_exp805_806_permanent()
     check_exp807_808_inversions()
+    check_exp809_810_chord()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13731,6 +13732,44 @@ def check_exp807_808_inversions():
     # riffle a large is a permutation; exact sd formula spot values
     assert sorted(b.riffle_perm(rng, 50, 3)) == list(range(50))
     assert abs(b.exact_sd(100) - 167.8913) < 1e-3
+
+
+def check_exp809_810_chord():
+    import itertools
+    a = load("exp809_chord_crossings")
+    # known answers: noncrossing pairing 0, fully crossing (diameter-like) n=4 -> 6
+    x, deg, _ = a.crossings_and_degrees([1, 0, 3, 2, 5, 4, 7, 6])
+    assert x == 0 and deg == [0, 0, 0, 0]
+    x, deg, _ = a.crossings_and_degrees([4, 5, 6, 7, 0, 1, 2, 3])
+    assert x == 6 and deg == [3, 3, 3, 3]
+    # exact mean/var formulas vs full enumeration at n=5 (945 pairings)
+    def pairings(items):
+        if not items:
+            yield []
+            return
+        first = items[0]
+        for i in range(1, len(items)):
+            rest = items[1:i] + items[i + 1:]
+            for restp in pairings(rest):
+                yield [(first, items[i])] + restp
+    xs = []
+    for pairing in pairings(list(range(10))):
+        partner = [0] * 10
+        for p, q in pairing:
+            partner[p] = q
+            partner[q] = p
+        xs.append(a.crossings_and_degrees(partner)[0])
+    assert len(xs) == 945
+    assert abs(statistics.fmean(xs) - a.exact_mean(5)) < 1e-12
+    assert abs(statistics.pvariance(xs) - a.exact_var(5)) < 1e-9
+    # invariant: sum of degrees = 2X; random partner is an involution without fixed points
+    rng = random.Random(809810)
+    for _ in range(200):
+        partner = a.random_partner(rng, 15)
+        assert all(partner[partner[i]] == i and partner[i] != i for i in range(30))
+        x, deg, arcs = a.crossings_and_degrees(partner)
+        assert sum(deg) == 2 * x and len(arcs) == 15
+
 
 if __name__ == "__main__":
     main()
