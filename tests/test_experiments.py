@@ -11466,6 +11466,7 @@ def main():
     check_exp805_806_permanent()
     check_exp807_808_inversions()
     check_exp809_810_chord()
+    check_exp811_812_jackknife()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13769,6 +13770,35 @@ def check_exp809_810_chord():
         assert all(partner[partner[i]] == i and partner[i] != i for i in range(30))
         x, deg, arcs = a.crossings_and_degrees(partner)
         assert sum(deg) == 2 * x and len(arcs) == 15
+
+
+def check_exp811_812_jackknife():
+    a = load("exp811_jackknife_max")
+    b = load("exp812_jackknife_sweep")
+    xs = [0.11, 0.42, 0.37, 0.95, 0.63, 0.58, 0.80]
+    # closed form ((n-1)G/n)^2 vs brute-force delete-one jackknife of max
+    gap = max(xs) - sorted(xs)[-2]
+    assert abs(a.jackknife_var(xs, max) - a.jack_var_max_from_gap(gap, len(xs))) < 1e-15
+    # jackknife variance of the mean equals s^2/n exactly
+    assert abs(a.jackknife_var(xs, statistics.fmean)
+               - statistics.variance(xs) / len(xs)) < 1e-15
+    # exact ratio formulas at n=100 against hand-derived values
+    assert abs(a.exact_mean_ratio(100) - 1.979802) < 1e-6
+    assert abs(a.exact_median_ratio(100) - 0.486582) < 1e-6
+    # bootstrap weights are a probability distribution; atom at max
+    w = b.bootstrap_weights(100)
+    assert abs(sum(w) - 1.0) < 1e-12
+    assert abs(w[-1] - (1 - (99 / 100) ** 100)) < 1e-12
+    # bootstrap variance vs brute-force enumeration at n=3 (27 resamples)
+    small = [0.2, 0.5, 0.9]
+    import itertools
+    boot_maxes = [max(c) for c in itertools.product(small, repeat=3)]
+    assert abs(b.bootstrap_var(small) - statistics.pvariance(boot_maxes)) < 1e-12
+    # delete-d variance vs brute-force subsets at n=6, d=3
+    xs6 = [0.05, 0.31, 0.44, 0.62, 0.77, 0.91]
+    sub_maxes = [max(c) for c in itertools.combinations(xs6, 3)]
+    brute = (3 / 3) * statistics.pvariance(sub_maxes)
+    assert abs(b.delete_d_var(xs6, 3) - brute) < 1e-12
 
 
 if __name__ == "__main__":
