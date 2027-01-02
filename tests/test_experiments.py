@@ -10829,6 +10829,41 @@ def check_exp641_642_phase_retrieval():
     assert lam > 0
 
 
+
+def check_exp839_840_happy():
+    sys.path.insert(0, str(EXP))
+    a = load("exp839_happy_numbers")
+    b = load("exp840_happy_scaling")
+    # independent naive orbit implementation
+    def naive_happy(n):
+        seen = set()
+        while n != 1 and n not in seen:
+            seen.add(n)
+            n = sum(int(c) ** 2 for c in str(n))
+        return n == 1
+    known_le_100 = [1,7,10,13,19,23,28,31,32,44,49,68,70,79,82,86,91,94,97,100]
+    assert [n for n in range(1, 101) if naive_happy(n)] == known_le_100
+    r = a.census(5000)
+    assert abs(r["density"] - sum(naive_happy(n) for n in range(1, 5001)) / 5000) < 1e-12
+    # unhappy orbit always enters the known 8-cycle (invariant)
+    happy, s1, sc = a.classify_small(600)
+    for s in range(1, 601):
+        x = s
+        for _ in range(sc[s] if not happy[s] else s1[s]):
+            x = sum(int(c) ** 2 for c in str(x))
+        assert x == 1 if happy[s] else x in a.CYCLE
+    # base 4: all happy at small scale; base 3: known attractors present
+    assert a.base_census(4, 4**6)["density"] == 1.0
+    b3 = a.base_census(3, 3**6)
+    assert [1] in b3["attractors"] and [2, 4] in b3["attractors"]
+    assert [5] in b3["attractors"] and [8] in b3["attractors"]
+    # exp840 agrees with exp839 / naive at small scale
+    d2, _ = b.density_and_maxsteps(100)
+    assert abs(d2 - 0.20) < 1e-12
+    d5, ms5 = b.density_and_maxsteps(100000)
+    assert abs(d5 - a.census(100000)["density"]) < 1e-12 and ms5 == a.census(100000)["steps_h_max"]
+
+
 def main():
     check_ca()
     check_majority()
@@ -11480,6 +11515,7 @@ def main():
     check_exp833_834_hofstadter_q()
     check_exp835_836_josephus()
     check_exp837_838_kolakoski()
+    check_exp839_840_happy()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
