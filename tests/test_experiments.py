@@ -11544,6 +11544,7 @@ def main():
     check_exp837_838_kolakoski()
     check_exp839_840_happy()
     check_exp841_842_circle_map()
+    check_exp843_844_baum_sweet()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14214,6 +14215,34 @@ def check_exp837_838_kolakoski():
     assert abs(sum(r["patterns"].values()) - 1) < 1e-9
     assert -1 < r["run_length_corr"] < 0
 
+
+
+def check_exp843_844_baum_sweet():
+    a = load("exp843_baum_sweet")
+    b = load("exp844_baum_sweet_scaling")
+    # known prefix of Baum-Sweet numbers (b_n=1), OEIS A005754 with 0
+    vals12 = a.generate(12)
+    assert vals12[:12] == [0, 1, 3, 4, 7, 9, 12, 15, 16, 19, 25, 28], vals12[:12]
+    # independent definition check agrees with automaton generation
+    brute = [n for n in range(2 ** 12) if a.is_baum_sweet(n)]
+    assert vals12 == brute
+    # count invariant: A(k) = Fib(k+2)
+    for k in range(0, 15):
+        assert len(a.generate(k)) == a.fib(k + 2), k
+    # gap stats exhaust the span; max gap at k=12 is 2^9+1 (prefix 101)
+    st = a.gap_stats(vals12)
+    assert st["count"] == len(vals12) and st["last"] == 2 ** 12 - 1
+    assert abs(sum(st["gaps"]) - st["last"]) < 1e-9
+    assert st["max_gap"] == 2 ** 9 + 1, st["max_gap"]
+    assert 0 < st["median_gap"] <= st["mean_gap"] < st["max_gap"]
+    # exp844 scaling agrees with exp843 at k=12 and variant count formula
+    rows = b.scaling(ks=(12, 16))
+    assert rows[12]["count"] == st["count"]
+    assert rows[16]["count"] == a.fib(18)
+    assert rows[16]["max_gap"] == 2 ** 13 + 1
+    var = a.generate(12, exempt_trailing=True)
+    assert len(var) == a.fib(14) + a.fib(13) - 1
+    assert set(vals12) <= set(var)
 
 if __name__ == "__main__":
     main()
