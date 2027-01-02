@@ -11475,6 +11475,7 @@ def main():
     check_exp823_824_van_eck()
     check_exp825_826_persistence()
     check_exp827_828_ducci()
+    check_exp829_830_reverse_add()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14015,6 +14016,36 @@ def check_exp827_828_ducci():
         while any(v) and t < 100:
             v = a.ducci_abs(v); t += 1
         assert not any(v), v0
+
+def check_exp829_830_reverse_add():
+    a = load("exp829_reverse_add")
+    b = load("exp830_reverse_add_scaling")
+    # known answers: 89/98 take 24 steps, 19 -> 110 -> 121 (2 steps),
+    # 10 -> 11 (1 step), palindromes are 0, 196 unresolved in 200 steps
+    assert a.steps_to_palindrome(89) == 24
+    assert a.steps_to_palindrome(98) == 24
+    assert a.steps_to_palindrome(19) == 2
+    assert a.steps_to_palindrome(10) == 1
+    assert a.steps_to_palindrome(121) == 0
+    assert a.steps_to_palindrome(196) is None
+    # independent arithmetic-reversal implementation agrees
+    for n in range(1, 2000):
+        assert a.steps_to_palindrome(n, cap=60) == \
+            a.steps_bruteforce(n, cap=60), n
+    # invariant: distribution + unresolved exhausts the range, and
+    # exp830 scale() agrees with exp829 summarize() at N=1000
+    s = a.summarize(1000)
+    assert sum(s["dist"].values()) + s["unresolved"] == 1000
+    s2 = b.scale(1000)
+    assert s2["unresolved"] == s["unresolved"] == 13
+    assert s2["max_steps"] == s["max_steps"] == 24
+    # 196 digit growth is monotone and roughly linear
+    g = b.digit_growth(marks=(0, 100, 200))
+    assert g[0] == 3 and g[100] > g[0] and g[200] > g[100]
+    # base-2 known answer: 22 (10110) is unresolved within 200 steps,
+    # 10 (1010) -> 1010+0101=1111 in 1 step
+    assert b.steps_to_palindrome(22, base=2) is None
+    assert b.steps_to_palindrome(10, base=2) == 1
 
 if __name__ == "__main__":
     main()
