@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-size="16" font-family="sans-serif">Recaman数列: 平均は安定、被覆は低下</text>
+<text x="40" y="50" font-size="13" font-family="sans-serif">被覆率 [1,N] のうち現れた割合</text>
+<line x1="40" y1="250" x2="300" y2="250" stroke="#333"/>
+<rect x="60" y="97.2" width="55" height="152.8" fill="#2a7f62"/>
+<text x="87" y="91.2" font-size="13" text-anchor="middle" font-family="sans-serif">0.563</text>
+<text x="87" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=1万</text>
+<rect x="145" y="106.7" width="55" height="143.3" fill="#2a7f62"/>
+<text x="172" y="100.7" font-size="13" text-anchor="middle" font-family="sans-serif">0.528</text>
+<text x="172" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=20万</text>
+<rect x="230" y="123.5" width="55" height="126.5" fill="#2a7f62"/>
+<text x="257" y="117.5" font-size="13" text-anchor="middle" font-family="sans-serif">0.466</text>
+<text x="257" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=100万</text>
+<text x="360" y="50" font-size="13" font-family="sans-serif">平均 a(n)/n（後半）</text>
+<line x1="360" y1="250" x2="620" y2="250" stroke="#333"/>
+<rect x="380" y="92.3" width="55" height="157.7" fill="#b5651d"/>
+<text x="407" y="86.3" font-size="13" text-anchor="middle" font-family="sans-serif">1.66</text>
+<text x="407" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=1万</text>
+<rect x="465" y="86.6" width="55" height="163.4" fill="#b5651d"/>
+<text x="492" y="80.6" font-size="13" text-anchor="middle" font-family="sans-serif">1.72</text>
+<text x="492" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=20万</text>
+<rect x="550" y="84.7" width="55" height="165.3" fill="#b5651d"/>
+<text x="577" y="78.7" font-size="13" text-anchor="middle" font-family="sans-serif">1.74</text>
+<text x="577" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=100万</text>
+</svg>

@@ -11477,6 +11477,7 @@ def main():
     check_exp827_828_ducci()
     check_exp829_830_reverse_add()
     check_exp831_832_recaman()
+    check_exp833_834_hofstadter_q()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14071,6 +14072,26 @@ def check_exp831_832_recaman():
     assert abs(s1["coverage_1_N"] - s2["coverage_1_N"]) < 1e-12
     assert s2["smallest_missing"] >= 1 and s2["max_gap_le_N"] >= 1
 
+def check_exp833_834_hofstadter_q():
+    a = load("exp833_hofstadter_q")
+    b = load("exp834_hofstadter_q_scaling")
+    # known first terms (hand-checked from the recurrence)
+    q = a.q_sequence(20)
+    assert q[1:] == [1,1,2,3,3,4,5,5,6,6,6,8,8,8,10,9,10,11,11,12], q[1:]
+    # independent recursive implementation agrees
+    assert a.q_sequence(2000) == a.q_bruteforce(2000)
+    # invariant: indices stay in range, Q positive, block counts exhaust
+    q = a.q_sequence(5000)
+    assert all(1 <= q[n] < n for n in range(3, 5001))
+    st = a.block_stats(q, 2500, 5000)
+    assert st["count"] == 2500 and 0 <= st["frac_pos"] <= 1
+    assert st["sd_eps"] > 0 and -1 < st["rho1"] < 1
+    # exp834 scaling agrees with exp833 block_stats on a shared block
+    r = b.scaling(k_lo=10, k_hi=12)
+    q2 = a.q_sequence(8192)
+    st2 = a.block_stats(q2, 4096, 8192)
+    assert abs(r["blocks"][-1]["sd_eps"] - st2["sd_eps"]) < 1e-9
+    assert r["beta"] > 0 and r["last_ratio"] > 1
 
 
 if __name__ == "__main__":
