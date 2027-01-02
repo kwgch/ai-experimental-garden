@@ -11471,6 +11471,7 @@ def main():
     check_exp815_816_stable_matching()
     check_exp817_818_eca_damage()
     check_exp819_820_goldbach()
+    check_exp821_822_sicherman()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13906,6 +13907,43 @@ def check_exp819_820_goldbach():
     g_small = a.g_factor(_math.log(1000))
     g_big = a.g_factor(_math.log(100000))
     assert 1.0 < g_big < g_small < 1.6, (g_small, g_big)
+
+
+def check_exp821_822_sicherman():
+    a = load("exp821_sicherman_dice")
+    b = load("exp822_sicherman_general")
+    # known answer: exactly the standard pair and Sicherman pair (ordered 3)
+    sols = a.find_pairs_bruteforce(6, lo=1)
+    assert len(sols) == 3, sols
+    assert ([1, 2, 2, 3, 3, 4], [1, 3, 4, 5, 6, 8]) in sols
+    # independent implementation agrees
+    assert sorted(map(str, a.find_pairs_backtrack(6))) == \
+        sorted(map(str, sols))
+    # invariant: every solution reproduces the standard sum law exactly,
+    # and head-to-head of Sicherman pair is 6/4/26
+    std = list(range(1, 7))
+    for x, y in sols:
+        assert a.sum_counts([x, y]) == a.sum_counts([std, std])
+    assert a.head_to_head([1, 2, 2, 3, 3, 4], [1, 3, 4, 5, 6, 8]) == (6, 4, 26)
+    # faces >= 0: 9 ordered (translations only)
+    assert len(a.find_pairs_bruteforce(6, lo=0)) == 9
+    # triples: 7 ordered; the k=3 factor die does not exist because
+    # low(x)*(1-x+x^2)^3 has a negative coefficient (independent check)
+    triples = b.find_triples()
+    assert len(triples) == 7, triples
+    poly = [0, 1, 2, 2, 1]  # x + 2x^2 + 2x^3 + x^4
+    for _ in range(3):
+        nxt = [0] * (len(poly) + 2)
+        for i, c in enumerate(poly):
+            nxt[i] += c
+            nxt[i + 1] -= c
+            nxt[i + 2] += c
+        poly = nxt
+    assert min(poly) < 0, poly
+    # n-sided counts: prime n unique, n=8 has 7
+    assert len(a.find_pairs_backtrack(5)) == 1
+    assert len(a.find_pairs_backtrack(7)) == 1
+    assert len(a.find_pairs_backtrack(8)) == 7
 
 
 if __name__ == "__main__":
