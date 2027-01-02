@@ -11467,6 +11467,7 @@ def main():
     check_exp807_808_inversions()
     check_exp809_810_chord()
     check_exp811_812_jackknife()
+    check_exp813_814_dyck()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13799,6 +13800,24 @@ def check_exp811_812_jackknife():
     sub_maxes = [max(c) for c in itertools.combinations(xs6, 3)]
     brute = (3 / 3) * statistics.pvariance(sub_maxes)
     assert abs(b.delete_d_var(xs6, 3) - brute) < 1e-12
+
+
+def check_exp813_814_dyck():
+    a = load("exp813_dyck")
+    import math, random as _random
+    # known answer: completion count at origin is the Catalan number
+    for n in (1, 2, 5, 10):
+        W = a.ways_table(n)
+        assert W[0][0] == math.comb(2 * n, n) // (n + 1)
+    # invariants: sampled paths stay >=0, end at 0, components partition n
+    rng = _random.Random(813814)
+    W = a.ways_table(30)
+    for _ in range(200):
+        hs = a.sample_dyck(30, W, rng)
+        assert len(hs) == 60 and hs[-1] == 0 and min(hs) >= 0
+        mx, ar, cp, lf = a.metrics(hs, 30)
+        assert mx == max(hs) and ar == sum(hs) and 1 <= cp <= 30
+        assert 0 < lf <= 1.0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300">
+<rect width="520" height="300" fill="white"/>
+<text x="20" y="28" font-size="15" font-family="sans-serif">上側包絡の区間数 k（平均）— 直線の本数 n に対して</text>
+<!-- bars: k=2.496,3.216,3.998,4.708,5.530 ; scale 36px per unit, baseline y=250 -->
+<g fill="#3a7ca5">
+<rect x="50" y="160" width="56" height="90"/>
+<rect x="140" y="134" width="56" height="116"/>
+<rect x="230" y="106" width="56" height="144"/>
+<rect x="320" y="81" width="56" height="169"/>
+<rect x="410" y="51" width="56" height="199"/>
+</g>
+<g font-size="13" font-family="sans-serif" text-anchor="middle">
+<text x="78" y="150">2.50</text><text x="168" y="124">3.22</text>
+<text x="258" y="96">4.00</text><text x="348" y="71">4.71</text>
+<text x="438" y="41">5.53</text>
+<text x="78" y="270">n=10</text><text x="168" y="270">30</text>
+<text x="258" y="270">100</text><text x="348" y="270">300</text>
+<text x="438" y="270">1000</text>
+</g>
+<line x1="30" y1="250" x2="500" y2="250" stroke="black"/>
+<text x="20" y="292" font-size="12" font-family="sans-serif">本数を100倍にしても区間数は約2倍。伸びは ln n の傾き約2/3。</text>
+</svg>
