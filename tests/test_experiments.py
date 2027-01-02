@@ -11476,6 +11476,7 @@ def main():
     check_exp825_826_persistence()
     check_exp827_828_ducci()
     check_exp829_830_reverse_add()
+    check_exp831_832_recaman()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14046,6 +14047,31 @@ def check_exp829_830_reverse_add():
     # 10 (1010) -> 1010+0101=1111 in 1 step
     assert b.steps_to_palindrome(22, base=2) is None
     assert b.steps_to_palindrome(10, base=2) == 1
+
+def check_exp831_832_recaman():
+    a = load("exp831_recaman")
+    b = load("exp832_recaman_scaling")
+    # known first terms (OEIS A005132, hand-checked)
+    terms, backs = a.recaman(17)
+    assert terms == [0,1,3,6,2,7,13,20,12,21,11,22,10,23,9,24,8,25], terms
+    # independent list-membership implementation agrees
+    assert a.recaman(2000)[0] == a.recaman_bruteforce(2000)
+    # invariant: weighted identity a(N)=sum s_n n, distinct+dup exhausts
+    r = a.summarize(5000)
+    assert r["weighted_identity_ok"]
+    assert 0 < r["distinct_ratio"] <= 1 and 0 <= r["coverage_1_N"] <= 1
+    # ignore-seen alternative: back steps never land <=0, terms positive
+    alt, alt_backs = a.ignore_seen(5000)
+    assert all(v > 0 for v in alt[1:])
+    # exp832 scale() agrees with exp831 summarize() at N=10000
+    s1 = a.summarize(10000)
+    s2 = b.scale(10000)
+    assert abs(s1["mean_x"] - s2["mean_x"]) < 1e-12
+    assert abs(s1["distinct_ratio"] - s2["distinct_ratio"]) < 1e-12
+    assert abs(s1["coverage_1_N"] - s2["coverage_1_N"]) < 1e-12
+    assert s2["smallest_missing"] >= 1 and s2["max_gap_le_N"] >= 1
+
+
 
 if __name__ == "__main__":
     main()
