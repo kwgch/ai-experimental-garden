@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><rect width="100%" height="100%" fill="white"/><text x="10" y="24" font-size="16">Baum-Sweet列の隙間分布（n&lt;2^24、対数スケール）</text>
+<text x="10" y="58" font-size="15">中央値</text><rect x="90" y="40" width="76" height="26" fill="#3a7ca5"/><text x="176" y="58" font-size="15">3</text>
+<text x="10" y="106" font-size="15">p90</text><rect x="90" y="88" width="135" height="26" fill="#3a7ca5"/><text x="235" y="106" font-size="15">18</text>
+<text x="10" y="154" font-size="15">平均</text><rect x="90" y="136" width="203" height="26" fill="#3a7ca5"/><text x="303" y="154" font-size="15">138.207</text>
+<text x="10" y="202" font-size="15">p99</text><rect x="90" y="184" width="246" height="26" fill="#3a7ca5"/><text x="346" y="202" font-size="15">513</text>
+<text x="10" y="250" font-size="15">最大</text><rect x="90" y="232" width="520" height="26" fill="#3a7ca5"/><text x="620" y="250" font-size="15">2.09715e+06</text>
+</svg>

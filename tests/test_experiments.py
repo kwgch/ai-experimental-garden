@@ -11545,6 +11545,7 @@ def main():
     check_exp839_840_happy()
     check_exp841_842_circle_map()
     check_exp843_844_baum_sweet()
+    check_exp845_846_ulam()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14243,6 +14244,41 @@ def check_exp843_844_baum_sweet():
     var = a.generate(12, exempt_trailing=True)
     assert len(var) == a.fib(14) + a.fib(13) - 1
     assert set(vals12) <= set(var)
+
+
+
+def check_exp845_846_ulam():
+    a = load("exp845_ulam")
+    b = load("exp846_ulam_scaling")
+    vals = a.generate(2000)
+    # known prefix (definition-checked below independently)
+    assert vals[:14] == [1, 2, 3, 4, 6, 8, 11, 13, 16, 18, 26, 28, 36, 38], vals[:14]
+    # independent brute force: recount representations from the definition
+    brute = [1, 2]
+    x = 3
+    while x <= 2000:
+        reps = sum(1 for i, u in enumerate(brute) if u < x - u and (x - u) in set(brute))
+        if reps == 1:
+            brute.append(x)
+        x += 1
+    assert vals == brute
+    # gap stats exhaust the span
+    st = a.gap_stats(vals)
+    assert abs(sum(st["gaps"]) - (vals[-1] - vals[0])) < 1e-9
+    assert st["median_gap"] <= st["mean_gap"] < st["max_gap"] or st["max_gap"] > st["mean_gap"]
+    assert 0 < st["frac_gap_le2"] < 1 and 0 < st["odd_frac"] < 1
+    # iid alternative near geometric theory
+    iid = a.iid_stats(20000, reps=5)
+    assert 6 <= iid["median_gap_mean"] <= 14
+    assert 0.08 < iid["frac_gap_le2_mean"] < 0.22
+    # variant start and scaling consistency
+    var = a.generate(2000, start=(1, 3))
+    assert var[:2] == [1, 3] and len(var) > 50
+    rows = b.scaling(vals, cutoffs=(1000, 2000))
+    assert rows[2000]["count"] == len(vals)
+    ex = b.extra(vals)
+    assert abs(sum(ex["mod5_shares"]) - 1) < 1e-9
+    assert -1 < ex["lag1"] < 1 and 0 < ex["top1_span_share"] < 1
 
 if __name__ == "__main__":
     main()
