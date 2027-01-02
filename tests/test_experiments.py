@@ -11463,6 +11463,7 @@ def main():
     check_exp799_800_assignment()
     check_exp801_802_branching()
     check_exp803_804_envelope()
+    check_exp805_806_permanent()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13654,6 +13655,41 @@ def check_exp803_804_envelope():
         counts = [b.seg_count(lines, W) for W in (0.25, 0.5, 1.0, 2.0, 4.0, 10.0)]
         assert counts == sorted(counts)
 
+
+
+def check_exp805_806_permanent():
+    import itertools
+    a = load("exp805_permanent")
+    b = load("exp806_permanent_sweep")
+    rng = random.Random(805806)
+    # known answers: all-ones per = n!, identity per = 1, zero row per = 0
+    for n in (1, 4, 7):
+        assert a.permanent_bits([(1 << n) - 1] * n, n) == math.factorial(n)
+        assert a.permanent_bits([1 << i for i in range(n)], n) == 1
+    assert a.permanent_bits([0, 0b11], 2) == 0
+    assert abs(a.permanent_float([[1.0] * 5 for _ in range(5)], 5) - 120) < 1e-9
+    # brute-force cross-check on random small matrices (bits and float)
+    for _ in range(60):
+        n = 6
+        rows = [sum(1 << j for j in range(n) if rng.random() < 0.5)
+                for _ in range(n)]
+        brute = sum(1 for perm in itertools.permutations(range(n))
+                    if all(rows[i] >> perm[i] & 1 for i in range(n)))
+        assert a.permanent_bits(rows, n) == brute == b.permanent_bits(rows, n)
+        mat = [[rng.random() for _ in range(n)] for _ in range(n)]
+        brute_f = sum(math.prod(mat[i][perm[i]] for i in range(n))
+                      for perm in itertools.permutations(range(n)))
+        assert abs(a.permanent_float(mat, n) - brute_f) < 1e-9 * max(1, brute_f)
+    # invariant: permanent <= Bregman bound prod (r_i!)^(1/r_i) when rows nonempty
+    for _ in range(100):
+        n = 9
+        rows = [sum(1 << j for j in range(n) if rng.random() < 0.6)
+                for _ in range(n)]
+        rs = [bin(r).count("1") for r in rows]
+        if min(rs) == 0:
+            continue
+        bound = math.exp(sum(math.lgamma(r + 1) / r for r in rs))
+        assert a.permanent_bits(rows, n) <= bound * (1 + 1e-9)
 
 if __name__ == "__main__":
     main()
