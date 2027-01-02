@@ -11468,6 +11468,7 @@ def main():
     check_exp809_810_chord()
     check_exp811_812_jackknife()
     check_exp813_814_dyck()
+    check_exp815_816_stable_matching()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13818,6 +13819,42 @@ def check_exp813_814_dyck():
         mx, ar, cp, lf = a.metrics(hs, 30)
         assert mx == max(hs) and ar == sum(hs) and 1 <= cp <= 30
         assert 0 < lf <= 1.0
+
+
+def check_exp815_816_stable_matching():
+    a = load("exp815_stable_matching")
+    b = load("exp816_stable_matching_sweep")
+    import random as _random
+    rng = _random.Random(815816)
+    # brute-force stability: explicit GS has zero blocking pairs (small n)
+    for n in (1, 2, 8, 30):
+        for _ in range(50):
+            men_prefs = [rng.sample(range(n), n) for _ in range(n)]
+            women_prefs = [rng.sample(range(n), n) for _ in range(n)]
+            men_rank = [[0]*n for _ in range(n)]
+            women_rank = [[0]*n for _ in range(n)]
+            for m in range(n):
+                for i, w in enumerate(men_prefs[m]):
+                    men_rank[m][w] = i + 1
+            for w in range(n):
+                for i, m in enumerate(women_prefs[w]):
+                    women_rank[w][m] = i + 1
+            partner = a.gs_full(men_prefs, women_rank)
+            assert sorted(partner) == list(range(n))
+            assert a.blocking_pairs(men_rank, women_rank, partner) == 0
+    # lazy GS invariants: all matched, ranks in range, proposals sum to total
+    for _ in range(200):
+        mr, wr, total, matched = a.gs_lazy(40, rng)
+        assert matched == 40 and sum(mr) == total
+        assert all(1 <= r <= 40 for r in mr + wr)
+    # known answer: rho=1 identical proposer lists -> ranks are 1..n exactly
+    mean_rank, _, ranks = b.gs_correlated_proposers(50, 1.0, rng)
+    assert sorted(ranks) == list(range(1, 51)) and mean_rank == 25.5
+    # truncation invariants
+    _, _, _, matched1 = a.gs_lazy(100, rng, max_proposals=1)
+    assert 0 <= matched1 <= 100
+    _, _, _, matched10 = a.gs_lazy(100, rng, max_proposals=10)
+    assert 0 <= matched10 <= 100
 
 
 if __name__ == "__main__":
