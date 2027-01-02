@@ -11474,6 +11474,7 @@ def main():
     check_exp821_822_sicherman()
     check_exp823_824_van_eck()
     check_exp825_826_persistence()
+    check_exp827_828_ducci()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13991,6 +13992,29 @@ def check_exp825_826_persistence():
     assert sum(dist6.values()) == 900_000
     assert dist6[1] / 900_000 > 1 - 0.9**5  # zero-digit rate is a floor
 
+
+
+def check_exp827_828_ducci():
+    a = load("exp827_ducci_binary")
+    b = load("exp828_ducci_sweep")
+    # known answers: n=4 binary all vanish within 4 steps; n=5 only
+    # zero and all-ones vanish; integer Ducci n=5 example cycles
+    vanish, total, steps, cycles, mt, fnz = a.analyze(4)
+    assert vanish == total == 16 and max(steps) <= 4
+    vanish5, _, _, cycles5, _, _ = a.analyze(5)
+    assert vanish5 == 2 and cycles5 == {15: 30}
+    # invariant: vanish fraction = 2^(m-n), m = 2^v2(n), for n=3..10
+    for n in range(3, 11):
+        v, cyc, mt_n = b.analyze(n)
+        m = 2 ** ((n & -n).bit_length() - 1)
+        assert v == 2 ** m, (n, v)
+        assert mt_n <= m, (n, mt_n)
+    # independent brute force for integer Ducci n=8 small values
+    for v0 in [(1,0,0,0,0,0,0,0), (3,1,4,1,5,9,2,6)]:
+        v, t = v0, 0
+        while any(v) and t < 100:
+            v = a.ducci_abs(v); t += 1
+        assert not any(v), v0
+
 if __name__ == "__main__":
     main()
-
