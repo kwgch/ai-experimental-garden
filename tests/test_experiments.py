@@ -11546,6 +11546,7 @@ def main():
     check_exp841_842_circle_map()
     check_exp843_844_baum_sweet()
     check_exp845_846_ulam()
+    check_exp847_848_paperfolding()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14279,6 +14280,31 @@ def check_exp845_846_ulam():
     ex = b.extra(vals)
     assert abs(sum(ex["mod5_shares"]) - 1) < 1e-9
     assert -1 < ex["lag1"] < 1 and 0 < ex["top1_span_share"] < 1
+
+
+def check_exp847_848_paperfolding():
+    a = load("exp847_paperfolding")
+    b = load("exp848_paperfolding_scaling")
+    seq = a.generate(4096)
+    # known prefix
+    assert seq[:16] == [1, 1, -1, 1, 1, -1, -1, 1, 1, 1, -1, -1, 1, -1, -1, 1]
+    # independent definition: strip factors of two by repeated division
+    def brute(n):
+        m = n
+        while m % 2 == 0:
+            m //= 2
+        return 1 if m % 4 == 1 else -1
+    assert seq == [brute(n) for n in range(1, 4097)]
+    # invariants: odd positions alternate, runs <= 3, dyadic partial sum = 2
+    assert all(seq[i] == -seq[i + 2] for i in range(0, 4094, 2))
+    st = a.stats(seq)
+    assert st["max_run"] == 3 and st["final_partial"] == 2
+    assert abs(sum(st["run_frac"].values()) - 1) < 1e-9
+    # exp848 agrees on the sequence and lag recursion signs at small scale
+    assert b.generate(4096) == seq
+    assert b.lag_corr(seq, 2) < -0.3 < b.lag_corr(seq, 8)
+    rows = b.scaling(seq, ks=(10, 12))
+    assert rows[10]["S_dyadic"] == 2 and rows[12]["max_run"] == 3
 
 if __name__ == "__main__":
     main()
