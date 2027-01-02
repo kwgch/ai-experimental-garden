@@ -11461,6 +11461,7 @@ def main():
     check_exp795_796_large_deviation()
     check_exp797_798_derangement()
     check_exp799_800_assignment()
+    check_exp801_802_branching()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13575,6 +13576,49 @@ def check_exp799_800_assignment():
         # sum-optimal max edge >= bottleneck
         _, col = a.hungarian(cost)
         assert max(cost[i][col[i]] for i in range(n)) >= brute - 1e-12
+
+
+def check_exp801_802_branching():
+    sys.path.insert(0, str(EXP))
+    a = load("exp801_branching")
+    b = load("exp802_branching_sweep")
+    # known answer: geometric offspring eps_n = 1/(n+1) exactly
+    for n in (1, 5, 20, 100):
+        assert abs(a.survival(a.f_geometric, n) - 1.0 / (n + 1)) < 1e-12
+    # critical mean preservation: E[Z_n]=1 from the DFT distribution
+    for f, size in ((a.f_poisson, 4096), (a.f_geometric, 8192), (b.f_binary, 4096)):
+        p = a.distribution(f, 100, size)
+        assert abs(sum(p) - 1.0) < 1e-9
+        assert abs(sum(k * pk for k, pk in enumerate(p)) - 1.0) < 1e-6
+        assert abs((1.0 - p[0]) - a.survival(f, 100)) < 1e-9
+    # independent brute-force DP for Poisson offspring, small n:
+    # Z_{t+1} | Z_t=k ~ Poisson(k); truncate at 60
+    import math as _m
+    K = 60
+    dist = [0.0] * (K + 1)
+    dist[1] = 1.0
+    for _ in range(4):
+        nd = [0.0] * (K + 1)
+        for k, pk in enumerate(dist):
+            if pk == 0.0:
+                continue
+            if k == 0:
+                nd[0] += pk
+                continue
+            term = _m.exp(-k)
+            for j in range(K + 1):
+                if j:
+                    term *= k / j
+                nd[j] += pk * term
+        dist = nd
+    p = a.distribution(a.f_poisson, 4, 512)
+    for k in range(30):
+        assert abs(p[k] - dist[k]) < 1e-9, (k, p[k], dist[k])
+    # subcritical survival decays, supercritical saturates above critical
+    f09 = lambda z: a.f_poisson(z, 0.9)
+    f11 = lambda z: a.f_poisson(z, 1.1)
+    assert a.survival(f09, 100) < a.survival(f09, 50) < a.survival(a.f_poisson, 50)
+    assert a.survival(f11, 100) > a.survival(a.f_poisson, 100)
 
 
 if __name__ == "__main__":
