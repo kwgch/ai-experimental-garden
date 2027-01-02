@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" font-family="sans-serif">
+  <rect width="640" height="360" fill="#ffffff"/>
+  <text x="320" y="30" text-anchor="middle" font-size="17" fill="#222">1セルの違いが残した損傷セル数</text>
+  <!-- axes -->
+  <line x1="80" y1="300" x2="600" y2="300" stroke="#888"/>
+  <line x1="80" y1="50" x2="80" y2="300" stroke="#888"/>
+  <!-- scale: 180 cells = 240px, 1.333px per cell -->
+  <!-- Rule90 t127 =128 -->
+  <rect x="120" y="129" width="56" height="171" fill="#4a7ebb"/>
+  <text x="148" y="120" text-anchor="middle" font-size="14" fill="#222">128</text>
+  <text x="148" y="322" text-anchor="middle" font-size="13" fill="#444">Rule90</text>
+  <text x="148" y="340" text-anchor="middle" font-size="13" fill="#444">127歩</text>
+  <!-- Rule90 t128 =2 -->
+  <rect x="200" y="297" width="56" height="3" fill="#4a7ebb"/>
+  <text x="228" y="288" text-anchor="middle" font-size="14" fill="#222">2</text>
+  <text x="228" y="322" text-anchor="middle" font-size="13" fill="#444">Rule90</text>
+  <text x="228" y="340" text-anchor="middle" font-size="13" fill="#444">128歩</text>
+  <!-- Rule150 t127 =171 -->
+  <rect x="300" y="72" width="56" height="228" fill="#7a9e43"/>
+  <text x="328" y="63" text-anchor="middle" font-size="14" fill="#222">171</text>
+  <text x="328" y="322" text-anchor="middle" font-size="13" fill="#444">Rule150</text>
+  <text x="328" y="340" text-anchor="middle" font-size="13" fill="#444">127歩</text>
+  <!-- Rule150 t128 =3 -->
+  <rect x="380" y="296" width="56" height="4" fill="#7a9e43"/>
+  <text x="408" y="287" text-anchor="middle" font-size="14" fill="#222">3</text>
+  <text x="408" y="322" text-anchor="middle" font-size="13" fill="#444">Rule150</text>
+  <text x="408" y="340" text-anchor="middle" font-size="13" fill="#444">128歩</text>
+  <!-- Rule30 t100 mean 64.1 -->
+  <rect x="480" y="215" width="56" height="85" fill="#c0504d"/>
+  <text x="508" y="206" text-anchor="middle" font-size="14" fill="#222">64.1</text>
+  <text x="508" y="322" text-anchor="middle" font-size="13" fill="#444">Rule30</text>
+  <text x="508" y="340" text-anchor="middle" font-size="13" fill="#444">100歩(平均)</text>
+</svg>

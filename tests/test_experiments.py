@@ -11469,6 +11469,7 @@ def main():
     check_exp811_812_jackknife()
     check_exp813_814_dyck()
     check_exp815_816_stable_matching()
+    check_exp817_818_eca_damage()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13855,6 +13856,34 @@ def check_exp815_816_stable_matching():
     assert 0 <= matched1 <= 100
     _, _, _, matched10 = a.gs_lazy(100, rng, max_proposals=10)
     assert 0 <= matched10 <= 100
+
+
+def check_exp817_818_eca_damage():
+    a = load("exp817_eca_damage")
+    import random as _random
+    rng = _random.Random(817818)
+    # independent naive implementation vs bitset step, all 256 rules sampled
+    def naive_step(cells, rule):
+        W = len(cells)
+        return [(rule >> (4*cells[i-1] + 2*cells[i] + cells[(i+1) % W])) & 1
+                for i in range(W)]
+    for rule in (0, 30, 54, 90, 110, 150, 232, 255):
+        for W in (5, 17, 64):
+            cells = [rng.randrange(2) for _ in range(W)]
+            x = sum(c << i for i, c in enumerate(cells))
+            for _ in range(20):
+                cells = naive_step(cells, rule)
+                x = a.evolve(x, rule, W, 1)
+                assert [((x >> i) & 1) for i in range(W)] == cells
+    # linear damage is background-independent: same count for any background
+    for rule, t, expect in ((90, 7, 8), (90, 8, 2), (150, 8, 3)):
+        counts = {a.damage_count(rng.getrandbits(101), rule, 101, t)
+                  for _ in range(30)}
+        assert counts == {expect}, (rule, t, counts)
+    # damage never leaves the light cone
+    for rule in (30, 110):
+        for _ in range(20):
+            assert a.outside_cone_damage(rng.getrandbits(201), rule, 201, 50) == 0
 
 
 if __name__ == "__main__":
