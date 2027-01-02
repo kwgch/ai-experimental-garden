@@ -11478,6 +11478,7 @@ def main():
     check_exp829_830_reverse_add()
     check_exp831_832_recaman()
     check_exp833_834_hofstadter_q()
+    check_exp835_836_josephus()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -14092,6 +14093,30 @@ def check_exp833_834_hofstadter_q():
     st2 = a.block_stats(q2, 4096, 8192)
     assert abs(r["blocks"][-1]["sd_eps"] - st2["sd_eps"]) < 1e-9
     assert r["beta"] > 0 and r["last_ratio"] > 1
+
+
+
+def check_exp835_836_josephus():
+    a = load("exp835_josephus")
+    b = load("exp836_josephus_k")
+    # known answers: k=2, J(1..10); k=3, J(10)=4 (hand simulation)
+    J = a.josephus_all(100, k=2)
+    assert J[1:11] == [1,1,3,1,3,5,7,1,3,5], J[1:11]
+    assert a.josephus_all(10, k=3)[10] == 4
+    # independent list simulation agrees for several k
+    for k in (2,3,4,7):
+        Jk = a.josephus_all(60, k=k)
+        assert all(Jk[n] == a.josephus_bruteforce(n, k=k) for n in range(1,61))
+    # invariant: 1<=J(n)<=n; k=2 survivor always odd; block stats exhaust
+    assert all(1 <= J[n] <= n for n in range(1,101))
+    st = a.block_stats(a.josephus_all(2**12-1), 2**11, 2**12)
+    assert st["count"] == 2**11 and st["odd_rate"] == 1.0
+    assert abs(st["mean"] - a.theory()["mean"]) < 0.01
+    # exp836 agrees with exp835 recurrence at small scale
+    r = b.k_stats(3, n_max=2000)
+    J3 = a.josephus_all(2000, k=3)
+    assert r["count_J_eq_1"] == sum(1 for n in range(1,2001) if J3[n]==1)
+    assert 0 < r["mean"] < 1 and 0 <= r["p_lt_half"] <= 1
 
 
 if __name__ == "__main__":
