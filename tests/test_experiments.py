@@ -11460,6 +11460,7 @@ def main():
     check_exp793_794_partition()
     check_exp795_796_large_deviation()
     check_exp797_798_derangement()
+    check_exp799_800_assignment()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13538,6 +13539,43 @@ def check_exp797_798_derangement():
     assert all(cdf[i]<=cdf[i+1]+1e-12 for i in range(30))
 
 
+
+
+
+def check_exp799_800_assignment():
+    sys.path.insert(0, str(EXP))
+    a = load("exp799_assignment")
+    b = load("exp800_assignment_sweep")
+    import itertools, random
+    rng = random.Random(799800)
+    # Hungarian vs brute force on small square and rectangular matrices
+    for (nr, nc) in [(5, 5), (4, 7), (6, 6)]:
+        for _ in range(30):
+            cost = [[rng.random() for _ in range(nc)] for _ in range(nr)]
+            total, col = a.hungarian(cost)
+            brute = min(sum(cost[i][perm[i]] for i in range(nr))
+                        for perm in itertools.permutations(range(nc), nr))
+            assert abs(total - brute) < 1e-9
+            assert len(set(col)) == nr
+    # greedy totals are valid matchings, hence >= optimal
+    for _ in range(20):
+        cost = [[rng.random() for _ in range(12)] for _ in range(12)]
+        opt = a.hungarian(cost)[0]
+        assert a.greedy_sequential(cost) >= opt - 1e-12
+        assert a.greedy_global(cost) >= opt - 1e-12
+    # bottleneck: matching exists at T=bottleneck, not below (small n brute check)
+    for _ in range(10):
+        n = 8
+        cost = [[rng.random() for _ in range(n)] for _ in range(n)]
+        T = b.bottleneck(cost)
+        assert b.has_perfect_matching(cost, T + 1e-9)
+        brute = min(max(cost[i][perm[i]] for i in range(n))
+                    for perm in itertools.permutations(range(n)))
+        assert abs(T - brute) < 1e-6
+        # sum-optimal max edge >= bottleneck
+        _, col = a.hungarian(cost)
+        assert max(cost[i][col[i]] for i in range(n)) >= brute - 1e-12
+
+
 if __name__ == "__main__":
     main()
-
