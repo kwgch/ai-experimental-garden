@@ -11464,6 +11464,7 @@ def main():
     check_exp801_802_branching()
     check_exp803_804_envelope()
     check_exp805_806_permanent()
+    check_exp807_808_inversions()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13690,6 +13691,46 @@ def check_exp805_806_permanent():
             continue
         bound = math.exp(sum(math.lgamma(r + 1) / r for r in rs))
         assert a.permanent_bits(rows, n) <= bound * (1 + 1e-9)
+
+
+def check_exp807_808_inversions():
+    import itertools
+    from collections import Counter
+    a = load("exp807_inversions")
+    b = load("exp808_inversions_sweep")
+    rng = random.Random(807808)
+    # known answers: identity 0, reverse = all pairs, major of reverse = n(n-1)/2
+    for n in (1, 5, 12):
+        assert a.inversions(list(range(n))) == 0
+        assert a.inversions(list(range(n - 1, -1, -1))) == n * (n - 1) // 2
+        assert a.major_index(list(range(n - 1, -1, -1))) == n * (n - 1) // 2
+        assert a.major_index(list(range(n))) == 0
+    # brute-force cross-check on random permutations
+    for _ in range(200):
+        perm = list(range(30))
+        rng.shuffle(perm)
+        brute = sum(1 for i in range(30) for j in range(i + 1, 30)
+                    if perm[i] > perm[j])
+        assert a.inversions(perm) == brute
+        # inverse permutation has the same inversion count (riffle premise)
+        inv_perm = [0] * 30
+        for i, x in enumerate(perm):
+            inv_perm[x] = i
+        assert a.inversions(inv_perm) == brute
+    # exact equidistribution of inv and major index at n=8 (MacMahon)
+    ci, cm = Counter(), Counter()
+    for perm in itertools.permutations(range(8)):
+        ci[a.inversions(list(perm))] += 1
+        cm[a.major_index(list(perm))] += 1
+    assert ci == cm
+    # Mallows components stay within [0, max] and q->1 mean approaches uniform
+    for _ in range(200):
+        assert 0 <= b.mallows_inv(rng, 20, 0.95) <= 190
+    vals = [b.mallows_inv(rng, 30, 0.9999) for _ in range(4000)]
+    assert abs(statistics.fmean(vals) - 217.5) < 12
+    # riffle a large is a permutation; exact sd formula spot values
+    assert sorted(b.riffle_perm(rng, 50, 3)) == list(range(50))
+    assert abs(b.exact_sd(100) - 167.8913) < 1e-3
 
 if __name__ == "__main__":
     main()
