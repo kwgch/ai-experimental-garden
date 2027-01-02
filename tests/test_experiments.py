@@ -11472,6 +11472,7 @@ def main():
     check_exp817_818_eca_damage()
     check_exp819_820_goldbach()
     check_exp821_822_sicherman()
+    check_exp823_824_van_eck()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13946,5 +13947,26 @@ def check_exp821_822_sicherman():
     assert len(a.find_pairs_backtrack(8)) == 7
 
 
+
+def check_exp823_824_van_eck():
+    a = load("exp823_van_eck")
+    b = load("exp824_van_eck_scaling")
+    # known prefix (OEIS A181391) and independent brute-force agreement
+    assert a.van_eck(20) == [0, 0, 1, 0, 2, 0, 2, 2, 1, 6,
+                             0, 5, 0, 2, 6, 5, 4, 0, 5, 3]
+    assert a.van_eck(500) == a.van_eck_bruteforce(500)
+    assert b.van_eck(500, 1) == a.van_eck(500, 1)
+    # invariant: zeros = distinct values + 1 (zero iff previous value
+    # is a first occurrence, plus the initial seed term)
+    s = a.summarize(a.van_eck(20000))
+    assert s["zeros"] == s["distinct"] + 1, s
+    # invariant: sum of gaps approx sum of value spans (indexing
+    # boundary only, relative error tiny)
+    assert abs(s["sum_a"] - s["span_sum"]) / s["sum_a"] < 0.01, s
+    # headline direction at moderate N: median is not O(1)-small and
+    # mean/median separation is large
+    assert s["median"] > 4 and s["mean_over_median"] > 20, s
+
 if __name__ == "__main__":
     main()
+
