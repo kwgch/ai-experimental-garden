@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+<rect width="100%" height="100%" fill="white"/>
+<text x="20" y="28" font-size="16" font-family="sans-serif">Kolakoski数列: 局所パターンは均一、累積偏差は育つ</text>
+<text x="40" y="56" font-size="13" font-family="sans-serif">長さ3パターン6種の頻度（各1/6=0.16667）</text>
+<line x1="40" y1="250" x2="320" y2="250" stroke="#333"/>
+<rect x="55" y="130" width="32" height="120" fill="#2a7f62"/>
+<rect x="97" y="130" width="32" height="120" fill="#2a7f62"/>
+<rect x="139" y="130" width="32" height="120" fill="#2a7f62"/>
+<rect x="181" y="130" width="32" height="120" fill="#2a7f62"/>
+<rect x="223" y="130" width="32" height="120" fill="#2a7f62"/>
+<rect x="265" y="130" width="32" height="120" fill="#2a7f62"/>
+<text x="176" y="118" font-size="13" text-anchor="middle" font-family="sans-serif">0.166658〜0.166679</text>
+<text x="176" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">112 / 121 / 122 / 211 / 212 / 221</text>
+<text x="360" y="56" font-size="13" font-family="sans-serif">最大累積偏差（対数軸）</text>
+<line x1="360" y1="250" x2="620" y2="250" stroke="#333"/>
+<rect x="385" y="159" width="50" height="91" fill="#b0b0b0"/>
+<text x="410" y="153" font-size="13" text-anchor="middle" font-family="sans-serif">33</text>
+<text x="410" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=10万</text>
+<rect x="465" y="131" width="50" height="119" fill="#7fb3a3"/>
+<text x="490" y="125" font-size="13" text-anchor="middle" font-family="sans-serif">94.5</text>
+<text x="490" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=1000万</text>
+<rect x="545" y="90" width="50" height="160" fill="#c0392b"/>
+<text x="570" y="84" font-size="13" text-anchor="middle" font-family="sans-serif">458.5</text>
+<text x="570" y="270" font-size="12" text-anchor="middle" font-family="sans-serif">N=3000万</text>
+<text x="40" y="292" font-size="11" font-family="sans-serif">ブロック頻度sdはiidの0.119倍なのに、偏差の最大値は規模とともに成長（傾き約0.43）</text>
+</svg>

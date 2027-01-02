@@ -10864,6 +10864,33 @@ def check_exp839_840_happy():
     assert abs(d5 - a.census(100000)["density"]) < 1e-12 and ms5 == a.census(100000)["steps_h_max"]
 
 
+def check_exp841_842_circle_map():
+    sys.path.insert(0, str(EXP))
+    a = load("exp841_circle_map")
+    b = load("exp842_circle_map_scaling")
+    # known answer: 0/1 tongue width is exactly K/pi (fixed-point condition)
+    r = a.summarize(1.0, n_grid=4001, transient=800)
+    assert abs(r["width_0"] - 1.0 / math.pi) < 0.002, r["width_0"]
+    # alternative mechanism K=0: pure rotation locks almost nowhere
+    r0 = a.summarize(0.0, n_grid=4001, transient=100)
+    assert r0["locked_measure"] < 0.01
+    # symmetry invariant: widths of p/q and -p/q agree within grid resolution
+    w = r["widths"]
+    for (p, q), width in w.items():
+        if p > 0 and (-p, q) in w:
+            assert abs(width - w[(-p, q)]) < 0.001, (p, q)
+    # locked measure increases with K; exp842 agrees with exp841 at K=1
+    m06, _ = b.locked_measure(0.6, n_grid=4001, transient=800)
+    m10, _ = b.locked_measure(1.0, n_grid=4001, transient=800)
+    assert m06 < m10
+    assert abs(m10 - r["locked_measure"]) < 1e-12
+    # box dimension of a full interval is 1, of a single point is 0
+    dim_full, _ = b.box_dimension([None] * 4096)
+    assert abs(dim_full - 1.0) < 0.05
+    dim_pt, _ = b.box_dimension([(0, 1)] * 4095 + [None])
+    assert dim_pt < 0.2
+
+
 def main():
     check_ca()
     check_majority()
@@ -11516,6 +11543,7 @@ def main():
     check_exp835_836_josephus()
     check_exp837_838_kolakoski()
     check_exp839_840_happy()
+    check_exp841_842_circle_map()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
