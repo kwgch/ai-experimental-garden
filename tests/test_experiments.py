@@ -11473,6 +11473,7 @@ def main():
     check_exp819_820_goldbach()
     check_exp821_822_sicherman()
     check_exp823_824_van_eck()
+    check_exp825_826_persistence()
     print("experiment invariant tests passed")
 
 def check_exp643_644_buffon():
@@ -13966,6 +13967,29 @@ def check_exp823_824_van_eck():
     # headline direction at moderate N: median is not O(1)-small and
     # mean/median separation is large
     assert s["median"] > 4 and s["mean_over_median"] > 20, s
+
+def check_exp825_826_persistence():
+    a = load("exp825_multiplicative_persistence")
+    b = load("exp826_persistence_digits")
+    # known answers: 39->27->14->4 (3 steps), 77->49->36->18->8 (4),
+    # 68889 is the smallest persistence-7 number, single digits are 0
+    assert a.persistence(39) == 3
+    assert a.persistence(77) == 4
+    assert a.persistence(68889) == 7
+    assert a.persistence(7) == 0
+    assert a.persistence(10) == 1
+    # independent string implementation agrees on a range
+    for n in range(1, 5000):
+        assert a.persistence(n) == a.persistence_bruteforce(n), n
+    # DP exact distribution (exp826) matches brute enumeration for L=3,4
+    from collections import Counter
+    for L in (3, 4):
+        brute = Counter(a.persistence(n) for n in range(10**(L-1), 10**L))
+        assert b.exact_distribution(L) == brute, L
+    # invariant: total counts and zero-digit collapse share for L=6
+    dist6 = b.exact_distribution(6)
+    assert sum(dist6.values()) == 900_000
+    assert dist6[1] / 900_000 > 1 - 0.9**5  # zero-digit rate is a floor
 
 if __name__ == "__main__":
     main()
